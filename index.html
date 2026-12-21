@@ -201,7 +201,6 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 .eit{margin-top:12px;padding:10px;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,var(--card))}
 .eit label{margin-top:6px}
 .lnk{background:none;border:0;color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
-.exl{grid-column:1;font-size:13px;color:var(--ink);opacity:.8}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
 .top{padding-top:calc(12px + env(safe-area-inset-top))}
 .flh{padding-top:calc(8px + env(safe-area-inset-top))}
@@ -542,7 +541,7 @@ function render(){
   const mins=tw.reduce((a,x)=>a+num(x.min),0);
   $('tstats').innerHTML=[[tw.length,tw.length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   if(!live&&db&&$('ov').hidden&&document.body.dataset.tab==='training'){const lw=tw.find(x=>x.live&&!skipDock.has(x.id));if(lw)setTimeout(()=>dockW(lw))}
-  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}"><span class="nm">${esc(x.type)}${x.name?' · '+esc(x.name):''}</span><span class="mm">${[x.min?r(x.min)+' min':'',x.rpe?'zwaarte '+r(x.rpe):'',x.note?esc(x.note):''].filter(Boolean).join(' · ')||'&nbsp;'}</span>${(x.exercises||[]).length?'<span class="exl">'+esc(x.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · '))+'</span>':''}<b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
+  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}"><span class="nm">${esc(x.type)}${x.name?' · '+esc(x.name):''}</span><span class="mm">${[x.min?r(x.min)+' min':'',x.rpe?'zwaarte '+r(x.rpe):'',x.note?esc(x.note):''].filter(Boolean).join(' · ')||'&nbsp;'}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
   const days=[...Array(7)].map((_,i)=>addD(cur,i-6));
   const vals=days.map(x=>{const s=ds(x);return food.filter(f=>f.date===s).reduce((a,f)=>a+num(f.kcal),0)});
   const max=Math.max(num(cfg.goal)*1.25,...vals,1);
