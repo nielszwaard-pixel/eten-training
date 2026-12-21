@@ -577,7 +577,7 @@ function render(){
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const kc=it.reduce((a,x)=>a+num(x.kcal),0);
     return `<section class="card"><div class="sh"><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':''}</span><button class="add" data-m="${k}">+ Toevoegen</button></div><ul class="list">${
-      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Nog niets gelogd</li>'
+      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Nog niets gelogd</li>'
     }</ul></section>`;
   }).join('');
   renderRun();
@@ -605,7 +605,7 @@ function mealMsg(t){$('mmsg').textContent=t;$('mmsg').hidden=!t}
 function openMeals(){$('mname').value='';mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
 function renderMeals(){
   const list=favs.filter(isMeal).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-  $('mhint').textContent=list.length?'Tik op een maaltijd om hem bij '+mealName().toLowerCase()+' te zetten.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of maak er zelf een met + Nieuwe maaltijd.';
+  $('mhint').textContent=list.length?'Tik op een maaltijd om de ingrediënten bij '+mealName().toLowerCase()+' te zetten. Daarna kun je ze daar los aanpassen.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of maak er zelf een met + Nieuwe maaltijd.';
   $('mlist').innerHTML=list.map(x=>`<li class="mli"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span>${partsTxt(x)?'<span class="mm">'+esc(partsTxt(x))+'</span>':''}<b>${r(x.kcal)}</b></button><button type="button" class="mx" data-med="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} bewerken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button></li>`).join('');
   const it=logged();
   $('msave').hidden=!it.length;
@@ -619,7 +619,7 @@ $('mf').addEventListener('submit',async e=>{
   if(!name){$('mname').focus();return}
   if(nameTaken(name)){mealMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   try{
-    await db.collection('favorites').add(mealDoc(name,it.map(cleanItem)));
+    await db.collection('favorites').add(mealDoc(name,it.map(withSrc).map(cleanItem)));
     $('mname').value='';mealMsg('“'+name+'” is bewaard.');
   }catch(x){mealMsg('Bewaren is mislukt. Probeer het opnieuw.')}
 });
@@ -668,6 +668,17 @@ const itemTxt=x=>x.name+(linked(x)?' '+dec(x.amt)+' '+unit(x):'');
 const cleanItem=x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),...(linked(x)?{src:x.src,amt:num(x.amt)}:{})});
 function calcItem(x){const n=num(x.amt)/100,r1=v=>Math.round(v*n*10)/10;x.kcal=Math.round(num(x.src.k)*n);x.p=r1(num(x.src.p));x.c=r1(num(x.src.c));x.f=r1(num(x.src.f))}
 const partsTxt=x=>itemsOf(x).map(itemTxt).filter(Boolean).join(', ');
+// Een maaltijd komt als losse ingrediënten bij de dag te staan, zodat elk ingrediënt apart is aan te passen.
+async function logMeal(x){
+  const ts=Date.now(),base={date:ds(cur),meal:addTo};
+  for(const [i,y] of itemsOf(x).map(cleanItem).entries())await db.collection('food').add({...base,...y,name:y.name||x.name,ts:ts+i});
+}
+// Van een ander toestel komt alleen de hoeveelheid mee. De waarden per 100 g zijn daaruit terug te rekenen.
+function withSrc(x){
+  if(!x||x.src||!num(x.amt))return x;
+  const q=v=>Math.round(num(v)/num(x.amt)*10000)/100;
+  return{...x,src:{code:'',name:x.name,brand:'',k:q(x.kcal),p:q(x.p),c:q(x.c),f:q(x.f),s:0,sl:'',ml:false}};
+}
 const total=(l,k)=>Math.round(l.reduce((a,x)=>a+num(x[k]),0)*10)/10;
 const mealDoc=(name,items)=>({name,isMeal:true,kcal:total(items,'kcal'),p:total(items,'p'),c:total(items,'c'),f:total(items,'f'),items});
 const nameTaken=(name,id)=>favs.some(x=>x.id!==id&&String(x.name).trim().toLowerCase()===name.toLowerCase());
@@ -751,7 +762,7 @@ function openFood(meal,item){
   $('ffav').checked=false;
   $('fdel').hidden=!item;
   renderFavs();
-  window.Voeding?.open(item);
+  window.Voeding?.open(withSrc(item));
   open('ff');
   $('ff').scrollTop=0;
   if(!item)setTimeout(()=>$(window.Voeding?'vq':'fname').focus(),50);
@@ -856,7 +867,7 @@ document.addEventListener('click',e=>{
   if(d.m)openAdd(d.m);
   else if(d.am==='ing')openFood(addTo);
   else if(d.am==='mm')openMeals();
-  else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x)save(()=>db.collection('food').add({date:ds(cur),meal:addTo,name:x.name,kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),ts:Date.now()}))}
+  else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x&&!t.disabled){t.disabled=true;save(()=>logMeal(x)).finally(()=>{t.disabled=false})}}
   else if(d.runs)openRuns();
   else if(d.run)openRun(runs.find(x=>x.id===d.run));
   else if(d.runday)go(toDay(d.runday));
