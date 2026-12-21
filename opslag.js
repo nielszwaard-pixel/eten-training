@@ -7,6 +7,8 @@ const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const subs=new Set();
 const low=s=>String(s??'').trim().toLowerCase();
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+// Herhalingen in een schema mogen ook een bereik zijn, zoals 8-12.
+const rng=v=>{const m=/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(String(v??''));return m?m[1]+'-'+m[2]:num(v)};
 const copy=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
@@ -43,7 +45,7 @@ function payload(c,id){
   if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
   const rijen=[];
   for(const e of d.exercises||[]){
-    const l=(e.sets?.length?e.sets:[{}]).map(s=>[num(s.reps)||'',num(s.kg)||'',num(s.rest)||90]),head=[d.name,str(e.name),str(e.muscle),str(e.equip)];
+    const l=(e.sets?.length?e.sets:[{}]).map(s=>[rng(s.reps)||'',num(s.kg)||'',num(s.rest)||90]),head=[d.name,str(e.name),str(e.muscle),str(e.equip)];
     if(l.every(v=>String(v)===String(l[0])))rijen.push([...head,l.length,...l[0]]);
     else for(const v of l)rijen.push([...head,1,...v]);
   }
@@ -135,13 +137,14 @@ function group(list,key){
   }
   return[...m.values()];
 }
+// Na een update die de Sheet anders leest gaat v omhoog, zodat alles één keer opnieuw wordt ingelezen.
 async function pull(){
   if(!sheet||busy||pulling||!navigator.onLine||Date.now()-readAt<10000)return;
   pulling=true;readAt=Date.now();status();
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.stand||''}),signal:AbortSignal.timeout(60000)});
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===2&&to.stand||''}),signal:AbortSignal.timeout(60000)});
     const j=await x.json();
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
@@ -149,7 +152,7 @@ async function pull(){
     if(!queue.size)problem='';
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=2;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
   }catch(e){}
   finally{pulling=false;status();if(queue.size)later(500)}
 }
@@ -217,7 +220,7 @@ async function merge(j,to){
   }
   // Trainingen en maaltijden, op naam.
   const r1=x=>Math.round(x*10)/10;
-  const plan=l=>(l||[]).map(e=>[str(e.name),str(e.muscle),str(e.equip),(e.sets||[]).map(s=>[num(s.reps),num(s.kg),num(s.rest)||90])]);
+  const plan=l=>(l||[]).map(e=>[str(e.name),str(e.muscle),str(e.equip),(e.sets||[]).map(s=>[rng(s.reps),num(s.kg),num(s.rest)||90])]);
   for(const {name,rows} of group(j.schema,'training')){
     const key='schema/'+low(name);here.add(key);
     const ex=[];
@@ -225,7 +228,7 @@ async function merge(j,to){
       const n=str(r.oefening);if(!n)continue;
       let x=ex[ex.length-1];
       if(!x||low(x.name)!==low(n))ex.push(x={name:n,muscle:str(r.spiergroep),equip:str(r.materiaal),note:'',done:false,sets:[]});
-      for(let i=Math.min(20,Math.max(1,Math.round(num(r.sets))||3));i--;)x.sets.push({reps:num(r.herhalingen),kg:num(r.kg),rest:num(r.rust)||90});
+      for(let i=Math.min(20,Math.max(1,Math.round(num(r.sets))||3));i--;)x.sets.push({reps:rng(r.herhalingen),kg:num(r.kg),rest:num(r.rust)||90});
     }
     if(!ex.length||wait(key))continue;
     const [id,o]=byName('schema',low(name))||[uid()];

@@ -379,7 +379,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     </div>
     <div id="wsum"></div>
     <label>Oefeningen</label>
-    <p class="hint" id="plhint" hidden>Vul per set in hoeveel herhalingen je deed en met welk gewicht. De grijze getallen zijn je doel of wat je vorige keer deed. Laat je een vak leeg, dan wordt het grijze getal opgeslagen. Een set overgeslagen? Haal hem weg met −.</p>
+    <p class="hint" id="plhint" hidden>Vul per set in hoeveel herhalingen je deed en met welk gewicht. De grijze getallen zijn je doel uit het schema. Laat je een vak leeg, dan wordt het grijze getal opgeslagen (bij 8-12 is dat 8). Een set overgeslagen? Haal hem weg met −.</p>
     <div id="exs"></div>
     <button type="button" class="addx" id="addex">+ oefening toevoegen</button>
     <datalist id="exnames"></datalist>
@@ -392,7 +392,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 
   <form id="tf" class="sheet" hidden>
     <h2>Vaste trainingen</h2>
-    <p class="hint">Maak je schema één keer aan, bijvoorbeeld Push, Pull en Benen. Bij het loggen kies je de training en staan je oefeningen en de gewichten van de vorige keer al klaar.</p>
+    <p class="hint">Maak je schema één keer aan, bijvoorbeeld Push, Pull en Benen. Bij het loggen kies je de training en staan je oefeningen al klaar.</p>
     <ul id="tlist" class="list"></ul>
     <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button type="button" class="pri" id="newtpl">+ Nieuwe training</button></div>
   </form>
@@ -429,6 +429,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+// Herhalingen in een schema mogen ook een bereik zijn, zoals 8-12.
+const rng=v=>{const m=/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(String(v??''));return m?m[1]+'-'+m[2]:num(v)};
 const r=n=>Math.round(+n||0);
 const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoor']];
 const C=376.99;
@@ -441,9 +443,9 @@ let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
 let uF=null,uW=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
 const META={squat:['Benen','Barbell'],bankdrukken:['Borst','Barbell'],'bench press':['Borst','Barbell'],'incline dumbbell press':['Bovenkant borst','Dumbbell'],'converging chest press':['Borst','Krachtapp. – plate loaded'],deadlift:['Rug','Barbell'],'overhead press':['Schouders','Barbell'],'roeien met halter':['Rug','Dumbbell'],'pull-ups':['Rug','Lichaamsgewicht'],'lat pulldown':['Rug','Kabel'],lunges:['Benen','Dumbbell'],'leg press':['Benen','Machine'],'romanian deadlift':['Hamstrings','Barbell'],'hip thrust':['Billen','Barbell'],'biceps curl':['Biceps','Dumbbell'],'triceps pushdown':['Triceps','Kabel'],dips:['Triceps','Lichaamsgewicht'],'schouderpress dumbbell':['Schouders','Dumbbell'],'leg curl':['Hamstrings','Machine'],'leg extension':['Benen','Machine'],kuitheffen:['Kuiten','Machine'],plank:['Core','Lichaamsgewicht']};
-const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Hamstrings','Billen','Kuiten','Core','Cardio'];
+const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Cardio'];
 const EQUIP=['Barbell','Dumbbell','Kabel','Machine','Krachtapp. – plate loaded','Lichaamsgewicht','Kettlebell','Band'];
-const MC={'Borst':'#1f7fc4','Bovenkant borst':'#2f97d6','Rug':'#2a7d5f','Schouders':'#7c4fc4','Biceps':'#c94f32','Triceps':'#b8420f','Benen':'#a86d14','Hamstrings':'#8f5a0a','Billen':'#b0195a','Kuiten':'#6f6424','Core':'#4b5563','Cardio':'#c62828'};
+const MC={'Borst':'#1f7fc4','Bovenkant borst':'#2f97d6','Rug':'#2a7d5f','Schouders':'#7c4fc4','Biceps':'#c94f32','Triceps':'#b8420f','Benen':'#a86d14','Quadriceps':'#a86d14','Bilspieren':'#b0195a','Hamstrings':'#8f5a0a','Billen':'#b0195a','Kuiten':'#6f6424','Core':'#4b5563','Cardio':'#c62828'};
 const ICON={hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/></svg>',more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
 const newSet=()=>({reps:'',kg:'',rest:'90'});
 const newEx=()=>({name:'',muscle:'',equip:'',note:'',done:false,sets:[newSet(),newSet(),newSet()]});
@@ -477,12 +479,12 @@ function renderEx(){
   $('exs').innerHTML=exs.map((e,i)=>{
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const sub=e.muscle||e.equip?(e.muscle?'<em>'+esc(e.muscle)+'</em>':'')+(e.muscle&&e.equip?' · ':'')+esc(e.equip):'<em>Spiergroep kiezen</em>';
-    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[e.muscle]||'#3a3f45'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Vorige keer tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
+    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#3a3f45'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Vorige keer tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
       e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div><div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
     }${e.sp?`<p class="prev">${esc(prevTxt(e.name)||'Nog geen eerdere keer gevonden.')}</p>`:''}${
       e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
     }<div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
-      e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="numeric" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>x</span></label><label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label><label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
+      e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>x</span></label><label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label><label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div></div>`;
   }).join('');
   if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el)el.focus()}
@@ -528,7 +530,7 @@ $('flbody').addEventListener('input',e=>{const s=exs[fl.i]&&exs[fl.i].sets[fl.j]
 $('flmain').onclick=()=>{
   if(fl.rest){flNext();return}
   const e=exs[fl.i],s=e&&e.sets[fl.j];if(!s)return;
-  if(!s.reps&&s.pr)s.reps=s.pr;if(!s.kg&&s.pk)s.kg=s.pk;
+  if(!s.reps&&s.pr)s.reps=String(num(s.pr));if(!s.kg&&s.pk)s.kg=s.pk;
   const lastSet=fl.j>=e.sets.length-1;if(lastSet)e.done=true;queueSave();
   if(lastSet&&fl.i>=exs.length-1){closeFlow();note('Lekker bezig, alle oefeningen zijn af! Tik op Workout afronden om je training op te slaan.');return}
   fl.rest=true;fl.dur=(num(s.rest)||90)*1000;fl.end=Date.now()+fl.dur;clearInterval(fl.int);fl.int=setInterval(flTick,250);renderFlow();
@@ -733,7 +735,7 @@ function openFood(meal,item){
   $('ff').scrollTop=0;
   if(!item)setTimeout(()=>$(window.Voeding?'vq':'fname').focus(),50);
 }
-const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,sets:(e.sets||[]).map(s=>({reps:num(s.reps)?String(num(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:num(s.pr)?String(num(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
+const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
 function loadHist(){
   fillNames();
   if(!db)return Promise.resolve();
@@ -747,7 +749,7 @@ function renderTpls(){
 function applyTpl(t){
   $('wtype').value=t.type||'Kracht';
   $('wname').value=t.name||'';
-  exs=(t.exercises||[]).map(e=>{const l=lastFor(e.name),m=e.muscle||e.equip?null:metaFor(e.name);return{name:e.name||'',muscle:e.muscle||(m?m[0]:''),equip:e.equip||(m?m[1]:''),note:e.note||'',done:false,sets:(e.sets||[]).map((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j],kg=num(s.kg);return{reps:'',kg:'',pr:num(s.reps)?String(num(s.reps)):'',pk:kg?String(kg):'',rest:String(num(s.rest)||num(ls&&ls.rest)||90)}})}});
+  exs=(t.exercises||[]).map(e=>{const l=lastFor(e.name),m=e.muscle||e.equip?null:metaFor(e.name);return{name:e.name||'',muscle:e.muscle||(m?m[0]:''),equip:e.equip||(m?m[1]:''),note:e.note||'',done:false,sets:(e.sets||[]).map((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j],kg=num(s.kg);return{reps:'',kg:'',pr:rng(s.reps)?String(rng(s.reps)):'',pk:kg?String(kg):'',rest:String(num(s.rest)||num(ls&&ls.rest)||90)}})}});
   renderEx();
 }
 function openWork(item){if(live)undock();prepWork(item);open('wf')}
@@ -772,7 +774,7 @@ function prepWork(item){
 let live=null,saveT=null;const skipDock=new Set();
 const wid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const priBtn=()=>$('wf').querySelector(':scope>.btns .pri');
-function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:num(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true}}
+function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true}}
 function saveLive(){clearTimeout(saveT);saveT=null;if(live&&db)db.doc('workouts/'+live.id).set(liveObj()).catch(e=>note('Opslaan mislukt ('+(e&&e.code||'fout')+').'))}
 function queueSave(){if(!live||live.fin)return;clearTimeout(saveT);saveT=setTimeout(saveLive,700)}
 function dock(title){const f=$('wf');$('livewrap').appendChild(f);f.classList.add('inline');f.hidden=false;$('wft').textContent=title||'Training';$('tplwrap').hidden=true;$('savetplw').hidden=true;$('wdel').hidden=false;$('flowb').hidden=false;priBtn().textContent='Workout afronden'}
@@ -799,7 +801,7 @@ function renderFlow(){
     $('flmain').textContent='Set afronden';
   }
   $('flcount').innerHTML='oefening <b>'+(fl.i+1)+'</b> / '+exs.length;
-  $('flstrip').innerHTML=exs.map((x,k)=>{const ini=(x.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();return `<button type="button" class="fls${k===fl.i?' on':''}${x.done?' dn':''}" data-fl="${k}" style="background:${MC[x.muscle]||'#3a3f45'}" aria-label="${esc(x.name||'Oefening '+(k+1))}">${x.done?'✓':esc(ini)}</button>`}).join('');
+  $('flstrip').innerHTML=exs.map((x,k)=>{const ini=(x.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();return `<button type="button" class="fls${k===fl.i?' on':''}${x.done?' dn':''}" data-fl="${k}" style="background:${MC[String(x.muscle).split(',')[0]]||'#3a3f45'}" aria-label="${esc(x.name||'Oefening '+(k+1))}">${x.done?'✓':esc(ini)}</button>`}).join('');
 }
 function openTpl(t){
   if(live)undock();
@@ -896,7 +898,7 @@ $('fdel').onclick=()=>{const id=edit&&edit.id;if(id)save(()=>db.doc('food/'+id).
 $('wf').addEventListener('submit',e=>{
   e.preventDefault();
   const id=live?live.id:edit&&edit.id;
-  const ex=(keepEmpty,tpl)=>exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!tpl&&!!x.done,sets:x.sets.map(s=>({reps:num(s.reps)||num(s.pr),kg:num(s.kg)||num(s.pk),rest:num(s.rest)})).filter(s=>keepEmpty||s.reps||s.kg)})).filter(x=>x.name);
+  const ex=(keepEmpty,tpl)=>exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!tpl&&!!x.done,sets:x.sets.map(s=>({reps:tpl?rng(s.reps)||rng(s.pr):num(s.reps)||num(s.pr),kg:num(s.kg)||num(s.pk),rest:num(s.rest)})).filter(s=>keepEmpty||s.reps||s.kg)})).filter(x=>x.name);
   if(mode==='tpl'){
     const o={name:$('wname').value.trim(),type:$('wtype').value,exercises:ex(true,true),ts:edit&&edit.ts||Date.now()};
     if(!o.name){$('wname').focus();return}
