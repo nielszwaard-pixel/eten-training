@@ -11,7 +11,6 @@ const copy=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 let idb,sheet=null;
-let own={templates:[],favorites:[]}; // opgehaald uit de Sheet: alleen lezen, gaat niet mee in de back-up
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
 const SHEETS=['food','workouts','settings'];
 async function start(){
@@ -22,19 +21,42 @@ async function start(){
   const [keys,vals]=await Promise.all([wait(st.getAllKeys()),wait(st.getAll())]);
   keys.forEach((k,i)=>{const [c,id]=split(k);mem[c]?.set(id,vals[i])});
   const t=idb.transaction(['wacht','sync']);
-  const [wk,wv,s,o]=await Promise.all([wait(t.objectStore('wacht').getAllKeys()),wait(t.objectStore('wacht').getAll()),wait(t.objectStore('sync').get('sheet')),wait(t.objectStore('sync').get('eigen'))]);
-  wk.forEach((k,i)=>queue.set(k,wv[i]));sheet=s||null;if(sheet&&o)own=o;
+  const [wk,wv,s]=await Promise.all([wait(t.objectStore('wacht').getAllKeys()),wait(t.objectStore('wacht').getAll()),wait(t.objectStore('sync').get('sheet'))]);
+  wk.forEach((k,i)=>queue.set(k,wv[i]));sheet=s||null;
   navigator.storage?.persist?.().catch(()=>{});
 }
 const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
 // Alles in één transactie: of alles staat erin, of niets.
-let goalAt=0; // laatste keer dat de doelen in de app zijn gewijzigd
+// Onder welke sleutel iets naar de Sheet gaat. Trainingen en maaltijden staan daar op naam:
+// bij een nieuwe naam moet ook de oude worden bijgewerkt.
+function paths([c,id,d]){
+  if(SHEETS.includes(c))return d?.live?[]:[c+'/'+id];
+  const k=c==='templates'?'schema':c==='favorites'?'maaltijd':'';if(!k)return[];
+  return[mem[c].get(id),d].filter(x=>x&&low(x.name)&&(k==='schema'||x.isMeal)).map(x=>k+'/'+low(x.name));
+}
+const byName=(k,n)=>[...mem[k==='schema'?'templates':'favorites']].find(([,d])=>(k==='schema'||d.isMeal)&&low(d.name)===n);
+const mealItems=d=>d.items||[{name:(d.parts||[]).join(', '),kcal:d.kcal,p:d.p,c:d.c,f:d.f}];
+// Wat er in de Sheet komt te staan. Opeenvolgende gelijke sets van een oefening worden één regel.
+function payload(c,id){
+  if(c!=='schema'&&c!=='maaltijd')return mem[c].get(id)||null;
+  const d=byName(c,id)?.[1];if(!d)return null;
+  if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
+  const rijen=[];
+  for(const e of d.exercises||[]){
+    let prev='';
+    for(const s of e.sets?.length?e.sets:[{}]){
+      const v=[num(s.reps)||'',num(s.kg)||'',num(s.rest)||90],k=JSON.stringify(v);
+      if(k===prev)rijen[rijen.length-1][4]++;else rijen.push([d.name,str(e.name),str(e.muscle),str(e.equip),1,...v]);
+      prev=k;
+    }
+  }
+  return{rijen};
+}
 function write(list,fromSheet){
-  if(!fromSheet&&list.some(x=>x[0]==='settings'))goalAt=Date.now();
   return new Promise((ok,no)=>{
     const t=idb.transaction(['docs','wacht'],'readwrite'),st=t.objectStore('docs');
     // Een workout die nog loopt gaat pas naar de Sheet als hij is afgerond.
-    const send=sheet&&!fromSheet?list.filter(([c,,d])=>SHEETS.includes(c)&&!d?.live).map(([c,id])=>[c+'/'+id,uid()]):[];
+    const send=sheet&&!fromSheet?[...new Set(list.flatMap(paths))].map(p=>[p,uid()]):[];
     for(const [c,id,d] of list)d?st.put(d,c+'/'+id):st.delete(c+'/'+id);
     for(const [p,m] of send)t.objectStore('wacht').put(m,p);
     t.oncomplete=()=>{
@@ -51,11 +73,6 @@ function write(list,fromSheet){
 function query(c,ops=[]){
   const run=()=>{
     let a=[...mem[c]].map(([id,d])=>({id,data:()=>copy(d),d}));
-    // Een schema of maaltijd uit de Sheet gaat voor een eigen item met dezelfde naam.
-    if(own[c]?.length){
-      const has=new Set(own[c].map(d=>low(d.name)));
-      a=a.filter(x=>!has.has(low(x.d.name))).concat(own[c].map(d=>({id:'sheet-'+low(d.name),data:()=>copy(d),d})));
-    }
     for(const o of ops){
       if(o.w){const [k,op,v]=o.w;a=a.filter(({d})=>op==='>='?d[k]>=v:op==='<='?d[k]<=v:d[k]===v)}
       else if(o.o){const [k,dir]=o.o,s=dir==='desc'?-1:1;a.sort((x,y)=>(x.d[k]<y.d[k]?-1:x.d[k]>y.d[k]?1:0)*s)}
@@ -84,16 +101,18 @@ function doc(p){
   };
 }
 // Doorsturen naar de Google Sheet. Lukt het niet, dan blijft het in de wachtrij staan.
-let sendT=null,busy=false,problem='';
+let sendT=null,busy=false,pulling=false,problem='',hint='';
 function later(ms){clearTimeout(sendT);sendT=setTimeout(flush,ms)}
-async function flush(){
+async function flush(inPull){
+  // Nooit tegelijk ophalen en versturen: dan zou een oude stand een nieuwe wijziging terugdraaien.
+  if(pulling&&inPull!==true){later(1500);return}
   if(!sheet||busy||!queue.size||!navigator.onLine){status();return}
   busy=true;status();
   const to=sheet;
   try{
     while(queue.size&&sheet===to){
       const part=[...queue].slice(0,200);
-      const items=part.map(([p])=>{const [c,id]=split(p);return{c,id,d:mem[c].get(id)||null}});
+      const items=part.map(([p])=>{const [c,id]=split(p);return{c,id,d:payload(c,id)}});
       const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,items}),signal:AbortSignal.timeout(60000)});
       const j=await x.json();
       if(!j.ok)throw Error(j.fout||'onbekend');
@@ -105,7 +124,7 @@ async function flush(){
       await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
     }
     problem='';
-  }catch(e){problem=e.message==='sleutel'?'De koppelcode klopt niet.':'Versturen lukt nu niet. De app probeert het later opnieuw.';later(5*60000)}
+  }catch(e){problem=e.message==='sleutel'?'De koppelcode klopt niet.':/^kolom /.test(e.message)?'In je Sheet ontbreekt '+e.message+'. Zet die kolomnaam terug.':'Versturen lukt nu niet. De app probeert het later opnieuw.';later(5*60000)}
   busy=false;status();
 }
 // Schema en maaltijden ophalen die in de Sheet zijn ingevuld.
@@ -120,50 +139,148 @@ function group(list,key){
   return[...m.values()];
 }
 async function pull(){
-  if(!sheet||!navigator.onLine||Date.now()-readAt<20000)return;
-  readAt=Date.now();
+  if(!sheet||busy||pulling||!navigator.onLine||Date.now()-readAt<10000)return;
+  pulling=true;readAt=Date.now();
   const to=sheet;
   try{
-    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees'}),signal:AbortSignal.timeout(60000)});
+    if(queue.size)await flush(true);
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.stand||''}),signal:AbortSignal.timeout(60000)});
     const j=await x.json();
-    if(!j.ok||!j.schema||sheet!==to)return;
-    const txt=v=>String(v??'').trim(),r1=n=>Math.round(n*10)/10;
-    const next={
-      templates:group(j.schema,'training').map(g=>({name:g.name,type:'Kracht',sheet:true,exercises:g.rows.filter(r=>txt(r.oefening)).map(r=>({name:txt(r.oefening),muscle:txt(r.spiergroep),equip:txt(r.materiaal),note:'',done:false,
-        sets:Array.from({length:Math.min(20,Math.max(1,Math.round(num(r.sets))||3))},()=>({reps:num(r.herhalingen),kg:num(r.kg),rest:num(r.rust)||90}))}))})),
-      favorites:group(j.maaltijden,'maaltijd').map(g=>{const sum=k=>r1(g.rows.reduce((a,r)=>a+num(r[k]),0));return{name:g.name,sheet:true,kcal:sum('kcal'),p:sum('eiwit'),c:sum('koolhydraten'),f:sum('vet')}})
-    };
-    if(JSON.stringify(next)!==JSON.stringify(own))await setOwn(next);
-    // Doelen uit de Sheet overnemen, behalve als de app zelf nog een nieuwere wijziging moet versturen.
-    const g=(Array.isArray(j.doelen)?j.doelen:[]).find(r=>r.id==='main');
-    if(g&&num(g.kcal)>0&&!queue.has('settings/main')&&goalAt<readAt){
-      const d={goal:num(g.kcal),p:num(g.eiwit),c:num(g.koolhydraten),f:num(g.vet),addBurn:low(g['workouts bij budget'])==='ja'},o=mem.settings.get('main')||{};
-      if(Object.keys(d).some(k=>d[k]!==o[k]))await write([['settings','main',d]],true);
-    }
+    if(sheet!==to)return;
+    if(!j.ok){if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
+    hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
+    if(j.gelijk||!j.schema)return;
+    const all=await merge(j,to);
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
   }catch(e){}
-  status();
+  finally{pulling=false;status();if(queue.size)later(500)}
 }
-async function setOwn(o){
-  const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(o,'eigen');
+// Neemt wijzigingen uit de Sheet over. Wat in de app nog op versturen wacht, gaat altijd voor.
+// Geeft false als er iets is overgeslagen, dan wordt de volgende keer opnieuw vergeleken.
+const near=(a,b)=>a.length===b.length&&a.every((x,i)=>typeof x==='number'?Math.abs(x-b[i])<1e-6:Array.isArray(x)?near(x,b[i]):x===b[i]);
+const MEAL={ontbijt:'ontbijt',lunch:'lunch',diner:'diner',avondeten:'diner',snack:'snack',tussendoor:'snack',tussendoortje:'snack'};
+const TYPES=['Kracht','Hardlopen','Fietsen','Wandelen','Zwemmen','Overig'];
+const str=v=>String(v??'').trim();
+const setRow=s=>[num(s.reps),num(s.kg),num(s.rest)];
+const exRows=l=>(l||[]).filter(e=>e.sets?.length).map(e=>[str(e.name),str(e.muscle),str(e.equip),e.sets.map(setRow)]);
+function toExercises(rows,old){
+  const g=[];
+  for(const r of rows){
+    const name=str(r[2]),no=num(r[5]);if(!name)continue;
+    const last=g[g.length-1],fits=x=>x&&low(x.name)===low(name)&&(!no||no>x.no);
+    let x=fits(last)?last:g.find(fits);
+    if(!x)g.push(x={name,muscle:'',equip:'',no:0,sets:[]});
+    x.muscle=x.muscle||str(r[3]);x.equip=x.equip||str(r[4]);x.no=no||x.no+1;
+    x.sets.push({reps:num(r[6]),kg:num(r[7]),rest:num(r[8])});
+  }
+  return g.map(({no,...x})=>{const o=(old||[]).find(e=>low(e.name)===low(x.name));return{...x,note:o?.note||'',done:!!o?.done}})
+    .concat((old||[]).filter(e=>!e.sets?.length&&!g.some(x=>low(x.name)===low(e.name))));
+}
+async function merge(j,to){
+  const full=Array.isArray(j.eten)&&Array.isArray(j.workouts)&&Array.isArray(j.sets);
+  const quiet=[],send=[],here=new Set();let all=true,n=0;
+  const wait=p=>queue.has(p)?!(all=false):false;
+  const g=(Array.isArray(j.doelen)?j.doelen:[]).find(r=>r.id==='main');
+  if(g&&num(g.kcal)>0&&!wait('settings/main')){
+    const d={goal:num(g.kcal),p:num(g.eiwit),c:num(g.koolhydraten),f:num(g.vet),addBurn:low(g['workouts bij budget'])==='ja'},o=mem.settings.get('main')||{};
+    if(Object.keys(d).some(k=>d[k]!==o[k]))quiet.push(['settings','main',d]);
+  }
+  for(const r of full?j.eten:[]){
+    const id=str(r[0]),p='food/'+id;here.add(p);
+    if(!r[1]||!str(r[3])||wait(p))continue;
+    const o=mem.food.get(id),v=[r[1],MEAL[low(r[2])]||'snack',str(r[3]),...r.slice(4,9).map(num)];
+    const was=o?[o.date,o.meal||'snack',str(o.name),num(o.amt),num(o.kcal),num(o.p),num(o.c),num(o.f)]:null;
+    if(was&&near(v,was))continue;
+    const d={ts:Date.now()+n++,...o,date:v[0],meal:v[1],name:v[2],kcal:v[4],p:v[5],c:v[6],f:v[7]};
+    if(v[3])d.amt=v[3];else delete d.amt;
+    // Alleen de hoeveelheid veranderd en de waarden per 100 zijn bekend: reken om en stuur dat terug.
+    if(was&&o.src&&v[3]&&v[3]!==was[3]&&near(v.slice(4),was.slice(4))){
+      const k=v[3]/100,r1=x=>Math.round(x*10)/10;
+      Object.assign(d,{kcal:Math.round(o.src.k*k),p:r1(o.src.p*k),c:r1(o.src.c*k),f:r1(o.src.f*k)});
+      send.push(['food',id,d]);
+    }else quiet.push(['food',id,d]);
+  }
+  const sets={};for(const r of full?j.sets:[])(sets[str(r[0])]??=[]).push(r);
+  for(const r of full?j.workouts:[]){
+    const id=str(r[0]),p='workouts/'+id;here.add(p);
+    const o=mem.workouts.get(id);
+    if(!r[1]||o?.live||wait(p))continue;
+    const type=TYPES.find(t=>low(t)===low(r[2]))||(o&&str(r[2])===str(o.type)?o.type:'Overig');
+    const d={ts:Date.now()+n++,...o,date:r[1],type,name:str(r[3]),min:num(r[4]),kcal:num(r[5]),rpe:num(r[6]),note:str(r[7]),live:false,exercises:toExercises(sets[id]||[],o?.exercises)};
+    const flat=w=>[w.date,w.type,str(w.name),num(w.min),num(w.kcal),num(w.rpe),str(w.note),exRows(w.exercises)];
+    if(!o||!near(flat(d),flat(o)))quiet.push(['workouts',id,d]);
+  }
+  // Trainingen en maaltijden, op naam.
+  const r1=x=>Math.round(x*10)/10;
+  const plan=l=>(l||[]).map(e=>[str(e.name),str(e.muscle),str(e.equip),(e.sets||[]).map(s=>[num(s.reps),num(s.kg),num(s.rest)||90])]);
+  for(const {name,rows} of group(j.schema,'training')){
+    const key='schema/'+low(name);here.add(key);
+    const ex=[];
+    for(const r of rows){
+      const n=str(r.oefening);if(!n)continue;
+      let x=ex[ex.length-1];
+      if(!x||low(x.name)!==low(n))ex.push(x={name:n,muscle:str(r.spiergroep),equip:str(r.materiaal),note:'',done:false,sets:[]});
+      for(let i=Math.min(20,Math.max(1,Math.round(num(r.sets))||3));i--;)x.sets.push({reps:num(r.herhalingen),kg:num(r.kg),rest:num(r.rust)||90});
+    }
+    if(!ex.length||wait(key))continue;
+    const [id,o]=byName('schema',low(name))||[uid()];
+    if(o&&o.name===name&&near(plan(ex),plan(o.exercises)))continue;
+    for(const x of ex)x.note=o?.exercises?.find(e=>low(e.name)===low(x.name))?.note||'';
+    quiet.push(['templates',id,{type:'Kracht',ts:Date.now()+n++,...o,name,exercises:ex}]);
+  }
+  for(const {name,rows} of group(j.maaltijden,'maaltijd')){
+    const key='maaltijd/'+low(name);here.add(key);
+    const items=rows.map(r=>({name:str(r.onderdeel),kcal:num(r.kcal),p:num(r.eiwit),c:num(r.koolhydraten),f:num(r.vet)})),flat=l=>l.map(x=>[str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)]);
+    if(wait(key))continue;
+    const [id,o]=byName('maaltijd',low(name))||[uid()];
+    if(o&&o.name===name&&near(flat(items),flat(mealItems(o))))continue;
+    const sum=k=>r1(items.reduce((a,x)=>a+x[k],0));
+    quiet.push(['favorites',id,{name,isMeal:true,kcal:sum('kcal'),p:sum('p'),c:sum('c'),f:sum('f'),items}]);
+  }
+  // Alleen in de app: hoort ook in de Sheet, tenzij het daar net is weggehaald.
+  const seen=new Set(to.seen);
+  for(const [k,c] of [['schema','templates'],['maaltijd','favorites']])for(const [id,d] of mem[c]){
+    const p=k+'/'+low(d.name);
+    if((c==='templates'||d.isMeal)&&low(d.name)&&!here.has(p)&&!seen.has(p)&&!queue.has(p))send.push([c,id,d]);
+  }
+  // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
+  const lost={};
+  for(const p of seen){
+    if(here.has(p)||queue.has(p))continue;
+    const [k,x]=split(p);
+    if(k==='schema'||k==='maaltijd'){const f=byName(k,x);if(f)(lost[k]??=[]).push([k==='schema'?'templates':'favorites',f[0]])}
+    else if(full&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
+  }
+  for(const [k,l] of Object.entries(lost)){
+    // Zoveel tegelijk, of een heel tabblad leeg, is eerder een vergissing.
+    if(l.length>20||(l.length>2&&![...here].some(p=>p.startsWith(k+'/')))){
+      for(const [c,id] of l)send.push([c,id,mem[c].get(id)]);
+      hint='Er waren '+l.length+' items tegelijk uit je Sheet verdwenen. De app heeft ze bewaard en zet ze terug.';
+    }else for(const [c,id] of l)(c==='workouts'?send:quiet).push([c,id,null]);
+  }
+  if(quiet.length)await write(quiet,true);
+  to.seen=full?[...here]:[];
+  const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet');
   await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
-  own=o;for(const s of [...subs])if(own[s.c])s.fire();
+  if(send.length)await write(send);
+  return full&&all&&!send.length;
 }
 // Koppelcode: het adres van het script, een # en de sleutel.
 function parseLink(s){
   const m=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([\w-]{16,})$/.exec(String(s||'').trim());
-  return m&&{url:m[1],key:m[2],last:0};
+  return m&&{url:m[1],key:m[2],last:0,seen:[],stand:''};
 }
 async function connect(link){
   await ready;
   const t=idb.transaction(['wacht','sync'],'readwrite');
-  t.objectStore('wacht').clear();queue.clear();problem='';
+  t.objectStore('wacht').clear();queue.clear();problem='';hint='';
   if(link){
     t.objectStore('sync').put(link,'sheet');
     for(const c of SHEETS)for(const [id,d] of mem[c])if(!d.live){const m=uid();queue.set(c+'/'+id,m);t.objectStore('wacht').put(m,c+'/'+id)}
   }else t.objectStore('sync').delete('sheet');
   sheet=link;
   await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
-  status();readAt=0;if(link){later(0);pull()}else await setOwn({templates:[],favorites:[]});
+  status();readAt=0;if(link){later(0);pull()}
 }
 function status(){
   const el=document.getElementById('smsg');if(!el)return;
@@ -174,7 +291,7 @@ function status(){
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
     :n?'Nog te versturen: '+n+'. Dat gebeurt zodra je internet hebt.'
-    :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.'+(own.templates.length||own.favorites.length?' Uit je Sheet: '+own.templates.length+(own.templates.length===1?' training':' trainingen')+' en '+own.favorites.length+(own.favorites.length===1?' maaltijd':' maaltijden')+'.':'');
+    :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.'+(hint?' '+hint:'');
 }
 const ready=start();
 ready.then(()=>{later(1500);pull()},()=>{});
