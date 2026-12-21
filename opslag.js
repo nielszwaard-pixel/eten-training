@@ -36,19 +36,16 @@ function paths([c,id,d]){
 }
 const byName=(k,n)=>[...mem[k==='schema'?'templates':'favorites']].find(([,d])=>(k==='schema'||d.isMeal)&&low(d.name)===n);
 const mealItems=d=>d.items||[{name:(d.parts||[]).join(', '),kcal:d.kcal,p:d.p,c:d.c,f:d.f}];
-// Wat er in de Sheet komt te staan. Opeenvolgende gelijke sets van een oefening worden één regel.
+// Wat er in de Sheet komt te staan. Zijn alle sets van een oefening gelijk, dan is dat één regel, anders krijgt elke set een eigen regel.
 function payload(c,id){
   if(c!=='schema'&&c!=='maaltijd')return mem[c].get(id)||null;
   const d=byName(c,id)?.[1];if(!d)return null;
   if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
   const rijen=[];
   for(const e of d.exercises||[]){
-    let prev='';
-    for(const s of e.sets?.length?e.sets:[{}]){
-      const v=[num(s.reps)||'',num(s.kg)||'',num(s.rest)||90],k=JSON.stringify(v);
-      if(k===prev)rijen[rijen.length-1][4]++;else rijen.push([d.name,str(e.name),str(e.muscle),str(e.equip),1,...v]);
-      prev=k;
-    }
+    const l=(e.sets?.length?e.sets:[{}]).map(s=>[num(s.reps)||'',num(s.kg)||'',num(s.rest)||90]),head=[d.name,str(e.name),str(e.muscle),str(e.equip)];
+    if(l.every(v=>String(v)===String(l[0])))rijen.push([...head,l.length,...l[0]]);
+    else for(const v of l)rijen.push([...head,1,...v]);
   }
   return{rijen};
 }
