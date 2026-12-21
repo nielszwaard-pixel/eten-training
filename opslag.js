@@ -39,10 +39,19 @@ function paths([c,id,d]){
 const byName=(k,n)=>[...mem[k==='schema'?'templates':'favorites']].find(([,d])=>(k==='schema'||d.isMeal)&&low(d.name)===n);
 const mealItems=d=>d.items||[{name:(d.parts||[]).join(', '),kcal:d.kcal,p:d.p,c:d.c,f:d.f}];
 // Wat er in de Sheet komt te staan. Zijn alle sets van een oefening gelijk, dan is dat één regel, anders krijgt elke set een eigen regel.
+// Een gekoppeld ingrediënt staat in de Sheet als "Magere kwark (250 g)".
+const itemName=x=>str(x.name)+(x.src&&num(x.amt)?' ('+String(num(x.amt)).replace('.',',')+' '+(x.src.ml?'ml':'g')+')':'');
+// En terug. Is het ingrediënt al bekend in de app, dan blijven de waarden per 100 g daarvan gelden zolang ze kloppen.
+function readItem(x,old){
+  const m=/^(.*\S)\s*\((\d+(?:[.,]\d+)?)\s*(g|ml)\)$/i.exec(x.name),amt=m?num(m[2]):0;if(!amt)return x;
+  const ml=m[3].toLowerCase()==='ml',q=100/amt,r2=v=>Math.round(v*q*100)/100;
+  const o=old.find(y=>y.src&&!!y.src.ml===ml&&low(y.name)===low(m[1])),fits=o&&[['k','kcal',1],['p','p',.2],['c','c',.2],['f','f',.2]].every(([a,b,d])=>Math.abs(num(o.src[a])/q-x[b])<=d);
+  return{...x,name:m[1],src:fits?o.src:{code:'',name:m[1],brand:'',k:r2(x.kcal),p:r2(x.p),c:r2(x.c),f:r2(x.f),s:0,sl:'',ml},amt};
+}
 function payload(c,id){
   if(c!=='schema'&&c!=='maaltijd')return mem[c].get(id)||null;
   const d=byName(c,id)?.[1];if(!d)return null;
-  if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
+  if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
   const rijen=[];
   for(const e of d.exercises||[]){
     const l=(e.sets?.length?e.sets:[{}]).map(s=>[rng(s.reps)||'',num(s.kg)||'',num(s.rest)||90]),head=[d.name,str(e.name),str(e.muscle),str(e.equip)];
@@ -238,9 +247,10 @@ async function merge(j,to){
   }
   for(const {name,rows} of group(j.maaltijden,'maaltijd')){
     const key='maaltijd/'+low(name);here.add(key);
-    const items=rows.map(r=>({name:str(r.onderdeel),kcal:num(r.kcal),p:num(r.eiwit),c:num(r.koolhydraten),f:num(r.vet)})),flat=l=>l.map(x=>[str(x.name),num(x.kcal),num(x.p),num(x.c),num(x.f)]);
+    const raw=rows.map(r=>({name:str(r.onderdeel),kcal:num(r.kcal),p:num(r.eiwit),c:num(r.koolhydraten),f:num(r.vet)})),flat=l=>l.map(x=>[itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)]);
     if(wait(key))continue;
     const [id,o]=byName('maaltijd',low(name))||[uid()];
+    const items=raw.map(x=>readItem(x,o?mealItems(o):[]));
     if(o&&o.name===name&&near(flat(items),flat(mealItems(o))))continue;
     const sum=k=>r1(items.reduce((a,x)=>a+x[k],0));
     quiet.push(['favorites',id,{name,isMeal:true,kcal:sum('kcal'),p:sum('p'),c:sum('c'),f:sum('f'),items}]);

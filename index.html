@@ -209,6 +209,11 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 .mx:disabled{opacity:.3}
 .eit{margin-top:12px;padding:10px;border-radius:16px;background:color-mix(in srgb,var(--ink) 4%,var(--card))}
 .eit label{margin-top:6px}
+.eit .iamt{display:flex;align-items:center;gap:8px;margin-top:6px}
+.eit .iamt input{width:92px;flex:none;font-weight:800;text-align:right}
+.eit .iamt .mm{margin-left:auto;text-align:right}
+#ff.pick .nopick{display:none}
+.eadds{justify-content:flex-start}
 .lnk{background:none;border:0;color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
 .top{padding-top:calc(12px + env(safe-area-inset-top))}
@@ -315,7 +320,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     <label for="ename">Naam</label>
     <input type="text" id="ename" autocomplete="off">
     <div id="eitems"></div>
-    <button type="button" class="lnk" id="eadd">+ Onderdeel toevoegen</button>
+    <div class="btns eadds"><button type="button" class="pri" id="eing">+ Ingrediënt zoeken</button><button type="button" class="sec" id="eadd">Zelf invullen</button></div>
     <p class="hint" id="etot"></p>
     <p class="hint" id="emsg" role="status" hidden></p>
     <div class="btns"><button type="button" class="del" id="edelm">Verwijderen</button><button type="button" class="sec" id="eback">Terug</button><button class="pri">Opslaan</button></div>
@@ -346,13 +351,13 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     </div>
     <div id="vsel" class="vbox" hidden>
       <div class="vhead"><p id="vname"></p><button type="button" class="vx" id="vselx" aria-label="Product loslaten">×</button></div>
-      <label for="vamt">Hoeveel heb je gegeten?</label>
+      <label for="vamt" id="vamtl">Hoeveel heb je gegeten?</label>
       <div class="vamt"><input type="text" inputmode="decimal" id="vamt" autocomplete="off"><span id="vunit">g</span><span id="vchips" class="vamt" style="margin:0"></span></div>
     </div>
     <div id="favwrap"><label>Favorieten</label><div id="favs" class="favs"></div></div>
-    <label for="fmeal">Maaltijd</label>
-    <select id="fmeal"><option value="ontbijt">Ontbijt</option><option value="lunch">Lunch</option><option value="diner">Diner</option><option value="snack">Tussendoor</option></select>
-    <label for="fname">Wat heb je gegeten?</label>
+    <label for="fmeal" class="nopick">Maaltijd</label>
+    <select id="fmeal" class="nopick"><option value="ontbijt">Ontbijt</option><option value="lunch">Lunch</option><option value="diner">Diner</option><option value="snack">Tussendoor</option></select>
+    <label for="fname" id="fnamel">Wat heb je gegeten?</label>
     <input type="text" id="fname" placeholder="Bijv. 2 boterhammen met kaas" autocomplete="off" required>
     <div class="g4">
       <div><label for="fkcal">Kcal</label><input type="text" inputmode="decimal" id="fkcal" required></div>
@@ -360,9 +365,9 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
       <div><label for="fc">Koolh. g</label><input type="text" inputmode="decimal" id="fc"></div>
       <div><label for="ffat">Vet g</label><input type="text" inputmode="decimal" id="ffat"></div>
     </div>
-    <label class="chk"><input type="checkbox" id="ffav"> Bewaren als favoriet</label>
+    <label class="chk nopick"><input type="checkbox" id="ffav"> Bewaren als favoriet</label>
     <p class="vsrc">Productgegevens: <a href="https://nl.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a> (ODbL), ingevuld door gebruikers. Controleer bij twijfel het etiket.</p>
-    <div class="btns"><button type="button" class="del" id="fdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri">Opslaan</button></div>
+    <div class="btns"><button type="button" class="del" id="fdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri" id="fsave">Opslaan</button></div>
   </form>
 
   <form id="wf" class="sheet" hidden>
@@ -614,7 +619,7 @@ $('mf').addEventListener('submit',async e=>{
   if(!name){$('mname').focus();return}
   if(nameTaken(name)){mealMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   try{
-    await db.collection('favorites').add(mealDoc(name,it.map(x=>({name:x.name,kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f)}))));
+    await db.collection('favorites').add(mealDoc(name,it.map(cleanItem)));
     $('mname').value='';mealMsg('“'+name+'” is bewaard.');
   }catch(x){mealMsg('Bewaren is mislukt. Probeer het opnieuw.')}
 });
@@ -656,7 +661,13 @@ $('rg').addEventListener('submit',async e=>{
   try{if(rid)await db.doc('runs/'+rid).set(o);else await db.collection('runs').add(o);openRuns()}catch(x){rFail()}
 });
 const itemsOf=x=>x.items||[{name:(x.parts||[]).join(', '),kcal:x.kcal,p:x.p,c:x.c,f:x.f}];
-const partsTxt=x=>itemsOf(x).map(i=>i.name).filter(Boolean).join(', ');
+// Een ingrediënt met src (waarden per 100 g) en amt rekent zijn macro's zelf uit.
+const linked=x=>!!x.src&&num(x.amt)>0;
+const unit=x=>x.src.ml?'ml':'g';
+const itemTxt=x=>x.name+(linked(x)?' '+dec(x.amt)+' '+unit(x):'');
+const cleanItem=x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),...(linked(x)?{src:x.src,amt:num(x.amt)}:{})});
+function calcItem(x){const n=num(x.amt)/100,r1=v=>Math.round(v*n*10)/10;x.kcal=Math.round(num(x.src.k)*n);x.p=r1(num(x.src.p));x.c=r1(num(x.src.c));x.f=r1(num(x.src.f))}
+const partsTxt=x=>itemsOf(x).map(itemTxt).filter(Boolean).join(', ');
 const total=(l,k)=>Math.round(l.reduce((a,x)=>a+num(x[k]),0)*10)/10;
 const mealDoc=(name,items)=>({name,isMeal:true,kcal:total(items,'kcal'),p:total(items,'p'),c:total(items,'c'),f:total(items,'f'),items});
 const nameTaken=(name,id)=>favs.some(x=>x.id!==id&&String(x.name).trim().toLowerCase()===name.toLowerCase());
@@ -664,18 +675,26 @@ const nameTaken=(name,id)=>favs.some(x=>x.id!==id&&String(x.name).trim().toLower
 let eid=null,eitems=[];
 const dec=v=>num(v)?String(num(v)).replace('.',','):'';
 function openMeal(x){
-  eid=x?x.id:null;eitems=x?itemsOf(x).map(i=>({...i})):[{name:''}];
+  eid=x?x.id:null;eitems=x?itemsOf(x).map(i=>({...i})):[];
   $('eft').textContent=x?'Maaltijd bewerken':'Nieuwe maaltijd';$('ename').value=x?x.name:'';
   $('edelm').hidden=!x;$('edelm').textContent='Verwijderen';$('emsg').hidden=true;
   renderItems();open('ef');$('ef').scrollTop=0;
 }
 function eTotal(){$('etot').textContent='Totaal: '+r(total(eitems,'kcal'))+' kcal · E '+r(total(eitems,'p'))+' · K '+r(total(eitems,'c'))+' · V '+r(total(eitems,'f'))}
+const macTxt=x=>r(x.kcal)+' kcal · E '+r(x.p)+' · K '+r(x.c)+' · V '+r(x.f);
 function renderItems(){
-  $('eitems').innerHTML=eitems.map((x,i)=>`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen"${eitems.length>1?'':' disabled'}>×</button></div><div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div></div>`).join('');
+  $('eitems').innerHTML=eitems.map((x,i)=>`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
+    x.src?`<div class="iamt"><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span>${unit(x)}</span><span class="mm" id="emac${i}">${macTxt(x)}</span></div>`
+    :`<div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div>`}</div>`).join('')||'<p class="hint">Zoek je ingrediënten op en vul de hoeveelheid in. De calorieën en macro’s worden vanzelf opgeteld.</p>';
   eTotal();
 }
-$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;eitems[i][k]=k==='name'?e.target.value:num(e.target.value);eTotal()});
+$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;const x=eitems[i];x[k]=k==='name'?e.target.value:num(e.target.value);if(k==='amt'){calcItem(x);$('emac'+i).textContent=macTxt(x)}eTotal()});
 $('eadd').onclick=()=>{eitems.push({name:''});renderItems();$('eitems').querySelector(`[data-ei="${eitems.length-1}.name"]`).focus()};
+// Ingrediënt zoeken voor een maaltijd: hetzelfde zoekscherm als bij eten toevoegen, maar het resultaat gaat naar de maaltijd.
+let picking=false;
+function setPick(v){picking=v;$('ff').classList.toggle('pick',v);$('vamtl').textContent=v?'Hoeveelheid':'Hoeveel heb je gegeten?';$('fnamel').textContent=v?'Naam':'Wat heb je gegeten?';$('fsave').textContent=v?'Toevoegen aan maaltijd':'Opslaan'}
+$('eing').onclick=()=>{openFood('snack');setPick(true);$('fft').textContent='Ingrediënt voor je maaltijd';$('vq').focus()};
+function pickDone(x){window.Voeding?.stop();setPick(false);$('emsg').hidden=true;if(x){eitems.push(x);renderItems()}open('ef');if(x)$('eadd').scrollIntoView({block:'nearest'})}
 $('newmeal').onclick=()=>openMeal();
 $('eback').onclick=()=>openMeals();
 const eMsg=t=>{$('emsg').textContent=t;$('emsg').hidden=false};
@@ -685,9 +704,10 @@ $('edelm').onclick=async()=>{
 };
 $('ef').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('ename').value.trim(),items=eitems.map(x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f)})).filter(x=>x.name||x.kcal||x.p||x.c||x.f);
+  const name=$('ename').value.trim(),items=eitems.map(cleanItem).filter(x=>x.name||x.kcal||x.p||x.c||x.f);
   if(!name){$('ename').focus();return}
-  if(!items.length){eMsg('Vul minstens één onderdeel in.');return}
+  if(eitems.some(x=>x.src&&!num(x.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
+  if(!items.length){eMsg('Voeg minstens één ingrediënt toe.');return}
   if(nameTaken(name,eid)){eMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   try{const o=mealDoc(name,items);if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);openMeals()}
   catch(x){eMsg('Bewaren is mislukt. Probeer het opnieuw.')}
@@ -716,10 +736,11 @@ function open(id){
   $('ov').hidden=false;
   for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
+function dismiss(){picking?pickDone():close()}
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
 
 function openFood(meal,item){
-  edit=item||null;
+  setPick(false);edit=item||null;
   $('fft').textContent=item?'Eten bewerken':'Ingrediënt toevoegen';
   $('fmeal').value=item?item.meal||'snack':meal;
   $('fname').value=item?item.name||'':'';
@@ -846,7 +867,7 @@ document.addEventListener('click',e=>{
   else if(d.w)openWork();
   else if(d.wi)openWork(work.find(x=>x.id===d.wi));
   else if(d.d){const [y,m,dd]=d.d.split('-').map(Number);go(new Date(y,m-1,dd))}
-  else if(d.close)close();
+  else if(d.close)dismiss();
   else if(d.fav){const x=favs.find(f=>f.id===d.fav);if(x){$('fname').value=x.name||'';$('fkcal').value=r(x.kcal);$('fp').value=x.p||'';$('fc').value=x.c||'';$('ffat').value=x.f||'';window.Voeding?.open(x)}}
   else if(d.tpls){renderTpls();open('tf')}
   else if(d.tpl){const x=tpls.find(t=>t.id===d.tpl);if(x){applyTpl(x);Promise.resolve(loadHist()).then(renderEx)}}
@@ -866,8 +887,8 @@ document.addEventListener('click',e=>{
   else if(d.rmex!==undefined){exs.splice(+d.rmex,1);renderEx()}
   else if(d.unfav&&db){db.doc('favorites/'+d.unfav).delete().catch(()=>note('Verwijderen mislukt.'))}
 });
-$('ov').addEventListener('click',e=>{if(e.target===$('ov'))close()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)close()});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))dismiss()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)dismiss()});
 $('prev').onclick=()=>go(addD(cur,-1));
 $('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
@@ -887,6 +908,7 @@ $('ff').addEventListener('submit',e=>{
   e.preventDefault();
   const o={date:edit?edit.date:ds(cur),meal:$('fmeal').value,name:$('fname').value.trim(),kcal:num($('fkcal').value),p:num($('fp').value),c:num($('fc').value),f:num($('ffat').value),ts:edit&&edit.ts||Date.now(),...(window.Voeding?.meta()||{})};
   if(!o.name)return;
+  if(picking){pickDone(cleanItem(o));return}
   const fav=$('ffav').checked,id=edit&&edit.id;
   save(async()=>{
     if(id)await db.doc('food/'+id).set(o);else await db.collection('food').add(o);
