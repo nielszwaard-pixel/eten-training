@@ -1,0 +1,177 @@
+// Opslag op het toestel zelf (IndexedDB), met dezelfde aanroepen als de opslag van Claude,
+// zodat de rest van de app ongewijzigd blijft. Daarnaast: back-up maken en terugzetten,
+// en nieuwe gegevens doorsturen naar een eigen Google Sheet (alleen als die gekoppeld is).
+{
+const COLS=['food','workouts','templates','favorites','products','settings'];
+const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
+const subs=new Set();
+const copy=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+let idb,sheet=null;
+const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
+const SHEETS=['food','workouts','settings'];
+async function start(){
+  const q=indexedDB.open('eten-training',1);
+  q.onupgradeneeded=()=>{for(const n of ['docs','wacht','sync'])q.result.createObjectStore(n)};
+  idb=await wait(q);
+  const st=idb.transaction('docs').objectStore('docs');
+  const [keys,vals]=await Promise.all([wait(st.getAllKeys()),wait(st.getAll())]);
+  keys.forEach((k,i)=>{const [c,id]=split(k);mem[c]?.set(id,vals[i])});
+  const t=idb.transaction(['wacht','sync']);
+  const [wk,wv,s]=await Promise.all([wait(t.objectStore('wacht').getAllKeys()),wait(t.objectStore('wacht').getAll()),wait(t.objectStore('sync').get('sheet'))]);
+  wk.forEach((k,i)=>queue.set(k,wv[i]));sheet=s||null;
+  navigator.storage?.persist?.().catch(()=>{});
+}
+const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+// Alles in één transactie: of alles staat erin, of niets.
+function write(list){
+  return new Promise((ok,no)=>{
+    const t=idb.transaction(['docs','wacht'],'readwrite'),st=t.objectStore('docs');
+    // Een workout die nog loopt gaat pas naar de Sheet als hij is afgerond.
+    const send=sheet?list.filter(([c,,d])=>SHEETS.includes(c)&&!d?.live).map(([c,id])=>[c+'/'+id,uid()]):[];
+    for(const [c,id,d] of list)d?st.put(d,c+'/'+id):st.delete(c+'/'+id);
+    for(const [p,m] of send)t.objectStore('wacht').put(m,p);
+    t.oncomplete=()=>{
+      for(const [p,m] of send)queue.set(p,m);
+      if(send.length)later(2000);
+      for(const [c,id,d] of list)d?mem[c].set(id,d):mem[c].delete(id);
+      const hit=new Set(list.map(x=>x[0]));
+      for(const s of [...subs])if(hit.has(s.c))s.fire();
+      ok();
+    };
+    t.onabort=t.onerror=()=>no(t.error||Error('opslag'));
+  });
+}
+function query(c,ops=[]){
+  const run=()=>{
+    let a=[...mem[c]].map(([id,d])=>({id,data:()=>copy(d),d}));
+    for(const o of ops){
+      if(o.w){const [k,op,v]=o.w;a=a.filter(({d})=>op==='>='?d[k]>=v:op==='<='?d[k]<=v:d[k]===v)}
+      else if(o.o){const [k,dir]=o.o,s=dir==='desc'?-1:1;a.sort((x,y)=>(x.d[k]<y.d[k]?-1:x.d[k]>y.d[k]?1:0)*s)}
+      else a=a.slice(0,o.l);
+    }
+    return{docs:a,metadata:{fromCache:false}};
+  };
+  const listen=h=>{const s={c,fire:()=>{if(subs.has(s))h(run())}};subs.add(s);queueMicrotask(s.fire);return()=>subs.delete(s)};
+  return{
+    where:(k,op,v)=>query(c,[...ops,{w:[k,op,v]}]),
+    orderBy:(k,dir)=>query(c,[...ops,{o:[k,dir]}]),
+    limit:l=>query(c,[...ops,{l}]),
+    get:async()=>run(),
+    onSnapshot:listen,
+    add:async d=>{const id=uid();await write([[c,id,copy(d)]]);return{id}}
+  };
+}
+function doc(p){
+  const [c,id]=split(p);
+  const snap=()=>{const d=mem[c].get(id);return{id,exists:!!d,data:()=>d&&copy(d),metadata:{fromCache:false}}};
+  return{
+    get:async()=>snap(),
+    set:d=>write([[c,id,copy(d)]]),
+    delete:()=>write([[c,id,null]]),
+    onSnapshot(h){const s={c,fire:()=>{if(subs.has(s))h(snap())}};subs.add(s);queueMicrotask(s.fire);return()=>subs.delete(s)}
+  };
+}
+// Doorsturen naar de Google Sheet. Lukt het niet, dan blijft het in de wachtrij staan.
+let sendT=null,busy=false,problem='';
+function later(ms){clearTimeout(sendT);sendT=setTimeout(flush,ms)}
+async function flush(){
+  if(!sheet||busy||!queue.size||!navigator.onLine){status();return}
+  busy=true;status();
+  const to=sheet;
+  try{
+    while(queue.size&&sheet===to){
+      const part=[...queue].slice(0,200);
+      const items=part.map(([p])=>{const [c,id]=split(p);return{c,id,d:mem[c].get(id)||null}});
+      const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,items}),signal:AbortSignal.timeout(60000)});
+      const j=await x.json();
+      if(!j.ok)throw Error(j.fout||'onbekend');
+      if(sheet!==to)break;
+      const t=idb.transaction(['wacht','sync'],'readwrite');
+      // Is iets tijdens het versturen opnieuw gewijzigd, dan blijft het staan.
+      for(const [p,m] of part)if(queue.get(p)===m){queue.delete(p);t.objectStore('wacht').delete(p)}
+      to.last=Date.now();t.objectStore('sync').put(to,'sheet');
+      await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
+    }
+    problem='';
+  }catch(e){problem=e.message==='sleutel'?'De koppelcode klopt niet.':'Versturen lukt nu niet. De app probeert het later opnieuw.';later(5*60000)}
+  busy=false;status();
+}
+// Koppelcode: het adres van het script, een # en de sleutel.
+function parseLink(s){
+  const m=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([\w-]{16,})$/.exec(String(s||'').trim());
+  return m&&{url:m[1],key:m[2],last:0};
+}
+async function connect(link){
+  await ready;
+  const t=idb.transaction(['wacht','sync'],'readwrite');
+  t.objectStore('wacht').clear();queue.clear();problem='';
+  if(link){
+    t.objectStore('sync').put(link,'sheet');
+    for(const c of SHEETS)for(const [id,d] of mem[c])if(!d.live){const m=uid();queue.set(c+'/'+id,m);t.objectStore('wacht').put(m,c+'/'+id)}
+  }else t.objectStore('sync').delete('sheet');
+  sheet=link;
+  await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
+  status();if(link)later(0);
+}
+function status(){
+  const el=document.getElementById('smsg');if(!el)return;
+  const n=queue.size;
+  document.getElementById('soff').hidden=!sheet;
+  document.getElementById('snew').hidden=!!sheet;
+  el.textContent=!sheet?'Niet gekoppeld. Plak je koppelcode om alles wat je logt automatisch naar je Google Sheet te sturen.'
+    :problem?problem+' Nog te versturen: '+n+'.'
+    :busy?'Bezig met versturen…'
+    :n?'Nog te versturen: '+n+'. Dat gebeurt zodra je internet hebt.'
+    :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.';
+}
+const ready=start();
+ready.then(()=>later(1500),()=>{});
+addEventListener('online',()=>later(500));
+document.addEventListener('visibilitychange',()=>{if(queue.size)flush()});
+window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
+
+const $=i=>document.getElementById(i);
+const say=t=>{$('bmsg').textContent=t;$('bmsg').hidden=!t};
+const count=n=>n+(n===1?' item':' items');
+async function backup(){
+  await ready;
+  const data=Object.fromEntries(COLS.map(c=>[c,Object.fromEntries(mem[c])]));
+  const day=new Date().toLocaleDateString('sv-SE');
+  const name='eten-training-'+day+'.json';
+  const file=new File([JSON.stringify({app:'eten-training',versie:1,gemaakt:new Date().toISOString(),data})],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});say('Back-up gemaakt.');return}
+    catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  say('Back-up gemaakt: '+name);
+}
+async function restore(file){
+  let list,link;
+  try{
+    const j=JSON.parse(await file.text());
+    if(j.app!=='eten-training'||!j.data)throw 0;
+    link=parseLink(j.koppeling);
+    list=COLS.flatMap(c=>Object.entries(j.data[c]||{}).filter(([id,d])=>id&&d&&typeof d==='object'&&!Array.isArray(d)).map(([id,d])=>[c,id,d]));
+  }catch(e){say('Dit is geen back-up van deze app. Er is niets veranderd.');return}
+  if(!list.length){say('Deze back-up is leeg. Er is niets veranderd.');return}
+  try{await ready;await write(list);if(link)await connect(link);say(count(list.length)+' teruggezet.'+(link?' Je Google Sheet is gekoppeld.':''))}
+  catch(e){say('Terugzetten is mislukt. Er is niets veranderd.')}
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  $('bmake').onclick=backup;
+  $('bload').onclick=()=>$('bfile').click();
+  $('bfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
+  $('gear').addEventListener('click',()=>{say('');status()});
+  $('son').onclick=()=>{
+    const l=parseLink($('scode').value);
+    if(!l){$('smsg').textContent='Deze koppelcode klopt niet. Kopieer hem in zijn geheel en probeer het opnieuw.';return}
+    $('scode').value='';connect(l);
+  };
+  $('soff').onclick=()=>connect(null);
+});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}

@@ -1,0 +1,10 @@
+# Eten & training
+
+Een eet- en trainingsdagboek als webapp. Alle gegevens die je invoert blijven op je eigen toestel.
+
+Installeren op een iPhone: open de site in Safari, tik op Deel en kies "Zet op beginscherm".
+
+## Bronnen
+- Productgegevens in `voeding/producten.csv`: [Open Food Facts](https://nl.openfoodfacts.org), onder de [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+- Barcodelezer: [ZXing](https://github.com/zxing-js/library).
+- Lettertype: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), onder de SIL Open Font License.
