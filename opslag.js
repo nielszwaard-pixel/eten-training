@@ -140,15 +140,16 @@ function group(list,key){
 }
 async function pull(){
   if(!sheet||busy||pulling||!navigator.onLine||Date.now()-readAt<10000)return;
-  pulling=true;readAt=Date.now();
+  pulling=true;readAt=Date.now();status();
   const to=sheet;
   try{
     if(queue.size)await flush(true);
     const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.stand||''}),signal:AbortSignal.timeout(60000)});
     const j=await x.json();
     if(sheet!==to)return;
-    if(!j.ok){if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
+    if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
     hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
+    if(!queue.size)problem='';
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
     if(all&&j.stand&&sheet===to){to.stand=j.stand;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
@@ -244,6 +245,11 @@ async function merge(j,to){
     if((c==='templates'||d.isMeal)&&low(d.name)&&!here.has(p)&&!seen.has(p)&&!queue.has(p))send.push([c,id,d]);
   }
   // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
+  // Net gekoppeld: vul de Sheet aan met wat alleen op dit toestel staat.
+  if(full&&to.fresh)for(const c of SHEETS)for(const [id,d] of mem[c]){
+    const p=c+'/'+id;
+    if(!d.live&&!queue.has(p)&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
+  }
   const lost={};
   for(const p of seen){
     if(here.has(p)||queue.has(p))continue;
@@ -259,7 +265,7 @@ async function merge(j,to){
     }else for(const [c,id] of l)(c==='workouts'?send:quiet).push([c,id,null]);
   }
   if(quiet.length)await write(quiet,true);
-  to.seen=full?[...here]:[];
+  to.seen=full?[...here]:[];if(full)to.fresh=false;
   const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet');
   await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
   if(send.length)await write(send);
@@ -268,7 +274,7 @@ async function merge(j,to){
 // Koppelcode: het adres van het script, een # en de sleutel.
 function parseLink(s){
   const m=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([\w-]{16,})$/.exec(String(s||'').trim());
-  return m&&{url:m[1],key:m[2],last:0,seen:[],stand:''};
+  return m&&{url:m[1],key:m[2],last:0,seen:[],stand:'',fresh:true};
 }
 async function connect(link){
   await ready;
@@ -276,7 +282,7 @@ async function connect(link){
   t.objectStore('wacht').clear();queue.clear();problem='';hint='';
   if(link){
     t.objectStore('sync').put(link,'sheet');
-    for(const c of SHEETS)for(const [id,d] of mem[c])if(!d.live){const m=uid();queue.set(c+'/'+id,m);t.objectStore('wacht').put(m,c+'/'+id)}
+    // Niets klaarzetten: wat al in de Sheet staat gaat voor. merge() stuurt daarna wat daar nog ontbreekt.
   }else t.objectStore('sync').delete('sheet');
   sheet=link;
   await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
@@ -290,6 +296,7 @@ function status(){
   el.textContent=!sheet?'Niet gekoppeld. Plak je koppelcode om alles wat je logt automatisch naar je Google Sheet te sturen.'
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
+    :pulling&&sheet.fresh?'Bezig met ophalen…'
     :n?'Nog te versturen: '+n+'. Dat gebeurt zodra je internet hebt.'
     :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.'+(hint?' '+hint:'');
 }
@@ -297,6 +304,9 @@ const ready=start();
 ready.then(()=>{later(1500);pull()},()=>{});
 addEventListener('online',()=>later(500));
 document.addEventListener('visibilitychange',()=>{if(queue.size)flush();if(!document.hidden)pull()});
+// Op een computer blijft de app vaak open staan.
+addEventListener('focus',()=>pull());
+setInterval(()=>{if(!document.hidden)pull()},60000);
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
