@@ -191,6 +191,14 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 .tmr b{flex:1;font-size:20px;font-variant-numeric:tabular-nums}
 .tmr button{background:#2c3035;border:0;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:#f4f3ef}
 .row:disabled{color:inherit;cursor:default}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--bg);border:0;border-radius:18px;padding:16px;margin-top:10px;min-height:76px}
+.opt svg{flex:none;width:28px;height:28px;color:var(--acc)}
+.opt b{display:block;font-size:17px}
+.opt small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.mli{display:flex;align-items:center;gap:4px}
+.mli .row{flex:1}
+.mx{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--mut);font-size:15px;font-weight:700;padding:0 6px}
+.mx.ask{color:#e5383b}
 .lnk{background:none;border:0;color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
 .exl{grid-column:1;font-size:13px;color:var(--ink);opacity:.8}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
@@ -249,6 +257,26 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 </div>
 
 <div id="ov" class="ov" hidden>
+  <div id="am" class="sheet" role="dialog" aria-labelledby="amt" hidden>
+    <h2 id="amt">Toevoegen</h2>
+    <button type="button" class="opt" data-am="ing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-2-8-.5-8 5 0 5 3.500 9 6 9 1 0 1.500-.5 2-.5s1 .5 2 .5c2.500 0 6-4 6-9 0-5.500-5-7-8-5zM12 7c0-2 1-4 3-4"/></svg><span><b>Ingrediënten</b><small>Zoek of scan een los product</small></span></button>
+    <button type="button" class="opt" data-am="mm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-6 8.500V21H9v-1.500A9 9 0 0 1 3 11zM8 7c0-1.500 1.500-1.500 1.500-3M13 7c0-1.500 1.500-1.500 1.500-3"/></svg><span><b>Mijn maaltijden</b><small>Kies een maaltijd die je hebt opgeslagen</small></span></button>
+    <div class="btns"><button type="button" class="sec" data-close="1">Annuleren</button></div>
+  </div>
+
+  <form id="mf" class="sheet" hidden>
+    <h2>Mijn maaltijden</h2>
+    <p class="hint" id="mhint"></p>
+    <ul id="mlist" class="list"></ul>
+    <div id="msave" hidden>
+      <label for="mname" id="mlabel"></label>
+      <input type="text" id="mname" placeholder="Naam, bijv. Kwarkbowl" autocomplete="off">
+      <p id="mmsg" class="hint" role="status" hidden></p>
+      <div class="btns"><button class="pri">Bewaren als maaltijd</button></div>
+    </div>
+    <div class="btns"><button type="button" class="sec" id="mback">Terug</button></div>
+  </form>
+
   <form id="ff" class="sheet" hidden>
     <h2 id="fft">Eten toevoegen</h2>
     <label for="vq">Zoek een product of typ de barcode</label>
@@ -510,9 +538,41 @@ function render(){
   }).join('');
 }
 
+// Favorieten zijn losse producten. Maaltijden (zelf bewaard of uit de Google Sheet) staan bij Mijn maaltijden.
+const isMeal=x=>!!(x.isMeal||x.sheet);
+let addTo='ontbijt';
+const mealName=()=>MEALS.find(m=>m[0]===addTo)[1];
+const logged=()=>food.filter(x=>x.date===ds(cur)&&(x.meal||'snack')===addTo);
+function openAdd(m){addTo=m;$('amt').textContent=mealName()+' toevoegen';open('am')}
+function mealMsg(t){$('mmsg').textContent=t;$('mmsg').hidden=!t}
+function openMeals(){$('mname').value='';mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
+function renderMeals(){
+  const list=favs.filter(isMeal).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  $('mhint').textContent=list.length?'Tik op een maaltijd om hem bij '+mealName().toLowerCase()+' te zetten.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of vul ze in op het tabblad Maaltijden van je Google Sheet.';
+  $('mlist').innerHTML=list.map(x=>`<li class="mli"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}${x.sheet?' · uit je Google Sheet':''}</span>${x.parts?.length?'<span class="mm">'+esc(x.parts.join(', '))+'</span>':''}<b>${r(x.kcal)}</b></button>${x.sheet?'':`<button type="button" class="mx" data-mdel="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} verwijderen">×</button>`}</li>`).join('');
+  const it=logged();
+  $('msave').hidden=!it.length;
+  $('mlabel').textContent='Bewaar wat nu bij '+mealName().toLowerCase()+' staat ('+it.length+(it.length===1?' product':' producten')+', '+r(it.reduce((a,x)=>a+num(x.kcal),0))+' kcal)';
+}
+$('mback').onclick=()=>open('am');
+$('mf').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const it=logged(),name=$('mname').value.trim();
+  if(!it.length)return;
+  if(!name){$('mname').focus();return}
+  const same=favs.find(x=>String(x.name).trim().toLowerCase()===name.toLowerCase());
+  if(same){mealMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
+  const sum=k=>Math.round(it.reduce((a,x)=>a+num(x[k]),0)*10)/10;
+  try{
+    await db.collection('favorites').add({name,isMeal:true,kcal:sum('kcal'),p:sum('p'),c:sum('c'),f:sum('f'),parts:it.map(x=>x.name)});
+    $('mname').value='';mealMsg('“'+name+'” is bewaard.');
+  }catch(x){mealMsg('Bewaren is mislukt. Probeer het opnieuw.')}
+});
 function renderFavs(){
-  $('favwrap').hidden=!favs.length;
-  $('favs').innerHTML=favs.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(x=>`<span class="fav"><button type="button" data-fav="${esc(x.id)}">${esc(x.name)} · ${r(x.kcal)}</button>${x.sheet?'':`<button type="button" data-unfav="${esc(x.id)}" aria-label="Favoriet ${esc(x.name)} verwijderen">×</button>`}</span>`).join('');
+  if(!$('mf').hidden)renderMeals();
+  const loose=favs.filter(x=>!isMeal(x));
+  $('favwrap').hidden=!loose.length;
+  $('favs').innerHTML=loose.sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(x=>`<span class="fav"><button type="button" data-fav="${esc(x.id)}">${esc(x.name)} · ${r(x.kcal)}</button><button type="button" data-unfav="${esc(x.id)}" aria-label="Favoriet ${esc(x.name)} verwijderen">×</button></span>`).join('');
 }
 
 function loaded(s){if(!s.metadata.fromCache&&timer){clearTimeout(timer);timer=null;note('')}}
@@ -530,13 +590,13 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
 
 function openFood(meal,item){
   edit=item||null;
-  $('fft').textContent=item?'Eten bewerken':'Eten toevoegen';
+  $('fft').textContent=item?'Eten bewerken':'Ingrediënt toevoegen';
   $('fmeal').value=item?item.meal||'snack':meal;
   $('fname').value=item?item.name||'':'';
   $('fkcal').value=item?r(item.kcal):'';
@@ -649,7 +709,11 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(live&&t.closest('#wf'))setTimeout(queueSave);
-  if(d.m)openFood(d.m);
+  if(d.m)openAdd(d.m);
+  else if(d.am==='ing')openFood(addTo);
+  else if(d.am==='mm')openMeals();
+  else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x)save(()=>db.collection('food').add({date:ds(cur),meal:addTo,name:x.name,kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),ts:Date.now()}))}
+  else if(d.mdel){if(t.classList.contains('ask'))db.doc('favorites/'+d.mdel).delete().catch(()=>mealMsg('Verwijderen mislukt.'));else{t.classList.add('ask');t.textContent='Wissen?'}}
   else if(d.f)openFood(null,food.find(x=>x.id===d.f));
   else if(d.w)openWork();
   else if(d.wi)openWork(work.find(x=>x.id===d.wi));
