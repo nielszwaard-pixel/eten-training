@@ -28,11 +28,13 @@ async function start(){
 }
 const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
 // Alles in één transactie: of alles staat erin, of niets.
-function write(list){
+let goalAt=0; // laatste keer dat de doelen in de app zijn gewijzigd
+function write(list,fromSheet){
+  if(!fromSheet&&list.some(x=>x[0]==='settings'))goalAt=Date.now();
   return new Promise((ok,no)=>{
     const t=idb.transaction(['docs','wacht'],'readwrite'),st=t.objectStore('docs');
     // Een workout die nog loopt gaat pas naar de Sheet als hij is afgerond.
-    const send=sheet?list.filter(([c,,d])=>SHEETS.includes(c)&&!d?.live).map(([c,id])=>[c+'/'+id,uid()]):[];
+    const send=sheet&&!fromSheet?list.filter(([c,,d])=>SHEETS.includes(c)&&!d?.live).map(([c,id])=>[c+'/'+id,uid()]):[];
     for(const [c,id,d] of list)d?st.put(d,c+'/'+id):st.delete(c+'/'+id);
     for(const [p,m] of send)t.objectStore('wacht').put(m,p);
     t.oncomplete=()=>{
@@ -132,6 +134,12 @@ async function pull(){
       favorites:group(j.maaltijden,'maaltijd').map(g=>{const sum=k=>r1(g.rows.reduce((a,r)=>a+num(r[k]),0));return{name:g.name,sheet:true,kcal:sum('kcal'),p:sum('eiwit'),c:sum('koolhydraten'),f:sum('vet')}})
     };
     if(JSON.stringify(next)!==JSON.stringify(own))await setOwn(next);
+    // Doelen uit de Sheet overnemen, behalve als de app zelf nog een nieuwere wijziging moet versturen.
+    const g=(Array.isArray(j.doelen)?j.doelen:[]).find(r=>r.id==='main');
+    if(g&&num(g.kcal)>0&&!queue.has('settings/main')&&goalAt<readAt){
+      const d={goal:num(g.kcal),p:num(g.eiwit),c:num(g.koolhydraten),f:num(g.vet),addBurn:low(g['workouts bij budget'])==='ja'},o=mem.settings.get('main')||{};
+      if(Object.keys(d).some(k=>d[k]!==o[k]))await write([['settings','main',d]],true);
+    }
   }catch(e){}
   status();
 }
