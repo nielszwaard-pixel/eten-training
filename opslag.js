@@ -2,7 +2,7 @@
 // zodat de rest van de app ongewijzigd blijft. Daarnaast: back-up maken en terugzetten,
 // en nieuwe gegevens doorsturen naar een eigen Google Sheet (alleen als die gekoppeld is).
 {
-const COLS=['food','workouts','templates','favorites','products','settings'];
+const COLS=['food','workouts','templates','favorites','products','settings','runs'];
 const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const subs=new Set();
 const low=s=>String(s??'').trim().toLowerCase();
@@ -12,7 +12,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 let idb,sheet=null;
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
-const SHEETS=['food','workouts','settings'];
+const SHEETS=['food','workouts','settings','runs'];
 async function start(){
   const q=indexedDB.open('eten-training',1);
   q.onupgradeneeded=()=>{for(const n of ['docs','wacht','sync'])q.result.createObjectStore(n)};
@@ -175,6 +175,7 @@ function toExercises(rows,old){
     .concat((old||[]).filter(e=>!e.sets?.length&&!g.some(x=>low(x.name)===low(e.name))));
 }
 async function merge(j,to){
+  const hasRuns=Array.isArray(j.runs);
   const full=Array.isArray(j.eten)&&Array.isArray(j.workouts)&&Array.isArray(j.sets);
   const quiet=[],send=[],here=new Set();let all=true,n=0;
   const wait=p=>queue.has(p)?!(all=false):false;
@@ -207,6 +208,12 @@ async function merge(j,to){
     const d={ts:Date.now()+n++,...o,date:r[1],type,name:str(r[3]),min:num(r[4]),kcal:num(r[5]),rpe:num(r[6]),note:str(r[7]),live:false,exercises:toExercises(sets[id]||[],o?.exercises)};
     const flat=w=>[w.date,w.type,str(w.name),num(w.min),num(w.kcal),num(w.rpe),str(w.note),exRows(w.exercises)];
     if(!o||!near(flat(d),flat(o)))quiet.push(['workouts',id,d]);
+  }
+  for(const r of hasRuns?j.runs:[]){
+    const id=str(r[0]),p='runs/'+id;here.add(p);
+    if(!r[1]||!str(r[2])||wait(p))continue;
+    const d={date:r[1],name:str(r[2]),kind:str(r[3]),km:num(r[4]),plan:str(r[5])},o=mem.runs.get(id);
+    if(!o||Object.keys(d).some(k=>d[k]!==o[k]))quiet.push(['runs',id,d]);
   }
   // Trainingen en maaltijden, op naam.
   const r1=x=>Math.round(x*10)/10;
@@ -243,16 +250,16 @@ async function merge(j,to){
   }
   // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
   // Net gekoppeld: vul de Sheet aan met wat alleen op dit toestel staat.
-  if(full&&to.fresh)for(const c of SHEETS)for(const [id,d] of mem[c]){
+  for(const c of SHEETS)if(c==='runs'?hasRuns:full&&to.fresh)for(const [id,d] of mem[c]){
     const p=c+'/'+id;
-    if(!d.live&&!queue.has(p)&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
+    if(!d.live&&!queue.has(p)&&!(c==='runs'&&seen.has(p))&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
   }
   const lost={};
   for(const p of seen){
     if(here.has(p)||queue.has(p))continue;
     const [k,x]=split(p);
     if(k==='schema'||k==='maaltijd'){const f=byName(k,x);if(f)(lost[k]??=[]).push([k==='schema'?'templates':'favorites',f[0]])}
-    else if(full&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
+    else if((k==='runs'?hasRuns:full)&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
   }
   for(const [k,l] of Object.entries(lost)){
     // Zoveel tegelijk, of een heel tabblad leeg, is eerder een vergissing.

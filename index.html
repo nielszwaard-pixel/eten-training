@@ -21,7 +21,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-button,input,select{font:inherit;color:inherit}
+textarea{padding:10px 12px!important;resize:vertical}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .top{background:var(--top);color:#f4f3ef;padding:12px 16px 22px}
@@ -86,7 +87,7 @@ body[data-tab=training] .tabs button[aria-selected=true]{color:var(--wa)}
 .sheet[hidden]{display:none}
 .sheet h2{margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 4px}
-input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px}
+input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px;margin-top:8px}
@@ -194,6 +195,14 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 .opt svg{flex:none;width:28px;height:28px;color:var(--acc)}
 .opt b{display:block;font-size:17px}
 .opt small{display:block;color:var(--mut);font-size:14px;line-height:1.35}
+.okw{display:flex;align-items:center;gap:10px}
+.okw svg{width:26px;height:26px;padding:5px;border-radius:50%;background:#1f8a4c;flex:none}
+.okw svg path{stroke:#fff}
+.run h3{margin:12px 0 0;font-size:18px;font-weight:800}
+.run ol{margin:10px 0 0;padding:0;list-style:none}
+.run ol li{padding:8px 12px;border-left:3px solid var(--wa);background:var(--bg);margin-top:4px;font-size:15px;border-radius:0 10px 10px 0}
+.run .btns{margin-top:14px}
+.run .pri{background:var(--wa)}
 .mli{display:flex;align-items:center;gap:4px}
 .mli .row{flex:1}
 .mx{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--mut);font-size:15px;font-weight:700;padding:0 6px}
@@ -234,6 +243,10 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
   <p id="note" class="note" hidden></p>
   <div id="meals" class="eat"></div>
   <div id="livewrap" class="trn"></div>
+  <section class="card trn run">
+    <div class="sh"><h2>Hardlopen</h2><button class="add" data-runs="1">Schema</button></div>
+    <div id="runday"></div>
+  </section>
   <section class="card trn">
     <div class="sh"><h2>Workouts</h2><span class="k" id="wk"></span><button class="add" data-tpls="1">Schema</button><button class="add" data-w="1">+ Workout</button></div>
     <div id="tstart" class="favs tstart"></div>
@@ -275,6 +288,26 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
       <div class="btns"><button class="pri">Bewaren als maaltijd</button></div>
     </div>
     <div class="btns"><button type="button" class="sec" id="mback">Terug</button><button type="button" class="sec" id="newmeal">+ Nieuwe maaltijd</button></div>
+  </form>
+
+  <div id="rl" class="sheet" role="dialog" aria-labelledby="rlt" hidden>
+    <h2 id="rlt">Hardloopschema</h2>
+    <ul id="rlist" class="list"></ul>
+    <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button type="button" class="sec" id="newrun">+ Training</button></div>
+  </div>
+
+  <form id="rg" class="sheet" hidden>
+    <h2 id="rgt">Hardlooptraining</h2>
+    <label for="rdate">Datum</label><input type="date" id="rdate" required>
+    <label for="rname">Training</label><input type="text" id="rname" placeholder="Bijv. Rustige duurloop" autocomplete="off">
+    <div class="g2">
+      <div><label for="rkind">Soort</label><input type="text" id="rkind" list="rkinds" autocomplete="off"></div>
+      <div><label for="rkm">Afstand km</label><input type="text" inputmode="decimal" id="rkm"></div>
+    </div>
+    <datalist id="rkinds"><option value="Rustig"></option><option value="Interval"></option><option value="Tempo"></option><option value="Lange duurloop"></option><option value="Wedstrijd"></option></datalist>
+    <label for="rplan">Opbouw, met + tussen de stappen</label><textarea id="rplan" rows="4" placeholder="20 min rustig + 5x (3 min 4:30-4:45 + 90 sec jog) + 10 min rustig"></textarea>
+    <p class="hint" id="rmsg" role="status" hidden></p>
+    <div class="btns"><button type="button" class="del" id="rdel">Verwijderen</button><button type="button" class="sec" id="rback">Terug</button><button class="pri">Opslaan</button></div>
   </form>
 
   <form id="ef" class="sheet" hidden>
@@ -400,7 +433,10 @@ const r=n=>Math.round(+n||0);
 const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoor']];
 const C=376.99;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
-const AHEAD=14; // zoveel dagen kun je vooruit plannen
+// Vooruit bladeren kan 14 dagen, of verder als er nog hardlooptrainingen gepland staan.
+let runs=[];
+const lastDay=()=>{const m=ds(addD(today(),14)),l=runs.reduce((a,x)=>x.date>a?x.date:a,m);return toDay(l)};
+const toDay=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
 let uF=null,uW=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
@@ -517,7 +553,7 @@ function render(){
   const eaten=sum('kcal'),burned=tw.reduce((a,x)=>a+num(x.kcal),0);
   const budget=num(cfg.goal)+(cfg.addBurn?burned:0),left=budget-eaten;
   $('dlabel').textContent=dayLabel(cur);
-  $('next').disabled=cur>=addD(today(),AHEAD);
+  $('next').disabled=cur>=lastDay();
   $('left').textContent=Math.abs(r(left));
   $('leftl').textContent=left>=0?'kcal over':'kcal te veel';
   $('eaten').textContent=r(eaten);
@@ -537,11 +573,12 @@ function render(){
       it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Nog niets gelogd</li>'
     }</ul></section>`;
   }).join('');
+  renderRun();
   $('wk').textContent=tw.length?r(burned)+' kcal':'';
   const mins=tw.reduce((a,x)=>a+num(x.min),0);
   $('tstats').innerHTML=[[tw.length,tw.length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   if(!live&&db&&$('ov').hidden&&document.body.dataset.tab==='training'){const lw=tw.find(x=>x.live&&!skipDock.has(x.id));if(lw)setTimeout(()=>dockW(lw))}
-  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}"><span class="nm">${esc(x.type)}${x.name?' · '+esc(x.name):''}</span><span class="mm">${[x.min?r(x.min)+' min':'',x.rpe?'zwaarte '+r(x.rpe):'',x.note?esc(x.note):''].filter(Boolean).join(' · ')||'&nbsp;'}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
+  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}" aria-label="Workout afgerond: ${esc(x.name||x.type)}"><span class="nm okw">${ICON.check}Workout afgerond</span>${tw.length>1?'<span class="mm">'+esc(x.name||x.type)+'</span>':''}</button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
   const days=[...Array(7)].map((_,i)=>addD(cur,i-6));
   const vals=days.map(x=>{const s=ds(x);return food.filter(f=>f.date===s).reduce((a,f)=>a+num(f.kcal),0)});
   const max=Math.max(num(cfg.goal)*1.25,...vals,1);
@@ -578,6 +615,43 @@ $('mf').addEventListener('submit',async e=>{
     await db.collection('favorites').add(mealDoc(name,it.map(x=>({name:x.name,kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f)}))));
     $('mname').value='';mealMsg('“'+name+'” is bewaard.');
   }catch(x){mealMsg('Bewaren is mislukt. Probeer het opnieuw.')}
+});
+// Hardloopschema
+const km=v=>String(num(v)).replace('.',',')+' km';
+const steps=p=>{const out=[];let s='',n=0;for(const c of String(p||'')){if(c==='(')n++;if(c===')')n--;if(c==='+'&&!n){out.push(s);s=''}else s+=c}out.push(s);return out.map(x=>x.trim()).filter(Boolean)};
+const runSub=x=>[x.kind,num(x.km)?km(x.km):''].filter(Boolean).join(' · ');
+const dayTxt=s=>toDay(s).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const byDate=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+function renderRun(){
+  const d=ds(cur),l=runs.filter(x=>x.date===d),done=work.some(w=>w.date===d&&w.type==='Hardlopen');
+  const next=runs.filter(x=>x.date>d).sort(byDate)[0];
+  $('runday').innerHTML=l.map(x=>`<h3>${esc(x.name)}</h3><span class="mm">${esc(runSub(x))}</span><ol>${steps(x.plan).map(s=>'<li>'+esc(s)+'</li>').join('')}</ol><div class="btns">${done?'<span class="nm okw">'+ICON.check+'Gedaan</span>':x.date<=ds(today())?`<button type="button" class="pri" data-rundone="${esc(x.id)}">Training afronden</button>`:''}</div>`).join('')
+    ||(next?`<button type="button" class="row" data-runday="${esc(next.date)}"><span class="nm">Volgende: ${esc(next.name)}</span><span class="mm">${esc(dayTxt(next.date))} · ${esc(runSub(next))}</span><b>›</b></button>`:'<p class="empty">Geen hardlooptraining gepland</p>');
+}
+function openRuns(){
+  const t=ds(today()),s=runs.slice().sort(byDate),li=x=>`<li><button type="button" class="row" data-run="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${esc(dayTxt(x.date))} · ${esc(runSub(x))}</span><b>›</b></button></li>`;
+  const old=s.filter(x=>x.date<t).reverse();
+  $('rlist').innerHTML=(s.filter(x=>x.date>=t).map(li).join('')||'<li class="empty">Nog geen trainingen gepland</li>')+(old.length?'<li class="empty">Eerder</li>'+old.map(li).join(''):'');
+  open('rl');
+}
+let rid=null;
+function openRun(x){
+  rid=x?x.id:null;$('rgt').textContent=x?'Hardlooptraining bewerken':'Nieuwe hardlooptraining';
+  $('rdate').value=x?x.date:ds(cur);$('rname').value=x?x.name:'';$('rkind').value=x?x.kind||'':'Rustig';$('rkm').value=x&&num(x.km)?String(num(x.km)).replace('.',','):'';$('rplan').value=x?x.plan||'':'';
+  $('rdel').hidden=!x;$('rdel').textContent='Verwijderen';$('rmsg').hidden=true;open('rg');$('rg').scrollTop=0;
+}
+$('newrun').onclick=()=>openRun();
+$('rback').onclick=()=>openRuns();
+const rFail=()=>{$('rmsg').textContent='Dat is niet gelukt. Probeer het opnieuw.';$('rmsg').hidden=false};
+$('rdel').onclick=async()=>{
+  if($('rdel').textContent==='Verwijderen'){$('rdel').textContent='Zeker weten?';return}
+  try{await db.doc('runs/'+rid).delete();openRuns()}catch(e){rFail()}
+};
+$('rg').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const o={date:$('rdate').value,name:$('rname').value.trim(),kind:$('rkind').value.trim(),km:num($('rkm').value),plan:$('rplan').value.replace(/\s+/g,' ').trim()};
+  if(!o.date)return;if(!o.name){$('rname').focus();return}
+  try{if(rid)await db.doc('runs/'+rid).set(o);else await db.collection('runs').add(o);openRuns()}catch(x){rFail()}
 });
 const itemsOf=x=>x.items||[{name:(x.parts||[]).join(', '),kcal:x.kcal,p:x.p,c:x.c,f:x.f}];
 const partsTxt=x=>itemsOf(x).map(i=>i.name).filter(Boolean).join(', ');
@@ -638,7 +712,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
 
@@ -667,13 +741,13 @@ function loadHist(){
 }
 function renderTpls(){
   $('tpls').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-tpl="${esc(t.id)}">${esc(t.name)}</button></span>`).join('');
-  $('tlist').innerHTML=tpls.map(t=>`<li class="tli"><button type="button" class="row" data-te="${esc(t.id)}"><span class="nm">${esc(t.name)}</span><span class="mm">${esc(t.type||'')}${(t.exercises||[]).length?' · '+esc(t.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · ')):''}</span><b>›</b></button><button type="button" class="add" data-start="${esc(t.id)}">Start</button></li>`).join('')||'<li class="empty">Nog geen vaste trainingen</li>';
+  $('tlist').innerHTML=tpls.map(t=>`<li class="tli"><button type="button" class="row" data-te="${esc(t.id)}"><span class="nm">${esc(t.name)}</span><b>›</b></button><button type="button" class="add" data-start="${esc(t.id)}">Start</button></li>`).join('')||'<li class="empty">Nog geen vaste trainingen</li>';
   $('tstart').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-start="${esc(t.id)}">▶ ${esc(t.name)}</button></span>`).join('');
 }
 function applyTpl(t){
   $('wtype').value=t.type||'Kracht';
   $('wname').value=t.name||'';
-  exs=(t.exercises||[]).map(e=>{const l=lastFor(e.name),m=e.muscle||e.equip?null:metaFor(e.name);return{name:e.name||'',muscle:e.muscle||(m?m[0]:''),equip:e.equip||(m?m[1]:''),note:e.note||'',done:false,sets:(e.sets||[]).map((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j],kg=num(ls&&ls.kg)||num(s.kg);return{reps:'',kg:'',pr:num(s.reps)?String(num(s.reps)):'',pk:kg?String(kg):'',rest:String(num(s.rest)||num(ls&&ls.rest)||90)}})}});
+  exs=(t.exercises||[]).map(e=>{const l=lastFor(e.name),m=e.muscle||e.equip?null:metaFor(e.name);return{name:e.name||'',muscle:e.muscle||(m?m[0]:''),equip:e.equip||(m?m[1]:''),note:e.note||'',done:false,sets:(e.sets||[]).map((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j],kg=num(s.kg);return{reps:'',kg:'',pr:num(s.reps)?String(num(s.reps)):'',pk:kg?String(kg):'',rest:String(num(s.rest)||num(ls&&ls.rest)||90)}})}});
   renderEx();
 }
 function openWork(item){if(live)undock();prepWork(item);open('wf')}
@@ -704,7 +778,7 @@ function queueSave(){if(!live||live.fin)return;clearTimeout(saveT);saveT=setTime
 function dock(title){const f=$('wf');$('livewrap').appendChild(f);f.classList.add('inline');f.hidden=false;$('wft').textContent=title||'Training';$('tplwrap').hidden=true;$('savetplw').hidden=true;$('wdel').hidden=false;$('flowb').hidden=false;priBtn().textContent='Workout afronden'}
 function undock(){if(!live)return;if(saveT)saveLive();stopT();const f=$('wf');f.classList.remove('inline');f.hidden=true;$('flowb').hidden=true;priBtn().textContent='Opslaan';$('ov').appendChild(f);live=null;render()}
 function dockW(w){if(live)return;live={id:w.id,date:w.date,ts:w.ts||Date.now()};prepWork(w);dock(w.name||w.type);loadHist()}
-function startTpl(t){if(live)undock();close();setTab('training');live={id:wid(),date:ds(cur),ts:Date.now()};prepWork(null);applyTpl(t);$('wtype').value=t.type||'Kracht';$('wname').value=t.name||'';dock(t.name);saveLive();Promise.resolve(loadHist()).then(()=>{if(live){planKg();queueSave()}});scrollTo(0,0)}
+function startTpl(t){if(live)undock();close();setTab('training');live={id:wid(),date:ds(cur),ts:Date.now()};prepWork(null);applyTpl(t);$('wtype').value=t.type||'Kracht';$('wname').value=t.name||'';dock(t.name);saveLive();Promise.resolve(loadHist()).then(()=>{if(live){renderEx();queueSave()}});scrollTo(0,0)}
 const fl={i:0,j:0,rest:false,end:0,dur:1,int:null};
 function openFlow(){if(!exs.length)return;fl.i=Math.max(0,exs.findIndex(e=>!e.done));fl.j=0;fl.rest=false;$('flow').hidden=false;document.body.style.overflow='hidden';stopT();renderFlow()}
 function closeFlow(){clearInterval(fl.int);fl.int=null;$('flow').hidden=true;document.body.style.overflow='';renderEx();if(saveT)saveLive()}
@@ -727,7 +801,6 @@ function renderFlow(){
   $('flcount').innerHTML='oefening <b>'+(fl.i+1)+'</b> / '+exs.length;
   $('flstrip').innerHTML=exs.map((x,k)=>{const ini=(x.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();return `<button type="button" class="fls${k===fl.i?' on':''}${x.done?' dn':''}" data-fl="${k}" style="background:${MC[x.muscle]||'#3a3f45'}" aria-label="${esc(x.name||'Oefening '+(k+1))}">${x.done?'✓':esc(ini)}</button>`}).join('');
 }
-function planKg(){exs.forEach(e=>{const l=lastFor(e.name);e.sets.forEach((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j];if(ls&&num(ls.kg))s.pk=String(num(ls.kg))})});renderEx()}
 function openTpl(t){
   if(live)undock();
   mode='tpl';
@@ -761,6 +834,10 @@ document.addEventListener('click',e=>{
   else if(d.am==='ing')openFood(addTo);
   else if(d.am==='mm')openMeals();
   else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x)save(()=>db.collection('food').add({date:ds(cur),meal:addTo,name:x.name,kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),ts:Date.now()}))}
+  else if(d.runs)openRuns();
+  else if(d.run)openRun(runs.find(x=>x.id===d.run));
+  else if(d.runday)go(toDay(d.runday));
+  else if(d.rundone){const x=runs.find(y=>y.id===d.rundone);if(x&&!t.disabled){t.disabled=true;save(()=>db.collection('workouts').add({date:x.date,type:'Hardlopen',name:x.name,min:0,kcal:0,rpe:0,note:x.km?km(x.km):'',exercises:[],ts:Date.now(),live:false}))}}
   else if(d.med)openMeal(favs.find(f=>f.id===d.med));
   else if(d.edel!==undefined){eitems.splice(+d.edel,1);renderItems()}
   else if(d.f)openFood(null,food.find(x=>x.id===d.f));
@@ -770,7 +847,7 @@ document.addEventListener('click',e=>{
   else if(d.close)close();
   else if(d.fav){const x=favs.find(f=>f.id===d.fav);if(x){$('fname').value=x.name||'';$('fkcal').value=r(x.kcal);$('fp').value=x.p||'';$('fc').value=x.c||'';$('ffat').value=x.f||'';window.Voeding?.open(x)}}
   else if(d.tpls){renderTpls();open('tf')}
-  else if(d.tpl){const x=tpls.find(t=>t.id===d.tpl);if(x){applyTpl(x);Promise.resolve(loadHist()).then(planKg)}}
+  else if(d.tpl){const x=tpls.find(t=>t.id===d.tpl);if(x){applyTpl(x);Promise.resolve(loadHist()).then(renderEx)}}
   else if(d.start){const x=tpls.find(t=>t.id===d.start);if(x)startTpl(x)}
   else if(d.te)openTpl(tpls.find(t=>t.id===d.te));
   else if(d.addset!==undefined){const s=exs[+d.addset].sets,l=s[s.length-1]||newSet();s.push({...l});renderEx();const c=$('exs').querySelectorAll('.cols')[+d.addset];if(c)c.scrollLeft=c.scrollWidth}
@@ -790,7 +867,7 @@ document.addEventListener('click',e=>{
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)close()});
 $('prev').onclick=()=>go(addD(cur,-1));
-$('next').onclick=()=>{if(cur<addD(today(),AHEAD))go(addD(cur,1))};
+$('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
 $('gear').onclick=openSet;
 function setTab(t){
@@ -865,6 +942,7 @@ render();
   window.Voeding?.setDb(db);
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};render()},fail);
   db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs()},fail);
+  db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
   db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls()},fail);
   subRange();
 })();
