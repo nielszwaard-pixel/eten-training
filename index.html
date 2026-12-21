@@ -356,7 +356,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     </div>
     <div id="favwrap"><label>Favorieten</label><div id="favs" class="favs"></div></div>
     <label for="fmeal" class="nopick">Maaltijd</label>
-    <select id="fmeal" class="nopick"><option value="ontbijt">Ontbijt</option><option value="lunch">Lunch</option><option value="diner">Diner</option><option value="snack">Tussendoor</option></select>
+    <select id="fmeal" class="nopick"><option value="ontbijt">Ontbijt</option><option value="lunch">Lunch</option><option value="diner">Diner</option><option value="snack">Tussendoortje 1</option><option value="snack2">Tussendoortje 2</option><option value="snack3">Tussendoortje 3</option></select>
     <label for="fname" id="fnamel">Wat heb je gegeten?</label>
     <input type="text" id="fname" placeholder="Bijv. 2 boterhammen met kaas" autocomplete="off" required>
     <div class="g4">
@@ -437,7 +437,7 @@ const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite
 // Herhalingen in een schema mogen ook een bereik zijn, zoals 8-12.
 const rng=v=>{const m=/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(String(v??''));return m?m[1]+'-'+m[2]:num(v)};
 const r=n=>Math.round(+n||0);
-const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoor']];
+const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoortje 1'],['snack2','Tussendoortje 2'],['snack3','Tussendoortje 3']];
 const C=376.99;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 // Vooruit bladeren kan 14 dagen, of verder als er nog hardlooptrainingen gepland staan.

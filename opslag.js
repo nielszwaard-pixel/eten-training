@@ -49,6 +49,7 @@ function readItem(x,old){
   return{...x,name:m[1],src:fits?o.src:{code:'',name:m[1],brand:'',k:r2(x.kcal),p:r2(x.p),c:r2(x.c),f:r2(x.f),s:0,sl:'',ml},amt};
 }
 function payload(c,id){
+  if(c==='food'){const d=mem.food.get(id);return d?{...d,meal:String(d.meal||'snack').replace(/^snack(\d)$/,'snack $1')}:null}
   if(c!=='schema'&&c!=='maaltijd')return mem[c].get(id)||null;
   const d=byName(c,id)?.[1];if(!d)return null;
   if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
@@ -153,7 +154,7 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===2&&to.stand||''}),signal:AbortSignal.timeout(60000)});
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===3&&to.stand||''}),signal:AbortSignal.timeout(60000)});
     const j=await x.json();
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
@@ -161,14 +162,16 @@ async function pull(){
     if(!queue.size)problem='';
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=2;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=3;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
   }catch(e){}
   finally{pulling=false;status();if(queue.size)later(500)}
 }
 // Neemt wijzigingen uit de Sheet over. Wat in de app nog op versturen wacht, gaat altijd voor.
 // Geeft false als er iets is overgeslagen, dan wordt de volgende keer opnieuw vergeleken.
 const near=(a,b)=>a.length===b.length&&a.every((x,i)=>typeof x==='number'?Math.abs(x-b[i])<1e-6:Array.isArray(x)?near(x,b[i]):x===b[i]);
-const MEAL={ontbijt:'ontbijt',lunch:'lunch',diner:'diner',avondeten:'diner',snack:'snack',tussendoor:'snack',tussendoortje:'snack'};
+const MEAL={ontbijt:'ontbijt',lunch:'lunch',diner:'diner',avondeten:'diner'};
+// Alles wat geen ontbijt, lunch of diner is, is een tussendoortje: 1 (snack), 2 of 3.
+const mealKey=t=>MEAL[low(t)]||'snack'+(/^(?:snack|tussendoor|tussendoortje)\s*([23])$/.exec(low(t))?.[1]||'');
 const TYPES=['Kracht','Hardlopen','Fietsen','Wandelen','Zwemmen','Overig'];
 const str=v=>String(v??'').trim();
 const setRow=s=>[num(s.reps),num(s.kg),num(s.rest)];
@@ -199,7 +202,7 @@ async function merge(j,to){
   for(const r of full?j.eten:[]){
     const id=str(r[0]),p='food/'+id;here.add(p);
     if(!r[1]||!str(r[3])||wait(p))continue;
-    const o=mem.food.get(id),v=[r[1],MEAL[low(r[2])]||'snack',str(r[3]),...r.slice(4,9).map(num)];
+    const o=mem.food.get(id),v=[r[1],mealKey(r[2]),str(r[3]),...r.slice(4,9).map(num)];
     const was=o?[o.date,o.meal||'snack',str(o.name),num(o.amt),num(o.kcal),num(o.p),num(o.c),num(o.f)]:null;
     if(was&&near(v,was))continue;
     const d={ts:Date.now()+n++,...o,date:v[0],meal:v[1],name:v[2],kcal:v[4],p:v[5],c:v[6],f:v[7]};
