@@ -99,6 +99,7 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 .favs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .fav{flex:none;display:flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
 .fav button{background:none;border:0;min-height:40px;padding:0 6px 0 14px;font-size:14px;font-weight:600}
+.fav button:only-child{padding-right:14px}
 .fav button+button{padding:0 12px 0 4px;color:var(--mut);font-weight:400}
 .hint{color:var(--mut);font-size:13px;margin:6px 0 0}
 :root{--wa:light-dark(#0b86c6,#5ac8fa)}
@@ -189,6 +190,7 @@ input[type=text],select{width:100%;font-size:16px;min-height:48px;border:1px sol
 .tmr{position:sticky;bottom:84px;margin-top:14px;display:flex;align-items:center;gap:8px;background:var(--top);color:#f4f3ef;border-radius:999px;padding:6px 6px 6px 18px;z-index:2}
 .tmr b{flex:1;font-size:20px;font-variant-numeric:tabular-nums}
 .tmr button{background:#2c3035;border:0;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;color:#f4f3ef}
+.row:disabled{color:inherit;cursor:default}
 .lnk{background:none;border:0;color:var(--acc);font-weight:700;min-height:44px;padding:0 4px}
 .exl{grid-column:1;font-size:13px;color:var(--ink);opacity:.8}
 @media(prefers-reduced-motion:reduce){#arc{transition:none}}
@@ -510,7 +512,7 @@ function render(){
 
 function renderFavs(){
   $('favwrap').hidden=!favs.length;
-  $('favs').innerHTML=favs.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(x=>`<span class="fav"><button type="button" data-fav="${esc(x.id)}">${esc(x.name)} · ${r(x.kcal)}</button><button type="button" data-unfav="${esc(x.id)}" aria-label="Favoriet ${esc(x.name)} verwijderen">×</button></span>`).join('');
+  $('favs').innerHTML=favs.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(x=>`<span class="fav"><button type="button" data-fav="${esc(x.id)}">${esc(x.name)} · ${r(x.kcal)}</button>${x.sheet?'':`<button type="button" data-unfav="${esc(x.id)}" aria-label="Favoriet ${esc(x.name)} verwijderen">×</button>`}</span>`).join('');
 }
 
 function loaded(s){if(!s.metadata.fromCache&&timer){clearTimeout(timer);timer=null;note('')}}
@@ -557,7 +559,7 @@ function loadHist(){
 }
 function renderTpls(){
   $('tpls').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-tpl="${esc(t.id)}">${esc(t.name)}</button></span>`).join('');
-  $('tlist').innerHTML=tpls.map(t=>`<li class="tli"><button type="button" class="row" data-te="${esc(t.id)}"><span class="nm">${esc(t.name)}</span><span class="mm">${esc(t.type||'')}${(t.exercises||[]).length?' · '+esc(t.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · ')):''}</span><b>›</b></button><button type="button" class="add" data-start="${esc(t.id)}">Start</button></li>`).join('')||'<li class="empty">Nog geen vaste trainingen</li>';
+  $('tlist').innerHTML=tpls.map(t=>`<li class="tli"><button type="button" class="row" data-te="${esc(t.id)}"${t.sheet?' disabled':''}><span class="nm">${esc(t.name)}</span><span class="mm">${t.sheet?'Uit je Google Sheet':esc(t.type||'')}${(t.exercises||[]).length?' · '+esc(t.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · ')):''}</span>${t.sheet?'':'<b>›</b>'}</button><button type="button" class="add" data-start="${esc(t.id)}">Start</button></li>`).join('')||'<li class="empty">Nog geen vaste trainingen</li>';
   $('tstart').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-start="${esc(t.id)}">▶ ${esc(t.name)}</button></span>`).join('');
 }
 function applyTpl(t){
@@ -718,8 +720,8 @@ $('wf').addEventListener('submit',e=>{
     if(id)await db.doc('workouts/'+id).set(o);else await db.collection('workouts').add(o);
     if(live)undock();
     if(asTpl){
-      const t={name:o.name,type:o.type,exercises:o.exercises.map(e=>({...e,done:false})),ts:Date.now()};
-      const same=tpls.find(x=>String(x.name).toLowerCase()===o.name.toLowerCase());
+      const t={name:o.name+(tpls.some(x=>x.sheet&&x.name.toLowerCase()===o.name.toLowerCase())?' (app)':''),type:o.type,exercises:o.exercises.map(e=>({...e,done:false})),ts:Date.now()};
+      const same=tpls.find(x=>String(x.name).toLowerCase()===t.name.toLowerCase());
       if(same)await db.doc('templates/'+same.id).set(t);else await db.collection('templates').add(t);
     }
   });

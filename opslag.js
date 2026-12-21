@@ -5,10 +5,13 @@
 const COLS=['food','workouts','templates','favorites','products','settings'];
 const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const subs=new Set();
+const low=s=>String(s??'').trim().toLowerCase();
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
 const copy=o=>JSON.parse(JSON.stringify(o));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 let idb,sheet=null;
+let own={templates:[],favorites:[]}; // opgehaald uit de Sheet: alleen lezen, gaat niet mee in de back-up
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
 const SHEETS=['food','workouts','settings'];
 async function start(){
@@ -19,8 +22,8 @@ async function start(){
   const [keys,vals]=await Promise.all([wait(st.getAllKeys()),wait(st.getAll())]);
   keys.forEach((k,i)=>{const [c,id]=split(k);mem[c]?.set(id,vals[i])});
   const t=idb.transaction(['wacht','sync']);
-  const [wk,wv,s]=await Promise.all([wait(t.objectStore('wacht').getAllKeys()),wait(t.objectStore('wacht').getAll()),wait(t.objectStore('sync').get('sheet'))]);
-  wk.forEach((k,i)=>queue.set(k,wv[i]));sheet=s||null;
+  const [wk,wv,s,o]=await Promise.all([wait(t.objectStore('wacht').getAllKeys()),wait(t.objectStore('wacht').getAll()),wait(t.objectStore('sync').get('sheet')),wait(t.objectStore('sync').get('eigen'))]);
+  wk.forEach((k,i)=>queue.set(k,wv[i]));sheet=s||null;if(sheet&&o)own=o;
   navigator.storage?.persist?.().catch(()=>{});
 }
 const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
@@ -46,6 +49,11 @@ function write(list){
 function query(c,ops=[]){
   const run=()=>{
     let a=[...mem[c]].map(([id,d])=>({id,data:()=>copy(d),d}));
+    // Een schema of maaltijd uit de Sheet gaat voor een eigen item met dezelfde naam.
+    if(own[c]?.length){
+      const has=new Set(own[c].map(d=>low(d.name)));
+      a=a.filter(x=>!has.has(low(x.d.name))).concat(own[c].map(d=>({id:'sheet-'+low(d.name),data:()=>copy(d),d})));
+    }
     for(const o of ops){
       if(o.w){const [k,op,v]=o.w;a=a.filter(({d})=>op==='>='?d[k]>=v:op==='<='?d[k]<=v:d[k]===v)}
       else if(o.o){const [k,dir]=o.o,s=dir==='desc'?-1:1;a.sort((x,y)=>(x.d[k]<y.d[k]?-1:x.d[k]>y.d[k]?1:0)*s)}
@@ -98,6 +106,40 @@ async function flush(){
   }catch(e){problem=e.message==='sleutel'?'De koppelcode klopt niet.':'Versturen lukt nu niet. De app probeert het later opnieuw.';later(5*60000)}
   busy=false;status();
 }
+// Schema en maaltijden ophalen die in de Sheet zijn ingevuld.
+let readAt=0;
+function group(list,key){
+  const m=new Map();
+  for(const r of Array.isArray(list)?list:[]){
+    const n=String(r?.[key]??'').trim();if(!n)continue;
+    if(!m.has(low(n)))m.set(low(n),{name:n,rows:[]});
+    m.get(low(n)).rows.push(r);
+  }
+  return[...m.values()];
+}
+async function pull(){
+  if(!sheet||!navigator.onLine||Date.now()-readAt<20000)return;
+  readAt=Date.now();
+  const to=sheet;
+  try{
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees'}),signal:AbortSignal.timeout(60000)});
+    const j=await x.json();
+    if(!j.ok||!j.schema||sheet!==to)return;
+    const txt=v=>String(v??'').trim(),r1=n=>Math.round(n*10)/10;
+    const next={
+      templates:group(j.schema,'training').map(g=>({name:g.name,type:'Kracht',sheet:true,exercises:g.rows.filter(r=>txt(r.oefening)).map(r=>({name:txt(r.oefening),muscle:txt(r.spiergroep),equip:txt(r.materiaal),note:'',done:false,
+        sets:Array.from({length:Math.min(20,Math.max(1,Math.round(num(r.sets))||3))},()=>({reps:num(r.herhalingen),kg:num(r.kg),rest:num(r.rust)||90}))}))})),
+      favorites:group(j.maaltijden,'maaltijd').map(g=>{const sum=k=>r1(g.rows.reduce((a,r)=>a+num(r[k]),0));return{name:g.name,sheet:true,kcal:sum('kcal'),p:sum('eiwit'),c:sum('koolhydraten'),f:sum('vet')}})
+    };
+    if(JSON.stringify(next)!==JSON.stringify(own))await setOwn(next);
+  }catch(e){}
+  status();
+}
+async function setOwn(o){
+  const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(o,'eigen');
+  await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
+  own=o;for(const s of [...subs])if(own[s.c])s.fire();
+}
 // Koppelcode: het adres van het script, een # en de sleutel.
 function parseLink(s){
   const m=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([\w-]{16,})$/.exec(String(s||'').trim());
@@ -113,7 +155,7 @@ async function connect(link){
   }else t.objectStore('sync').delete('sheet');
   sheet=link;
   await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
-  status();if(link)later(0);
+  status();readAt=0;if(link){later(0);pull()}else await setOwn({templates:[],favorites:[]});
 }
 function status(){
   const el=document.getElementById('smsg');if(!el)return;
@@ -124,12 +166,12 @@ function status(){
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
     :n?'Nog te versturen: '+n+'. Dat gebeurt zodra je internet hebt.'
-    :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.';
+    :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.'+(own.templates.length||own.favorites.length?' Uit je Sheet: '+own.templates.length+(own.templates.length===1?' training':' trainingen')+' en '+own.favorites.length+(own.favorites.length===1?' maaltijd':' maaltijden')+'.':'');
 }
 const ready=start();
-ready.then(()=>later(1500),()=>{});
+ready.then(()=>{later(1500);pull()},()=>{});
 addEventListener('online',()=>later(500));
-document.addEventListener('visibilitychange',()=>{if(queue.size)flush()});
+document.addEventListener('visibilitychange',()=>{if(queue.size)flush();if(!document.hidden)pull()});
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
