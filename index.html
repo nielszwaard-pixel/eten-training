@@ -401,6 +401,7 @@ const r=n=>Math.round(+n||0);
 const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack','Tussendoor']];
 const C=376.99;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const AHEAD=14; // zoveel dagen kun je vooruit plannen
 let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
 let uF=null,uW=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
@@ -506,6 +507,7 @@ function dayLabel(d){
   const t=today(),diff=Math.round((d-t)/864e5);
   if(diff===0)return 'Vandaag';
   if(diff===-1)return 'Gisteren';
+  if(diff===1)return 'Morgen';
   return d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
 }
 
@@ -516,7 +518,7 @@ function render(){
   const eaten=sum('kcal'),burned=tw.reduce((a,x)=>a+num(x.kcal),0);
   const budget=num(cfg.goal)+(cfg.addBurn?burned:0),left=budget-eaten;
   $('dlabel').textContent=dayLabel(cur);
-  $('next').disabled=cur>=today();
+  $('next').disabled=cur>=addD(today(),AHEAD);
   $('left').textContent=Math.abs(r(left));
   $('leftl').textContent=left>=0?'kcal over':'kcal te veel';
   $('eaten').textContent=r(eaten);
@@ -540,7 +542,7 @@ function render(){
   const mins=tw.reduce((a,x)=>a+num(x.min),0);
   $('tstats').innerHTML=[[tw.length,tw.length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   if(!live&&db&&$('ov').hidden&&document.body.dataset.tab==='training'){const lw=tw.find(x=>x.live&&!skipDock.has(x.id));if(lw)setTimeout(()=>dockW(lw))}
-  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}"><span class="nm">${esc(x.type)}${x.name?' · '+esc(x.name):''}</span><span class="mm">${[x.min?r(x.min)+' min':'',x.rpe?'zwaarte '+r(x.rpe):'',x.note?esc(x.note):''].filter(Boolean).join(' · ')||'&nbsp;'}</span>${(x.exercises||[]).length?'<span class="exl">'+esc(x.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · '))+'</span>':''}<b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Geen workout vandaag</li>';
+  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}"><span class="nm">${esc(x.type)}${x.name?' · '+esc(x.name):''}</span><span class="mm">${[x.min?r(x.min)+' min':'',x.rpe?'zwaarte '+r(x.rpe):'',x.note?esc(x.note):''].filter(Boolean).join(' · ')||'&nbsp;'}</span>${(x.exercises||[]).length?'<span class="exl">'+esc(x.exercises.map(e=>e.name+' '+setsTxt(e.sets)).join(' · '))+'</span>':''}<b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
   const days=[...Array(7)].map((_,i)=>addD(cur,i-6));
   const vals=days.map(x=>{const s=ds(x);return food.filter(f=>f.date===s).reduce((a,f)=>a+num(f.kcal),0)});
   const max=Math.max(num(cfg.goal)*1.25,...vals,1);
@@ -789,7 +791,7 @@ document.addEventListener('click',e=>{
 $('ov').addEventListener('click',e=>{if(e.target===$('ov'))close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)close()});
 $('prev').onclick=()=>go(addD(cur,-1));
-$('next').onclick=()=>{if(cur<today())go(addD(cur,1))};
+$('next').onclick=()=>{if(cur<addD(today(),AHEAD))go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
 $('gear').onclick=openSet;
 function setTab(t){
