@@ -526,7 +526,7 @@ function subRange(){
   uW=db.collection('workouts').where('date','>=',a).where('date','<=',b).onSnapshot(s=>{work=s.docs.map(d=>({...d.data(),id:d.id}));loaded(s);render()},fail);
 }
 
-function go(d){if(live&&live.date!==ds(d))undock();cur=d;render();subRange()}
+function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
@@ -735,6 +735,15 @@ $('sf').addEventListener('submit',e=>{
   save(()=>db.doc('settings/main').set(o));
 });
 
+let seen=ds(today());
+const newDay=()=>{
+  const t=ds(today());if(t===seen||(live&&new Date().getHours()<4))return;
+  const follow=ds(cur)===seen;seen=t;
+  if(follow)go(today());else render();
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
+addEventListener('pageshow',newDay);
+setInterval(newDay,20000);
 render();
 (async()=>{
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
