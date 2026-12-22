@@ -1,0 +1,54 @@
+name: iPhone-app
+on:
+  push:
+    branches: [main]
+    paths: ['ios/App/**', 'ios/project.yml', '.github/workflows/ios.yml']
+permissions:
+  contents: write
+concurrency: ios
+jobs:
+  bouw:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP: io.github.nielszwaard-pixel.eten
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: App voor de iPhone, zonder handtekening (die zet AltStore)
+        run: |
+          mkdir uit
+          xcodebuild -project EtenTraining.xcodeproj -scheme EtenTraining -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee uit/bouw.txt | tail -30
+          test "${PIPESTATUS[0]}" = 0
+          mkdir Payload && cp -R dd/Build/Products/Release-iphoneos/EtenTraining.app Payload/
+          zip -qry uit/EtenTraining.ipa Payload
+      - name: Test in de simulator, ook zonder internet
+        run: |
+          xcodebuild -project EtenTraining.xcodeproj -scheme EtenTraining -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -15
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" dd/Build/Products/Debug-iphonesimulator/EtenTraining.app
+          stap() {
+            xcrun simctl terminate "$ID" "$APP" || true
+            xcrun simctl launch "$ID" "$APP" -zelftest "$1"
+            sleep 40
+            xcrun simctl io "$ID" screenshot "uit/$1.png"
+            cp "$(xcrun simctl get_app_container "$ID" "$APP" data)/Documents/zelftest-$1.txt" uit/ || echo "geen uitkomst" > "uit/zelftest-$1.txt"
+            cat "uit/zelftest-$1.txt"; echo
+          }
+          stap schrijf
+          stap lees
+          echo '127.0.0.1 nielszwaard-pixel.github.io' | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          curl -sm 5 https://nielszwaard-pixel.github.io/eten-training/ >/dev/null && echo "LET OP: site nog bereikbaar"
+          stap offline
+          grep -q '"gegeten":"321"' uit/zelftest-offline.txt
+      - name: Uitkomst klaarzetten
+        if: always()
+        run: |
+          gh release delete iphone-test --yes --cleanup-tag || true
+          gh release create iphone-test uit/* --prerelease --target "$GITHUB_SHA" --title "Testbouw iPhone-app" --notes "Automatisch gemaakt."

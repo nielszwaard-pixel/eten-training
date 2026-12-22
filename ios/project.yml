@@ -1,0 +1,36 @@
+name: EtenTraining
+options:
+  bundleIdPrefix: io.github.nielszwaard-pixel
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  EtenTraining:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.nielszwaard-pixel.eten
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Eten & training
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: nl
+        CFBundleLocalizations: [nl]
+        UILaunchScreen:
+          UIColorName: Start
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        NSCameraUsageDescription: Voor het scannen van barcodes op producten.
+        # Nodig voor de service worker: daardoor werkt de app ook zonder internet.
+        WKAppBoundDomains: [nielszwaard-pixel.github.io]
+        ITSAppUsesNonExemptEncryption: false
