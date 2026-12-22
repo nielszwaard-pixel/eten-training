@@ -548,7 +548,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
     <button type="button" class="flowb" id="wres" hidden>Verder met deze workout</button>
     <div id="tplwrap" hidden><label>Kies een vaste training</label><div id="tpls" class="favs"></div></div>
     <label for="wtype">Soort</label>
-    <select id="wtype"><option>Kracht</option><option>Hardlopen</option><option>Fietsen</option><option>Wandelen</option><option>Zwemmen</option><option>Overig</option></select>
+    <select id="wtype"><option>Kracht</option><option>Hardlopen</option><option>Fietsen</option><option>Wandelen</option><option>Zwemmen</option><option>Snowboarden</option><option>Overig</option></select>
     <label for="wname">Omschrijving</label>
     <input type="text" id="wname" placeholder="Bijv. benen of 5 km rustig" autocomplete="off">
     <div class="g3" id="wextra">
@@ -615,6 +615,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 <script src="training.js"></script>
 <script src="kracht.js"></script>
 <script src="schemas.js"></script>
+<script src="horloge.js"></script>
 <script src="dashboard/gegevens.js"></script>
 <script src="dashboard.js"></script>
 <script>
@@ -963,18 +964,27 @@ function renderStrip(){
 const kleur=l=>MC[String(l?.[0]?.muscle||'').split(',')[0].trim()]||MC[K.groepen(l?.[0]?.muscle)[0]]||'#3a3f45';
 const watErin=l=>l.length+(l.length===1?' oefening':' oefeningen')+' · '+[...new Set(l.flatMap(e=>K.groepen(e.muscle)))].slice(0,3).join(', ').replace(/^$/,'kracht');
 const kaart=(data,label,k,kop,sub,rechts)=>`<div class="dk"><button type="button" class="dkk" ${data} aria-label="${esc(label+' '+kop)}" style="--k:${k}"><span class="dkt"><b>${esc(kop)}</b><span>${esc(sub)}</span></span>${rechts}</button></div>`;
+// Een krachttraining van je horloge komt niet vanzelf in de lijst, want die vul je meestal zelf in.
+const horlogeKracht=d=>window.Dashboard?.kracht(d,work)||[];
+function vulKracht(id){
+  const a=horlogeKracht(ds(cur)).find(x=>x.id===id);if(!a)return;
+  openWork({id:a.id,date:a.d,type:'Kracht',name:'',min:a.min,kcal:a.kcal,ts:a.ts,exercises:[]});
+  $('wft').textContent='Workout toevoegen';$('tplwrap').hidden=!tpls.length;
+}
+addEventListener('horloge',()=>renderDag());
 // De workouts van de gekozen dag. Een kaart opent pas na een tik.
 function renderDag(){
   const d=ds(cur),tw=work.filter(x=>x.date===d).sort((a,b)=>(a.ts||0)-(b.ts||0)),bezig=tw.filter(x=>x.live),af=tw.filter(x=>!x.live);
   const nog=weekDag(d).filter(x=>x.p&&!x.ok&&!bezig.some(w=>gelijk(w.name,x.t)));
   const l=bezig.map(w=>{const e=w.exercises||[],n=e.filter(x=>x.done).length;return kaart(`data-wi="${esc(w.id)}"`,'Vervolg',kleur(e),w.name||w.type,n+' van '+e.length+(e.length===1?' oefening':' oefeningen')+' gedaan','<i>Vervolg</i>')})
     .concat(nog.map(x=>{const t=tpls.find(y=>gelijk(y.name,x.t));return t?kaart(`data-start="${esc(t.id)}"`,'Open',kleur(t.exercises),t.name,watErin(t.exercises||[]),'<i>Open</i>'):kaart(`data-pli="${esc(x.p)}" data-soort="plan"`,'Open',kleur(),x.t,'Deze workout staat niet meer in je lijst','')}))
-    .concat(af.map(w=>kaart(`data-wi="${esc(w.id)}"`,'Workout afgerond:',w.type==='Hardlopen'?'var(--acc)':kleur(w.exercises),w.name||w.type,['Afgerond',num(w.min)?r(w.min)+' min':'',num(w.kcal)?r(w.kcal)+' kcal':''].filter(Boolean).join(' · '),'<span class="okw">'+ICON.check+'</span>')));
+    .concat(af.map(w=>kaart(`data-wi="${esc(w.id)}"`,'Workout afgerond:',w.type==='Hardlopen'?'var(--acc)':kleur(w.exercises),w.name||w.type,['Afgerond',num(w.min)?r(w.min)+' min':'',/^[\d,]+ k?m$/.test(w.note||'')?w.note:'',num(w.kcal)?r(w.kcal)+' kcal':''].filter(Boolean).join(' · '),'<span class="okw">'+ICON.check+'</span>')))
+    .concat(horlogeKracht(d).map(a=>kaart(`data-hk="${esc(a.id)}"`,'Vul in:','#3a3f45','Kracht op je horloge',[a.min+' min',a.kcal?a.kcal+' kcal':'','nog niet ingevuld'].filter(Boolean).join(' · '),'<i>Vul in</i>')));
   $('wlist').innerHTML=l.join('')||(runs.some(x=>x.date===d)?'':'<p class="dleeg">Niets gepland. Kies hieronder een workout.</p>');
 }
 let runOpen='';
 function renderRun(){
-  const d=ds(cur),done=work.some(w=>w.date===d&&w.type==='Hardlopen'),l=done?[]:runs.filter(x=>x.date===d);
+  const d=ds(cur),l=runs.filter(x=>x.date===d&&!work.some(w=>w.date===d&&window.Horloge.telt(w,x)));
   $('runday').innerHTML=l.map(x=>{const o=runOpen===x.id;return `<div class="dk"><button type="button" class="dkk" data-runopen="${esc(x.id)}" aria-expanded="${o}" style="--k:var(--acc)"><span class="dkt"><b>${esc(x.name)}</b><span>${esc(runSub(x))}</span></span><i>${o?'Sluiten':'Open'}</i></button>${o?`<div class="rb run"><ol>${steps(x.plan).map(s=>'<li>'+esc(s)+'</li>').join('')}</ol>${x.date<=ds(today())?`<div class="btns"><button type="button" class="pri" data-rundone="${esc(x.id)}">Training afronden</button></div>`:''}</div>`:''}</div>`}).join('');
 }
 function openRuns(){
@@ -1015,7 +1025,7 @@ function weekDag(d){
     l.push({t:p.name,p:p.id,ok,mis:!ok&&d<t});
   }
   for(const x of runs.filter(y=>y.date===d)){
-    const i=doen.findIndex(w=>w.type==='Hardlopen'),ok=i>=0;if(ok)doen.splice(i,1);
+    const i=doen.findIndex(w=>window.Horloge.telt(w,x)),ok=i>=0;if(ok)doen.splice(i,1);
     l.push({t:x.name+(num(x.km)?' · '+km(x.km):''),r:x.id,ok,loop:true,mis:!ok&&d<t});
   }
   for(const w of doen)l.push({t:w.name||(w.type==='Kracht'?w.exercises.map(e=>e.name).slice(0,2).join(', '):w.type),ok:true,loop:w.type==='Hardlopen'});
@@ -1404,6 +1414,7 @@ document.addEventListener('click',e=>{
   else if(d.edel!==undefined){eitems.splice(+d.edel,1);renderItems()}
   else if(d.f)openFood(null,food.find(x=>x.id===d.f));
   else if(d.w)openWork();
+  else if(d.hk)vulKracht(d.hk);
   else if(d.wi)openWork(work.find(x=>x.id===d.wi));
   else if(d.d){const [y,m,dd]=d.d.split('-').map(Number);go(new Date(y,m-1,dd))}
   else if(d.close)dismiss();
@@ -1488,7 +1499,7 @@ $('wf').addEventListener('submit',e=>{
 // Verwijderen vraagt altijd eerst na.
 let delT=null;
 const resetDel=()=>{clearTimeout(delT);delT=null;$('wdel').textContent='Verwijderen'};
-$('wdel').onclick=()=>{if(!delT){$('wdel').textContent='Zeker weten?';delT=setTimeout(resetDel,5000);return}resetDel();const id=live?live.id:edit&&edit.id;if(id)save(async()=>{if(live){clearTimeout(saveT);saveT=null;live.fin=true}await db.doc((mode==='tpl'?'templates/':'workouts/')+id).delete();if(live)undock()})};
+$('wdel').onclick=()=>{if(!delT){$('wdel').textContent='Zeker weten?';delT=setTimeout(resetDel,5000);return}resetDel();const id=live?live.id:edit&&edit.id;if(id)save(async()=>{if(live){clearTimeout(saveT);saveT=null;live.fin=true}await db.doc((mode==='tpl'?'templates/':'workouts/')+id).delete();window.Dashboard?.vergeet(id);if(live)undock()})};
 $('newtpl').onclick=()=>openTpl();
 
 $('sf').addEventListener('submit',e=>{

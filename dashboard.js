@@ -56,6 +56,34 @@ async function laadScherm(){
   const font=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
   return scherm=h.replace('/*FONT*/',()=>'@font-face{font-family:"Plus Jakarta Sans";src:url('+font+') format("woff2");font-weight:400 800}');
 }
+// Activiteiten van je horloge als workout in Training. Welke al verwerkt zijn staat op het toestel en in de Sheet
+// (onderdeel garminklaar), zodat een verwijderde activiteit op geen enkel apparaat terugkomt.
+const KLAAR='garmin-klaar';
+let klaar={};try{klaar=JSON.parse(get(KLAAR))||{}}catch(e){}
+// Hebben twee apparaten iets anders onthouden, dan gaat de workout voor die je zelf invulde.
+const samenKlaar=(a,b)=>{const o={...a};for(const k in b||{})if(!o[k]||o[k]===k)o[k]=b[k];return window.Horloge.snoei(o,vandaag())};
+let bezigH=null;
+function horloge(){
+  return bezigH??=(async()=>{
+    if(!garmin?.garmin||!await window.Opslag.bij())return;
+    const db=await window.claude.use('db'),lijst=async c=>(await db.collection(c).get()).docs.map(d=>({...d.data(),id:d.id}));
+    const [workouts,runs]=await Promise.all([lijst('workouts'),lijst('runs')]);
+    klaar=samenKlaar(klaar,garmin.delen?.garminklaar);
+    const u=window.Horloge.verdeel({act:garmin.act,klaar,workouts,runs,vandaag:vandaag()});
+    for(const [id,w] of u.zet)await db.doc('workouts/'+id).set(w);
+    for(const id of u.weg)await db.doc('workouts/'+id).delete();
+    klaar={...klaar,...u.klaar};put(KLAAR,JSON.stringify(klaar));
+    if(JSON.stringify(klaar)!==JSON.stringify(window.Horloge.snoei(garmin.delen?.garminklaar,vandaag()))){
+      const j=await window.Opslag.bewaar({garminklaar:klaar});
+      if(j?.ok&&j.dash){garmin.delen={...garmin.delen,garminklaar:klaar};put(GARMIN,JSON.stringify(garmin))}
+    }
+    if(u.zet.length){await bouw();render()}
+  })().catch(e=>console.warn('Horloge',e)).finally(()=>{bezigH=null;dispatchEvent(new Event('horloge'))});
+}
+// Een verwijderde krachttraining van je horloge hoeft ook niet meer als kaart terug te komen.
+function vergeet(id){if(/^g\d{12}$/.test(id)&&!klaar[id]){klaar[id]=id;put(KLAAR,JSON.stringify(klaar));dispatchEvent(new Event('horloge'));horloge()}}
+// Ook als het dashboard dicht is: bij het openen van de app en daarna hooguit elke vijf minuten.
+async function vanzelf(){if(!document.hidden&&navigator.onLine&&Date.now()-checked>EVERY&&await window.Opslag.gekoppeld())refresh()}
 let maakT='';
 async function bouw(){
   if(!garmin)return;
@@ -134,7 +162,7 @@ async function eerst(){
   await haal();
   if(oud||geenSheet)return'';
   await stuur();
-  await bouw();checked=Date.now();render();
+  await bouw();checked=Date.now();render();horloge();
   say(!garmin.garmin?'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.':
     garmin.direct==='sleutel'?'Je Garmin-sleutel werkt niet (meer). Maak een nieuwe op connect.garmin.com en zet die bij GARMIN in het script van je Sheet. Tot die tijd ontbreken de slaapfases van nieuwe nachten.':'');
   return'Bijgewerkt';
@@ -280,7 +308,9 @@ $('gw').addEventListener('submit',e=>{
   if(!d||d>vandaag()){gwHint('Kies vandaag of een eerdere dag.');return}
   zetGewicht(d,kg);
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mislukt)checked=0;maybe()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mislukt)checked=0;maybe();vanzelf()});
+addEventListener('focus',()=>vanzelf());
+setInterval(vanzelf,60000);
 addEventListener('online',()=>{checked=0;maybe()});
 $('dset').onclick=()=>{const f=$('dform');if(!link)return;if(f.dataset.open)delete f.dataset.open;else f.dataset.open=1;$('dhint').hidden=true;render()};
 $('dform').onsubmit=async e=>{
@@ -321,6 +351,6 @@ function herstel(){
   }
   return null;
 }
-maybe();
-window.Dashboard={herstel,gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
+maybe();vanzelf();
+window.Dashboard={herstel,vergeet,kracht:(dag,workouts)=>window.Horloge.open({act:garmin?.act,klaar,workouts,dag,vandaag:vandaag()}),gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
 }
