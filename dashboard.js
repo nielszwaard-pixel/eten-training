@@ -98,7 +98,7 @@ function tijd(){
   $('dtijd').textContent=busy?'Ophalen…':!o?'':o.toDateString()===nu.toDateString()?o.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):o.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
   $('dref').setAttribute('aria-label',(o?'Laatst bijgewerkt '+o.toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'})+'. ':'')+'Vernieuwen');
 }
-$('dref').onclick=()=>refresh();
+$('dref').onclick=()=>refresh(true);
 function render(){
   tijd();
   // Een kader dat niet in beeld is heeft geen maat, dan mislukken de grafieken.
@@ -139,15 +139,22 @@ async function eerst(){
     garmin.direct==='sleutel'?'Je Garmin-sleutel werkt niet (meer). Maak een nieuwe op connect.garmin.com en zet die bij GARMIN in het script van je Sheet. Tot die tijd ontbreken de slaapfases van nieuwe nachten.':'');
   return'Bijgewerkt';
 }
-function refresh(){
+let zelf=false,mislukt=false;
+function refresh(tik){
+  if(tik===true)zelf=true;
   if(busy)return busy;
+  mislukt=false;
   busy=(async()=>{
     try{const t=await eerst();if(t)return t}
     catch(e){
       if(garmin||!link){
+        // Over een minuut vanzelf opnieuw, anders blijft de melding staan tot je de app opnieuw opent.
+        mislukt=true;setTimeout(maybe,61000);
         checked=Date.now()-EVERY+60000;try{await bouw()}catch(x){}render();
         if(e.message==='gewicht'){say('Je gewicht staat op dit toestel, maar nog niet in je Sheet. De app probeert het vanzelf opnieuw.');return'Nog niet in je Sheet'}
-        say((e.message==='net'?'Geen verbinding met je Google Sheet.':'Je Garmin-cijfers zijn nu niet op te halen.')+(garmin?' Je ziet de laatst opgehaalde cijfers.':'')+(Object.keys(wacht).length?' Je gewicht is op dit toestel bewaard en gaat later naar je Sheet.':''));
+        // Zijn de cijfers nog vers, dan is een hapering geen melding waard. Het tijdstip staat er al bij.
+        if(!zelf&&garmin&&Date.now()-garmin.op<36e5&&!Object.keys(wacht).length)say('');
+        else say((e.message==='net'?'Geen verbinding met je Google Sheet.':'Je Garmin-cijfers zijn nu niet op te halen.')+(garmin?' Je ziet de laatst opgehaalde cijfers.':'')+(Object.keys(wacht).length?' Je gewicht is op dit toestel bewaard en gaat later naar je Sheet.':''));
         return e.message==='net'?'Geen verbinding':'Ophalen mislukt';
       }
     }
@@ -169,7 +176,7 @@ function refresh(){
       return net?'Geen verbinding':'Laden mislukt';
     }
   })().finally(()=>{
-    busy=null;tijd();
+    busy=null;zelf=false;tijd();
     if(geenSheet&&!garmin){$('gwst').textContent='Je gewicht blijft alleen op dit toestel. Koppel je Google Sheet bij Eten om het te bewaren en je Garmin-gewichten te zien.';$('gwst').hidden=false}
     if(gOn){if(!zelfGetypt&&!$('gwkg').value)kiesDag($('gwdate').value||vandaag());tekenGewicht()}
   });
@@ -183,7 +190,7 @@ addEventListener('message',async e=>{
     put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
   }else if(d.dash==='gewicht')$('tab-gewicht').click();
   else if(d.dash==='scherm')screen=String(d.k);
-  else if(d.dash==='ververs'){const tekst=await refresh();frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
+  else if(d.dash==='ververs'){const tekst=await refresh(true);frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
 });
 // Het scherm Gewicht: invullen, grafiek en geschiedenis.
 let gOn=false,gwP=91,gwAlles=false,gwPunten=[],zelfGetypt=false;
@@ -273,7 +280,7 @@ $('gw').addEventListener('submit',e=>{
   if(!d||d>vandaag()){gwHint('Kies vandaag of een eerdere dag.');return}
   zetGewicht(d,kg);
 });
-document.addEventListener('visibilitychange',maybe);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mislukt)checked=0;maybe()});
 addEventListener('online',()=>{checked=0;maybe()});
 $('dset').onclick=()=>{const f=$('dform');if(!link)return;if(f.dataset.open)delete f.dataset.open;else f.dataset.open=1;$('dhint').hidden=true;render()};
 $('dform').onsubmit=async e=>{
