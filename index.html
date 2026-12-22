@@ -19,6 +19,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f3ef,#0d0f11);--card:light-dark(#ffffff,#171a1d);--ink:light-dark(#15171a,#f1f1ee);--mut:light-dark(#686c72,#9ba0a6);--line:light-dark(#e6e4de,#272b2f);--acc:#ff5b2e;--top:#15171a;--p:#ef4f86;--c:#f6a821;--f:#3d8bff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+/* Geen zoom bij dubbeltikken. Zoomen met twee vingers blijft werken. */
+*,*::before,*::after{touch-action:manipulation}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 textarea{padding:10px 12px!important;resize:vertical}
