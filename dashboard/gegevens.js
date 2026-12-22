@@ -35,6 +35,9 @@ function koppel(acts,workouts){
       for(const w of mijn){const b=vrij().sort((x,y)=>Math.abs(start(x)-w.ts)-Math.abs(start(y)-w.ts))[0];if(b&&Math.abs(start(b)-w.ts)<=54e5)link(w,b)}
       const over=vrij();mijn.filter(w=>!w.g&&!w.live).forEach((w,i)=>{if(over[i])link(w,over[i])});
       for(const w of mijn)if(!w.g&&!w.live&&(w.min||w.ex.length)){
+        // Losse oefeningen zonder eigen tijd horen bij de training van die dag, ze zijn geen extra sessie.
+        const bij=!w.min&&acts.filter(a=>a.d===day&&a.sport===sport&&a.app).pop();
+        if(bij){const i=info(w);bij.app={...bij.app,ex:bij.app.ex+i.ex,sets:bij.app.sets+i.sets,list:bij.app.list.concat(i.list)};w.g=true;continue}
         const t=new Date(w.ts);
         extra.push({d:w.d,t:ds(t)===w.d?String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'):'12:00',sport,name:w.name||w.type,min:w.min,km:null,elev:null,hr:null,maxhr:null,kcal:w.kcal||null,load:null,z:null,src:'app',app:info(w)});
       }

@@ -67,6 +67,7 @@ async function haal(){
   const vol=!garmin?.vol||Date.now()-garmin.vol>7*864e5||!garmin.van;
   let j;try{j=await window.Opslag.dashboard(vol?'':window.Gegevens.add(window.Gegevens.ds(new Date()),-14))}catch(e){throw Error('net')}
   geenSheet=!j;if(!j)return;
+  if(!j.dash&&garmin)throw Error('script');
   oud=!j.dash;if(oud)return;
   if(!j.ok)throw Error('script');
   const nieuw=j.garmin?window.Gegevens.samen(vol?null:garmin,j):{...garmin,delen:j.delen};
