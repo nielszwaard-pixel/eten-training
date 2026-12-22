@@ -65,11 +65,14 @@ function voorstel(e,keren,o){
 
   if(o.rustig)return uit('zelfde',maak(s=>({...s})),'Je herstel is laag. Herhaal vandaag je vorige keer, zonder verhoging.');
   if(weg>=14&&top&&!hulp)return uit('minder',maak((s,[lo])=>({kg:s.kg?lager(e,s.kg,.9):0,reps:lo})),'Je deed deze oefening '+Math.floor(weg/7)+' weken niet. Begin iets lichter.');
-  // Alleen bekend uit een andere training met heel andere herhalingen: reken het gewicht om (Epley), met 2 herhalingen speling.
+  // Een ander bereik dan de vorige keer, zoals van 8-12 naar 4-6, of alleen bekend uit een andere training: reken het gewicht om (Epley), met 2 herhalingen speling.
   const w0=v.sets[werk[0]],b0=ber[Math.min(werk[0],n-1)];
-  if(!zelfde.length&&top&&!hulp&&(w0.reps<b0[0]-1||w0.reps>b0[1]+3)){
-    const max=Math.max(...werk.map(i=>v.sets[i].kg*(1+v.sets[i].reps/30))),kg=lager(e,max/(1+(b0[1]+2)/30),1);
-    return uit('schat',e.sets.map((_,i)=>({kg,reps:ber[i][0]})),'Geschat uit '+nl(top)+' kg × '+v.sets[eerste].reps+' van een andere training.');
+  const veel=w0.reps>b0[1]+3;
+  if(top&&!hulp&&(veel||(!zelfde.length&&w0.reps<b0[0]-1))){
+    const reken=max=>lager(e,max/(1+(b0[1]+2)/30),1),een=x=>x.kg*(1+x.reps/30),beste=Math.max(...werk.map(i=>een(v.sets[i])));
+    // Zelfde training: per set omrekenen, zodat lichtere sets lichter blijven. Anders telt je beste set.
+    const sets=zelfde.length?maak((x,[lo])=>({kg:x.kg?Math.max(reken(een(x)),hoger(e,x.kg,gebruikt)):0,reps:lo})):e.sets.map((_,i)=>({kg:veel?Math.max(reken(beste),hoger(e,top,gebruikt)):reken(beste),reps:ber[i][0]}));
+    return uit('schat',sets,'Geschat uit '+nl(top)+' kg × '+v.sets[eerste].reps+', want je doel is nu '+(b0[0]===b0[1]?b0[0]:b0[0]+'-'+b0[1])+' herhalingen.');
   }
   const doel=i=>ber[Math.min(i,n-1)],genoeg=v.sets.length>=Math.min(n,Math.max(2,n-1));
   if(genoeg&&werk.every(i=>v.sets[i].reps>=doel(i)[1])){
