@@ -341,6 +341,17 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button type="button" class="sec" id="newrun">+ Training</button></div>
   </div>
 
+  <form id="gw" class="sheet" hidden>
+    <h2>Gewicht invullen</h2>
+    <div class="g2">
+      <div><label for="gwkg">Gewicht kg</label><input type="text" inputmode="decimal" id="gwkg" autocomplete="off"></div>
+      <div><label for="gwdate">Datum</label><input type="date" id="gwdate" required></div>
+    </div>
+    <p class="hint" id="gwmsg" role="status" hidden></p>
+    <div class="btns"><button type="button" class="del" id="gwdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri">Opslaan</button></div>
+    <ul id="gwlist" class="list"></ul>
+  </form>
+
   <form id="rg" class="sheet" hidden>
     <h2 id="rgt">Hardlooptraining</h2>
     <label for="rdate">Datum</label><input type="date" id="rdate" required>
@@ -805,7 +816,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','gw'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function dismiss(){picking?pickDone():close()}
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}

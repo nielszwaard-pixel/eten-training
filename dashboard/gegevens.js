@@ -87,6 +87,9 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     if(ctl!=null)ser.ctl[d]=rond(ctl,1);if(atl!=null)ser.atl[d]=rond(atl,1);
     if(st!=null)steps.push([d,st]);if(kg)weight.push([d,rond(kg,1)]);if(vo)vo2.push([d,rond(vo)]);
   }
+  // Een zelf ingevuld gewicht gaat voor dat van Garmin op dezelfde dag.
+  const zelf=Object.entries(delen.gewicht||{}).filter(([d,kg])=>d<=today&&num(kg)>0);
+  for(const [d,kg] of zelf){const i=weight.findIndex(x=>x[0]===d);if(i>=0)weight.splice(i,1);weight.push([d,rond(num(kg),1)])}
   // Slaapfases komen rechtstreeks van Garmin en staan per maand in de Sheet. Die gaan voor, want ze tellen wakker liggen niet mee.
   const sl={};for(const k of Object.keys(delen).sort())if(/^slaap \d{4}-\d\d$/.test(k))for(const [d,v] of Object.entries(delen[k]))if(d<=today)sl[d]=v;
   const slaap=Object.fromEntries(Object.keys(sl).sort().map(d=>[d,sl[d]]));
@@ -100,6 +103,7 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     history_from:eerst,pulled:new Date(garmin.op||now).toISOString().slice(0,16)+'Z',today,device:garmin.toestel||'Garmin',
     daily:{days,...Object.fromEntries(Object.keys(ser).map(k=>[k,days.map(d=>ser[k][d]??null)]))},
     steps:steps.sort((x,y)=>x[0]<y[0]?-1:1).slice(-90),weight:weight.sort((x,y)=>x[0]<y[0]?-1:1),vo2:vo2.sort((x,y)=>x[0]<y[0]?-1:1).slice(-60),
+    weight_own:zelf.map(x=>x[0]),
     acts,readiness:herstel(today,ser),garmin_readiness:delen.readiness&&delen.readiness.date===today&&delen.readiness.score!=null?delen.readiness:null,state:{ctl:c,tsb:c!=null&&a!=null?Math.round(c-a):0,ctl_min:ctl.length?Math.min(...ctl):null,ctl_max:ctl.length?Math.max(...ctl):null},
     nutrition:{target_kcal:num(goal.goal)||2000,protein_min:num(goal.p),carbs_g:num(goal.c),fat_floor_g:num(goal.f),math:'De doelen die je in de app hebt ingesteld.'},
     profile:{initials:P.initialen||'',goals:P.doelen||[],quote:P.citaat||'',checklist:P.checklist||[],bedtekst:P.bedtijd||'',weetjes:P.weetjes||[]},

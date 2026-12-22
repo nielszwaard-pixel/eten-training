@@ -328,11 +328,12 @@ document.addEventListener('visibilitychange',()=>{if(queue.size)flush();if(!docu
 addEventListener('focus',()=>pull());
 setInterval(()=>{if(!document.hidden)pull()},60000);
 // Voor het dashboard: Garmin-cijfers via hetzelfde script. Geeft null als er geen Sheet gekoppeld is.
-window.Opslag={async dashboard(vanaf){
+const vraagSheet=async o=>{
   await ready;if(!sheet)return null;
-  const x=await fetch(sheet.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:sheet.key,actie:'dashboard',vanaf}),signal:AbortSignal.timeout(60000)});
+  const x=await fetch(sheet.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:sheet.key,...o}),signal:AbortSignal.timeout(60000)});
   return x.json();
-}};
+};
+window.Opslag={dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf}),bewaar:delen=>vraagSheet({actie:'bewaar',delen})};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);

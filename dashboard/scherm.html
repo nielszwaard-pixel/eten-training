@@ -30,7 +30,7 @@ button{font:inherit;color:inherit}
 .nav:hover .tip,.nav:focus-visible .tip{opacity:1}
 main{margin-left:64px;padding:28px clamp(16px,3vw,36px) 40px;max-width:1500px}
 .scr{display:none}.scr.on{display:block}
-.date{font-size:13px;color:var(--mute);font-weight:500}
+.date{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:500}
 h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:6px 0 10px;max-width:22ch}
 h1 span{color:var(--acc)}
 .facts{color:var(--mute);font-size:15px;font-weight:500;margin-bottom:22px}
@@ -76,7 +76,7 @@ h1 span{color:var(--acc)}
 .chk input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .chk.done span{color:var(--mute);text-decoration:line-through}
 .btn{height:42px;border-radius:999px;border:0;padding:0 18px;font-weight:600;font-size:15px;background:var(--ink);color:var(--bg);cursor:pointer}
-.upd{margin-left:10px;height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;vertical-align:middle}.upd:hover{background:var(--faint)}
+.upd{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;vertical-align:middle}.upd:hover{background:var(--faint)}
 .btn.ghost{background:var(--faint);color:var(--ink)}
 select{max-width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font:600 15px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:6px}
@@ -252,7 +252,7 @@ function hbars(el,items,color){
 
 /* ---------- card helper ---------- */
 const card=(o)=>`<section class="card ${o.cls||''}"><div class="hd"><span class="t">${esc(o.t)}</span>${o.pill?`<span class="pill ${o.pc||''}">${esc(o.pill)}</span>`:''}</div>${o.big!=null?`<div class="big"><span class="cu" data-v="${o.big}" data-d="${o.dec||0}">${esc(o.bigTxt??nf(o.big,o.dec||0))}</span>${o.unit?`<small>${esc(o.unit)}</small>`:''}</div>`:''}${o.body||''}<div class="ft ${o.na?'na':''}">${esc(o.src)}</div></section>`;
-const head=(title,accent,facts,date)=>`<div class="date">${esc(date||fdl(TODAY)+' · bijgewerkt '+pulledNL())} <button class="upd" onclick="manualCheck(this)" >Bijwerken</button></div><h1>${esc(title)} <span>${esc(accent)}</span></h1><div class="facts">${facts.map(f=>'<b>'+esc(f[0])+'</b> '+esc(f[1])).join(' / ')}</div>`;
+const head=(title,accent,facts,date)=>`<div class="date">${esc(date||fdl(TODAY)+' · bijgewerkt '+pulledNL())} <button class="upd" onclick="manualCheck(this)" >Bijwerken</button><button class="upd" type="button" onclick="gewicht()">+ Gewicht</button></div><h1>${esc(title)} <span>${esc(accent)}</span></h1><div class="facts">${facts.map(f=>'<b>'+esc(f[0])+'</b> '+esc(f[1])).join(' / ')}</div>`;
 
 /* ---------- derived ---------- */
 const weekStart=monday(TODAY);
@@ -314,7 +314,7 @@ R.today=()=>{
   card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} sessie${weekActs.length==1?'':'s'} sinds maandag</div><div class="ch" id="c-week"></div>`,src:G})+
   (lw.src=='app'?card({t:'Laatste workout',pill:fdl(lw.d),big:lw.app.sets,unit:'sets',body:`<div class="sub">${esc(lw.name)} · uit je app${lw.min?' · '+hm(lw.min):''}</div><div class="note">${esc(lw.app.list.join(', '))}</div><div class="note">Nog niet in Garmin. Zodra je horloge synchroniseert, komen tijd en hartslag erbij.</div>`,src:'App Eten & training'}):
   card({t:'Laatste workout',pill:fdl(lw.d),big:Math.round(lw.min),unit:'min',body:`<div class="sub">${esc(lw.name)}${lw.name.toLowerCase()==sname(lw.sport).toLowerCase()?'':' · '+sname(lw.sport)}${lw.km?' · '+nf(lw.km,1)+' km':''} ${lw.hr?` · gem. ${lw.hr} bpm · max ${lw.maxhr} bpm`:''}</div>${zt?`<div class="rows" style="margin-top:12px">${z.slice(0,5).map((v,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+hm(v/60)+' · '+nf(v/zt*100)+'%')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${v/zt};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${hm(v/60)}</span></div>`).join('')}</div>`:''}<div class="note">${tz?`Laatste run: ${fdl(tz.d)}, ${nf(tz.km,1)} km in ${hm(tz.min)}, ${pace(tz.min*60/tz.km)} /km.`:''}</div>`,src:G}))+
-  card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),pc:'ok',big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`<div class="ch" id="c-w"></div>`,src:'Via intervals.icu'+(wNow?', laatste weging '+fd(wNow[0]):'')})+
+  card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),pc:'ok',big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`${wNow?'<div class="ch" id="c-w"></div>':'<p class="empty">Nog geen gewicht bekend.</p>'}<button class="btn" type="button" onclick="gewicht()" style="margin-top:12px">Gewicht invullen</button>`,src:!wNow?'':(DATA.weight_own.includes(wNow[0])?'Zelf ingevuld':'Via intervals.icu')+', laatste weging '+fd(wNow[0])})+
   (!DATA.profile.checklist.length?'':card({t:'Dagelijkse checklist',pill:'',cls:'r2',body:`<div id="cl"></div><div class="note">${esc(DATA.profile.bedtekst||'')} Morgen begint een nieuw lijstje.</div>`,src:'Jouw dagelijkse regels'}))+
   card({t:'Slaap vannacht',pill:sleepLast==null?'nog niet binnen':sleepLast>=8?'Doel gehaald':'Onder 8 u',pc:sleepLast>=8?'ok':'warn',big:sleepLast,dec:1,unit:'uur',body:`<div class="sub">Slaapscore ${D.sleep_score[idx[TODAY]]??'-'} · mediaan 28 nachten ${nf(sleep28,1)} u</div>${sg(TODAY)?`<div class="note" style="margin-top:4px">${tNL(sg(TODAY).start)} tot ${tNL(sg(TODAY).end)} · diep ${hm(sg(TODAY).deep/60)} · REM ${hm(sg(TODAY).rem/60)} · wakker ${hm(sg(TODAY).awake/60)}</div>`:''}<div class="ch" id="c-s7"></div>`,src:DATA.sleep_g?GS:G})+
   card({t:'Stappen vandaag',pill:stepsNow==null?'nog niet binnen':'loopt nog op',big:stepsNow,unit:'/ 10.000',body:`<div class="ch" id="c-st7"></div>`,src:G})+
