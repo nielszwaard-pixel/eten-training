@@ -118,7 +118,7 @@ function render(){
   // Via functies, want $ heeft in een vervangtekst een eigen betekenis.
   frame.srcdoc=page.replace(/<head>/i,m=>m+add).replace(/<\/head>/i,m=>'<style>'+CSS+'</style>'+m);
 }
-const say=t=>{$('dmsg').textContent=t;$('dmsg').hidden=!t};
+const say=t=>{for(const i of ['dmsg','gwst']){$(i).textContent=t;$(i).hidden=!t}};
 const isDash=t=>/<script id="data" type="application\/json">/.test(t)&&/id="rail"/.test(t);
 async function load(url){
   const u=new URL(url);u.searchParams.set('v',Date.now());
@@ -165,45 +165,100 @@ function refresh(){
       say((net?'Geen verbinding met je dashboard.':'Je dashboard is nu niet te laden.')+(page?' Je ziet de laatst opgehaalde versie.':''));
       return net?'Geen verbinding':'Laden mislukt';
     }
-  })().finally(()=>{busy=null;tijd()});
+  })().finally(()=>{
+    busy=null;tijd();
+    if(geenSheet&&!garmin){$('gwst').textContent='Je gewicht blijft alleen op dit toestel. Koppel je Google Sheet bij Eten om het te bewaren en je Garmin-gewichten te zien.';$('gwst').hidden=false}
+    if(gOn){if(!zelfGetypt&&!$('gwkg').value)kiesDag($('gwdate').value||vandaag());tekenGewicht()}
+  });
   tijd();return busy;
 }
-const maybe=()=>{if((on||Object.keys(wacht).length)&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
+const maybe=()=>{if((on||gOn||Object.keys(wacht).length)&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
 addEventListener('message',async e=>{
   const f=frame?.contentWindow,d=e.data;if(!f||e.source!==f||!d)return;
   if(d.dash==='opslag'&&d.saved&&typeof d.saved==='object'){
     // Elke dag heeft een eigen lijstje. Alleen de laatste blijven staan.
     put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
-  }else if(d.dash==='gewicht')openGewicht();
+  }else if(d.dash==='gewicht')$('tab-gewicht').click();
   else if(d.dash==='scherm')screen=String(d.k);
   else if(d.dash==='ververs'){const tekst=await refresh();frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
 });
-// Gewicht invullen, wijzigen of verwijderen.
-const nl=n=>String(n).replace('.',','),dag=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
-let gwT=0;$('gwopen').onclick=()=>openGewicht();
+// Het scherm Gewicht: invullen, grafiek en geschiedenis.
+let gOn=false,gwP=91,gwAlles=false,gwPunten=[],zelfGetypt=false;
+const nl=(n,plus)=>(plus&&n>0?'+':'')+String(Math.round(n*10)/10).replace('.',',').replace('-','−'),dag=(d,o={weekday:'short',day:'numeric',month:'short'})=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{...o,...(o.year||d.slice(0,4)===String(new Date().getFullYear())?{}:{year:'numeric'})});
+const vandaag=()=>window.Gegevens.ds(new Date());
+// Alle metingen op datum. Wat je zelf invult gaat voor Garmin op dezelfde dag.
+function metingen(){
+  const m=new Map((garmin?.wel||[]).filter(x=>x[6]>0).map(x=>[x[0],{d:x[0],kg:Math.round(x[6]*10)/10}]));
+  for(const [d,kg] of Object.entries(gewichten()))m.set(d,{d,kg,zelf:true});
+  return [...m.values()].sort((a,b)=>a.d<b.d?-1:1);
+}
 const gwHint=t=>{$('gwmsg').textContent=t;$('gwmsg').hidden=!t};
 function kiesDag(d){
-  const g=gewichten();
-  $('gwdate').value=d;$('gwkg').value=g[d]?nl(g[d]):'';$('gwdel').hidden=!g[d];$('gwdel').textContent='Verwijderen';gwHint('');
+  const m=metingen().find(x=>x.d===d);zelfGetypt=false;
+  $('gwdate').max=vandaag();$('gwdate').value=d;$('gwkg').value=m?nl(m.kg):'';$('gwdel').hidden=!m?.zelf;$('gwdel').textContent='Verwijderen';
+  gwHint(m&&!m.zelf?'Dit gewicht komt van Garmin. Vul je iets anders in, dan telt dat.':'');
 }
-function openGewicht(){
-  const t=window.Gegevens.ds(new Date());
-  $('gwdate').max=t;kiesDag(t);
-  $('gwlist').replaceChildren(...Object.entries(gewichten()).sort(([a],[b])=>a<b?1:-1).slice(0,5).map(([d,kg])=>{
-    const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('span');
-    b.type='button';b.className='row';n.className='nm';n.textContent=nl(kg)+' kg';m.className='mm';m.textContent=dag(d);b.append(n,m);b.onclick=()=>kiesDag(d);li.append(b);return li;
+function tekenGewicht(){
+  const l=metingen(),nu=l[l.length-1];
+  $('gwgr').hidden=!nu;
+  if(nu){
+    $('gwnu').textContent=nl(nu.kg)+' kg';$('gwop').textContent=dag(nu.d)+' · '+(nu.zelf?'zelf ingevuld':'Garmin');
+    const van=gwP?window.Gegevens.add(vandaag(),-gwP):'',p=l.filter(x=>x.d>=van);
+    for(const b of document.querySelectorAll('[data-gp]'))b.setAttribute('aria-pressed',String(+b.dataset.gp===gwP));
+    gwPunten=p;grafiek();
+  }
+  const rijen=l.map((x,i)=>({...x,dif:i?x.kg-l[i-1].kg:null})).reverse(),toon=gwAlles?rijen:rijen.slice(0,15);
+  $('gwlist').replaceChildren(...toon.map(x=>{
+    const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='row';
+    for(const [t,c,v] of [['span','nm',nl(x.kg)+' kg'],['span','mm',dag(x.d)+' · '+(x.zelf?'zelf ingevuld':'Garmin')],['b','',x.dif==null?'':Math.abs(x.dif)<.05?'gelijk':nl(x.dif,true)]]){const e=document.createElement(t);e.className=c;e.textContent=v;b.append(e)}
+    b.onclick=()=>{kiesDag(x.d);scrollTo({top:0,behavior:'smooth'})};li.append(b);return li;
   }));
-  window.open('gw');$('gwkg').focus();
+  if(!nu){const li=document.createElement('li');li.className='empty';li.textContent=busy?'Gewichten ophalen…':'Nog geen gewichten.';$('gwlist').append(li)}
+  $('gwmeer').hidden=toon.length===rijen.length;$('gwmeer').textContent='Toon alle '+rijen.length;
 }
+function samenvatting(){
+  const p=gwPunten;
+  $('gwver').textContent=!p.length?'Geen metingen in deze periode.':p.length===1?'Eén meting in deze periode.':nl(p[p.length-1].kg-p[0].kg,true)+' kg sinds '+dag(p[0].d,{day:'numeric',month:'short'})+' · '+p.length+' metingen';
+}
+// Lijn op echte tijd: tussen twee metingen met weken ertussen zit ook weken ruimte.
+function grafiek(){
+  samenvatting();
+  const el=$('gwch'),W=el.clientWidth,H=220,p=gwPunten;if(!W)return;
+  if(!p.length){el.replaceChildren();return}
+  const t=d=>new Date(d+'T12:00').getTime(),t0=t(p[0].d),t1=Math.max(t(vandaag()),t0+864e5),L=34,R=10,T=10,B=24;
+  let lo=Math.min(...p.map(x=>x.kg)),hi=Math.max(...p.map(x=>x.kg));
+  const stap=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=3.5)||100;
+  lo=Math.floor(lo/stap)*stap;hi=Math.ceil(hi/stap)*stap;if(hi-lo<stap*2){hi+=stap;lo-=hi-lo<stap*2?stap:0}
+  const x=d=>L+(W-L-R)*(t(d)-t0)/(t1-t0),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo)),f=n=>n.toFixed(1);
+  let s='';
+  for(let v=lo;v<=hi+1e-6;v+=stap)s+=`<line x1="${L}" x2="${W-R}" y1="${f(y(v))}" y2="${f(y(v))}" stroke="var(--line)"/><text x="${L-6}" y="${f(y(v)+4)}" text-anchor="end">${nl(v)}</text>`;
+  const lang=t1-t0>300*864e5,n=t1-t0<4*864e5?2:3;
+  for(let i=0;i<n;i++){const q=t0+(t1-t0)*i/(n-1);s+=`<text x="${f(L+(W-L-R)*i/(n-1))}" y="${H-6}" text-anchor="${i?i===n-1?'end':'middle':'start'}">${new Date(q).toLocaleDateString('nl-NL',lang?{month:'short',year:'numeric'}:{day:'numeric',month:'short'})}</text>`}
+  if(p.length>1)s+=`<path d="M${p.map(q=>f(x(q.d))+' '+f(y(q.kg))).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const r=p.length>40?2.5:4;
+  s+=p.map(q=>`<circle cx="${f(x(q.d))}" cy="${f(y(q.kg))}" r="${r}" fill="var(--acc)" stroke="var(--card)" stroke-width="${r>3?2:0}"/>`).join('');
+  s+=`<g id="gwx" visibility="hidden"><line y1="${T}" y2="${H-B}" stroke="var(--mut)"/><circle r="6" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/></g>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gewicht van ${dag(p[0].d)} tot ${dag(p[p.length-1].d)}. Alle metingen staan in de geschiedenis hieronder.">${s}</svg>`;
+  const kijk=e=>{
+    const mx=e.clientX-el.getBoundingClientRect().left,q=p.reduce((a,b)=>Math.abs(x(b.d)-mx)<Math.abs(x(a.d)-mx)?b:a),g=$('gwx');
+    g.setAttribute('visibility','visible');g.firstChild.setAttribute('x1',x(q.d));g.firstChild.setAttribute('x2',x(q.d));g.lastChild.setAttribute('cx',x(q.d));g.lastChild.setAttribute('cy',y(q.kg));
+    $('gwver').textContent=nl(q.kg)+' kg op '+dag(q.d);
+  };
+  el.onpointermove=el.onpointerdown=kijk;el.onpointerleave=()=>{$('gwx')?.setAttribute('visibility','hidden');samenvatting()};
+}
+document.querySelector('.gwp').onclick=e=>{const b=e.target.closest('[data-gp]');if(b){gwP=+b.dataset.gp;tekenGewicht()}};
+$('gwmeer').onclick=()=>{gwAlles=true;tekenGewicht()};
+addEventListener('resize',()=>{if(gOn)grafiek()});
 async function zetGewicht(d,kg){
-  wacht[d]=kg;put(GEWICHT,JSON.stringify(wacht));window.close();
-  $('gwtxt').textContent=kg===null?'Verwijderd':'Bewaard';clearTimeout(gwT);gwT=setTimeout(()=>{$('gwtxt').textContent='Gewicht'},2500);
+  wacht[d]=kg;put(GEWICHT,JSON.stringify(wacht));
+  $('gwkg').blur();kiesDag(vandaag());gwHint(kg===null?'Verwijderd: '+dag(d)+'.':'Bewaard: '+nl(kg)+' kg op '+dag(d)+'.');tekenGewicht();
   try{await bouw()}catch(e){}render();
   // Loopt er al een verversing, dan kan die dit gewicht net gemist hebben.
   if(busy)await busy;
   await refresh();
 }
-$('gwdate').onchange=()=>{if($('gwdate').value){const v=$('gwkg').value,g=gewichten()[$('gwdate').value];kiesDag($('gwdate').value);if(!g)$('gwkg').value=v}};
+$('gwdate').onchange=()=>{const d=$('gwdate').value,v=$('gwkg').value,typ=zelfGetypt;if(!d)return;kiesDag(d);zelfGetypt=typ;if(zelfGetypt)$('gwkg').value=v};
+$('gwkg').oninput=()=>{zelfGetypt=true};
 $('gwdel').onclick=()=>{
   if($('gwdel').textContent==='Verwijderen'){$('gwdel').textContent='Zeker weten?';return}
   zetGewicht($('gwdate').value,null);
@@ -212,7 +267,7 @@ $('gw').addEventListener('submit',e=>{
   e.preventDefault();
   const d=$('gwdate').value,t=$('gwkg').value.trim().replace(',','.'),kg=Math.round(t*10)/10;
   if(!/^\d+(\.\d+)?$/.test(t)||kg<30||kg>300){gwHint('Vul je gewicht in kg in, bijvoorbeeld 80,5.');$('gwkg').focus();return}
-  if(!d||d>window.Gegevens.ds(new Date())){gwHint('Kies vandaag of een eerdere dag.');return}
+  if(!d||d>vandaag()){gwHint('Kies vandaag of een eerdere dag.');return}
   zetGewicht(d,kg);
 });
 document.addEventListener('visibilitychange',maybe);
@@ -235,5 +290,5 @@ $('doff').onclick=()=>{
   frame?.remove();frame=null;screen='';delete $('dform').dataset.open;say('');render();
 };
 maybe();
-window.Dashboard={async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
+window.Dashboard={gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
 }
