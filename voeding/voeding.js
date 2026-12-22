@@ -10,6 +10,8 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 
 let all=[],byCode=new Map(),own=[],loading=null,ready=false,failed=false;
+// ownId: het gekozen eigen product. edit: het eigen product dat in het formulier openstaat, met de hoeveelheid van dat moment.
+let ownId='',edit=null,delT=null,mineOpen=false;
 let db=null,sel=null,found=[],timer=null,stream=null,scanT=null,scanNo=0,zx=null;
 
 function rows(txt){return txt.split('\n').slice(1).filter(Boolean).map(l=>l.replace(/\r$/,'').split('|'))}
@@ -60,20 +62,26 @@ function match(q){
 }
 
 function msg(t){$('vmsg').textContent=t||'';$('vmsg').hidden=!t}
-function clearRes(){found=[];$('vres').replaceChildren();$('vres').hidden=true;$('vown').hidden=true}
+function clearRes(){mineOpen=false;found=[];$('vres').replaceChildren();$('vres').hidden=true;$('vown').hidden=true;$('vmine').hidden=true}
+function offerMine(){$('vmine').hidden=!own.length||!!sel||!$('vnew').hidden||!!$('vq').value.trim();$('vmine').textContent='Mijn producten ('+own.length+')'}
 function search(){
   const q=$('vq').value.trim();
-  if(q.length<2){clearRes();if(!failed)msg('');return}
+  // Is de lijst Mijn producten open, dan mag het laden van de database die niet sluiten.
+  if(!q&&mineOpen)return;
+  if(q.length<2){clearRes();offerMine();if(!failed)msg('');return}
   if(/^[\d\s]{8,18}$/.test(q)){barcode(q.replace(/\s/g,''));return}
-  found=match(q);
+  show(match(q));
+  $('vown').hidden=false;
+  msg(failed?'De producten laden lukt niet. Controleer je verbinding en typ opnieuw.':found.length?'':ready?'Niets gevonden. Probeer een ander woord of voeg het product zelf toe.':'Producten laden…');
+}
+function show(l){
+  found=l;$('vmine').hidden=true;
   $('vres').replaceChildren(...found.map((o,i)=>{
     const li=el('li'),b=el('button');b.type='button';b.dataset.vpick=i;
     b.append(el('b',o.name),el('small',[o.own?'Eigen product':o.brand||(o.basis?'Gemiddelde waarde':'Merk onbekend'),'E '+nl(o.p)+' · K '+nl(o.c)+' · V '+nl(o.f)].join(' · ')));
     const k=el('span',Math.round(o.k));k.append(el('small','kcal/100 '+(o.ml?'ml':'g')));b.append(k);li.append(b);return li;
   }));
   $('vres').hidden=!found.length;$('vres').scrollTop=0;
-  $('vown').hidden=false;
-  msg(failed?'De producten laden lukt niet. Controleer je verbinding en typ opnieuw.':found.length?'':ready?'Niets gevonden. Probeer een ander woord of voeg het product zelf toe.':'Producten laden…');
 }
 function barcode(c){
   clearRes();
@@ -86,6 +94,7 @@ function barcode(c){
 }
 
 function pick(o,amt){
+  ownId=o.own?o.id:'';
   sel={code:o.code||'',name:o.name,brand:o.brand||'',k:o.k,p:o.p,c:o.c,f:o.f,s:o.s||0,sl:o.sl||'',ml:!!o.ml};
   clearRes();msg('');$('vnew').hidden=true;$('vq').value='';
   $('vamt').value=nl(amt||sel.s||100);
@@ -94,6 +103,7 @@ function pick(o,amt){
 }
 function drawSel(){
   $('vsel').hidden=!sel;if(!sel)return;
+  $('vedit').hidden=!ownId;
   const u=sel.ml?'ml':'g';
   const p=$('vname');p.textContent=(sel.brand?sel.brand+' ':'')+sel.name;
   p.append(el('small','Per 100 '+u+': '+Math.round(sel.k)+' kcal · E '+nl(sel.p)+' · K '+nl(sel.c)+' · V '+nl(sel.f)));
@@ -109,20 +119,40 @@ function calc(){
   for(const [id,k] of[['fp','p'],['fc','c'],['ffat','f']])$(id).value=nl(sel[k]*x);
 }
 
-function ownForm(code){
-  sel=null;drawSel();
+function ownForm(code,o){
+  edit=o?{o,amt:num($('vamt').value)}:null;sel=null;drawSel();$('vmine').hidden=true;
+  $('vnt').textContent=o?'Eigen product aanpassen':'Nieuw product';$('vnok').textContent=o?'Bewaren':'Product bewaren en gebruiken';
+  $('vndel').hidden=!o;askDel(false);
   $('vnew').hidden=false;$('vcode').value=code||'';$('vcodew').textContent=code?'Barcode '+code:'';
   $('vnn').value=code?'':$('vq').value.trim();
-  for(const i of['vnk','vnp','vnc','vnf','vns'])$(i).value='';
-  $('vnn').focus();
+  for(const [i,k] of[['vnk','k'],['vnp','p'],['vnc','c'],['vnf','f'],['vns','s']])$(i).value=o&&(o[k]||k!=='s')?String(o[k]||0).replace('.',','):'';
+  if(o)$('vnn').value=o.name;else $('vnn').focus();
+}
+function askDel(on){clearTimeout(delT);$('vndel').dataset.ask=on?'1':'';$('vndel').textContent=on?'Zeker weten?':'Verwijderen';if(on)delT=setTimeout(()=>askDel(false),5000)}
+// Wat je eerder hebt gelogd en je bewaarde maaltijden houden hun eigen waarden.
+async function delOwn(){
+  if(!edit)return;
+  if(!$('vndel').dataset.ask){askDel(true);return}
+  const id=edit.o.id;
+  try{await db.doc('products/'+id).delete()}catch(e){askDel(false);msg('Verwijderen lukt nu niet. Probeer het opnieuw.');return}
+  edit=null;ownId='';$('vnew').hidden=true;askDel(false);
+  for(const i of['fname','fkcal','fp','fc','ffat'])$(i).value='';
+  offerMine();msg('Product verwijderd. Wat je al had gelogd, blijft staan.');
 }
 async function saveOwn(){
   const name=$('vnn').value.trim();
   if(!name){$('vnn').focus();return}
   if(!$('vnk').value.trim()){$('vnk').focus();return}
   const o={code:$('vcode').value,name,k:num($('vnk').value),p:num($('vnp').value),c:num($('vnc').value),f:num($('vnf').value),s:num($('vns').value),ml:false};
-  pick(o);
-  try{if(!db)throw 0;await (o.code?db.doc('products/'+o.code).set(o):db.collection('products').add(o))}
+  const was=edit;edit=null;
+  if(was){const {t,n,own:_,id,...rest}=was.o;Object.assign(o,{...rest,...o,ml:!!rest.ml});pick({...o,id,own:true},was.amt)}else pick(o);
+  const mine=sel;
+  try{
+    if(!db)throw 0;
+    const id=was?was.o.id:o.code||(await db.collection('products').add(o)).id;
+    if(was||o.code)await db.doc('products/'+id).set(o);
+    if(sel===mine){ownId=id;drawSel()}
+  }
   catch(e){msg('Het product is ingevuld, maar bewaren voor de volgende keer lukte niet.')}
 }
 
@@ -207,9 +237,12 @@ $('vcamx').addEventListener('click',()=>{stop();msg('')});
 $('vphotob').addEventListener('click',()=>$('vphoto').click());
 $('vphoto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f){load();fromPhoto(f)}});
 $('vown').addEventListener('click',()=>{const q=$('vq').value;clearRes();msg('');ownForm('');$('vnn').value=q.trim()});
-$('vnx').addEventListener('click',()=>{$('vnew').hidden=true;msg('')});
+$('vnx').addEventListener('click',()=>{$('vnew').hidden=true;msg('');const e=edit;edit=null;if(e)pick(e.o,e.amt);else offerMine()});
+$('vmine').addEventListener('click',()=>{msg('');show([...own].sort((a,b)=>a.name.localeCompare(b.name,'nl')));mineOpen=true});
+$('vedit').addEventListener('click',()=>{const o=own.find(x=>x.id===ownId);if(o)ownForm(o.code||'',o)});
+$('vndel').addEventListener('click',delOwn);
 $('vnok').addEventListener('click',saveOwn);
-$('vselx').addEventListener('click',()=>{sel=null;drawSel();$('vq').focus()});
+$('vselx').addEventListener('click',()=>{sel=null;ownId='';drawSel();$('vq').focus()});
 $('ff').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.vpick!==undefined)pick(found[+b.dataset.vpick]);
@@ -217,13 +250,13 @@ $('ff').addEventListener('click',e=>{
 });
 
 window.Voeding={
-  setDb(d){db=d;db.collection('products').onSnapshot(s=>{own=s.docs.map(x=>mk({...x.data(),own:true}))},()=>{})},
+  setDb(d){db=d;db.collection('products').onSnapshot(s=>{own=s.docs.map(x=>mk({...x.data(),id:x.id,own:true}))},()=>{})},
   // item: gelogd eten of een favoriet met src (waarden per 100) en amt (hoeveelheid)
   open(item){
-    stop();clearTimeout(timer);$('vq').value='';clearRes();msg('');$('vnew').hidden=true;
+    stop();clearTimeout(timer);$('vq').value='';clearRes();msg('');$('vnew').hidden=true;edit=null;ownId='';
     sel=item&&item.src?{...item.src}:null;
     if(sel)$('vamt').value=nl(item.amt||100);
-    drawSel();
+    drawSel();offerMine();
   },
   meta(){return sel?{src:{...sel},amt:num($('vamt').value)}:{}},
   stop

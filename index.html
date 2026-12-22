@@ -442,9 +442,10 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <button type="button" class="vlink" id="vphotob" hidden>Foto van barcode maken</button>
     <input type="file" id="vphoto" accept="image/*" capture="environment" aria-label="Foto van barcode" hidden>
     <ul id="vres" class="vres" hidden></ul>
+    <button type="button" class="vlink" id="vmine" hidden>Mijn producten</button>
     <button type="button" class="vlink" id="vown" hidden>Staat het er niet bij? Zelf toevoegen</button>
     <div id="vnew" class="vbox" hidden>
-      <div class="vhead"><p>Nieuw product, waarden per 100 g of ml<small id="vcodew"></small></p><button type="button" class="vx" id="vnx" aria-label="Nieuw product sluiten">×</button></div>
+      <div class="vhead"><p><span id="vnt">Nieuw product</span>, waarden per 100 g of ml<small id="vcodew"></small></p><button type="button" class="vx" id="vnx" aria-label="Nieuw product sluiten">×</button></div>
       <input type="hidden" id="vcode">
       <label for="vnn">Naam</label><input type="text" id="vnn" autocomplete="off">
       <div class="g4">
@@ -454,12 +455,13 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
         <div><label for="vnf">Vet g</label><input type="text" inputmode="decimal" id="vnf"></div>
       </div>
       <label for="vns">Eén portie in gram (mag leeg)</label><input type="text" inputmode="decimal" id="vns">
-      <div class="btns"><button type="button" class="pri" id="vnok">Product bewaren en gebruiken</button></div>
+      <div class="btns"><button type="button" class="del" id="vndel" hidden>Verwijderen</button><button type="button" class="pri" id="vnok">Product bewaren en gebruiken</button></div>
     </div>
     <div id="vsel" class="vbox" hidden>
       <div class="vhead"><p id="vname"></p><button type="button" class="vx" id="vselx" aria-label="Product loslaten">×</button></div>
       <label for="vamt" id="vamtl">Hoeveel heb je gegeten?</label>
       <div class="vamt"><input type="text" inputmode="decimal" id="vamt" autocomplete="off"><span id="vunit">g</span><span id="vchips" class="vamt" style="margin:0"></span></div>
+      <button type="button" class="vlink" id="vedit" hidden>Product aanpassen of verwijderen</button>
     </div>
     <div id="favwrap"><label>Favorieten</label><div id="favs" class="favs"></div></div>
     <label for="fmeal" class="nopick">Maaltijd</label>

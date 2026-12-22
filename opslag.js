@@ -14,7 +14,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 let idb,sheet=null;
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
-const SHEETS=['food','workouts','settings','runs','plan'];
+const SHEETS=['food','workouts','settings','runs','plan','products'];
 async function start(){
   const q=indexedDB.open('eten-training',1);
   q.onupgradeneeded=()=>{for(const n of ['docs','wacht','sync'])q.result.createObjectStore(n)};
@@ -155,7 +155,7 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===3&&to.stand||''}),signal:AbortSignal.timeout(60000)});
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===4&&to.stand||''}),signal:AbortSignal.timeout(60000)});
     const j=await x.json();
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
@@ -164,7 +164,7 @@ async function pull(){
     if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('herstel'))}
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=3;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=4;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
   }catch(e){}
   finally{pulling=false;status();if(queue.size)later(500)}
 }
@@ -192,6 +192,7 @@ function toExercises(rows,old){
     .concat((old||[]).filter(e=>!e.sets?.length&&!g.some(x=>low(x.name)===low(e.name))));
 }
 async function merge(j,to){
+  const hasProd=Array.isArray(j.producten);
   const hasRuns=Array.isArray(j.runs),hasPlan=Array.isArray(j.plan);
   const full=Array.isArray(j.eten)&&Array.isArray(j.workouts)&&Array.isArray(j.sets);
   const quiet=[],send=[],here=new Set();let all=true,n=0;
@@ -239,6 +240,12 @@ async function merge(j,to){
     const d={date:r[1],name:str(r[2])},o=mem.plan.get(id);
     if(!o||o.date!==d.date||o.name!==d.name)quiet.push(['plan',id,d]);
   }
+  for(const r of hasProd?j.producten:[]){
+    const id=str(r[0]),p='products/'+id;here.add(p);
+    if(!str(r[1])||str(r[2])===''||wait(p))continue;
+    const d={code:str(r[8]),name:str(r[1]),k:num(r[2]),p:num(r[3]),c:num(r[4]),f:num(r[5]),s:num(r[6]),ml:low(r[7])==='ml'},o=mem.products.get(id);
+    if(!o||Object.keys(d).some(k=>(o[k]??'')!==d[k]))quiet.push(['products',id,{...o,...d}]);
+  }
   // Trainingen en maaltijden, op naam.
   const r1=x=>Math.round(x*10)/10;
   const plan=l=>(l||[]).map(e=>[str(e.name),str(e.muscle),str(e.equip),(e.sets||[]).map(s=>[rng(s.reps),num(s.kg),num(s.rest)||90])]);
@@ -276,7 +283,7 @@ async function merge(j,to){
   // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
   // Net gekoppeld: vul de Sheet aan met wat alleen op dit toestel staat.
   // Tabbladen die er later bij kwamen, worden ook bij een bestaande koppeling aangevuld.
-  const los={runs:hasRuns,plan:hasPlan};
+  const los={runs:hasRuns,plan:hasPlan,products:hasProd};
   for(const c of SHEETS)if(c in los?los[c]:full&&to.fresh)for(const [id,d] of mem[c]){
     const p=c+'/'+id;
     if(!d.live&&!queue.has(p)&&!(c in los&&seen.has(p))&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
