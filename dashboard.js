@@ -75,7 +75,7 @@ async function haal(){
   oud=!j.dash;if(oud)return;
   if(!j.ok)throw Error('script');
   const nieuw=j.garmin?window.Gegevens.samen(vol?null:garmin,j):{...garmin,delen:j.delen};
-  garmin={...nieuw,garmin:j.garmin,op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
+  garmin={...nieuw,garmin:j.garmin,direct:j.direct||'',op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
   put(GARMIN,JSON.stringify(garmin));
 }
 // Het script vervangt het hele onderdeel. Daarom eerst de nieuwste stand uit de Sheet (haal), dan pas aanvullen.
@@ -133,7 +133,8 @@ async function eerst(){
   if(oud||geenSheet)return'';
   await stuur();
   await bouw();checked=Date.now();render();
-  say(garmin.garmin?'':'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.');
+  say(!garmin.garmin?'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.':
+    garmin.direct==='sleutel'?'Je Garmin-sleutel werkt niet (meer). Maak een nieuwe op connect.garmin.com en zet die bij GARMIN in het script van je Sheet. Je slaapfases komen tot die tijd rond 11:11 binnen.':'');
   return'Bijgewerkt';
 }
 function refresh(){
