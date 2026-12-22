@@ -818,7 +818,7 @@ function prepWork(item){
   $('wkcal').value=item&&item.kcal?item.kcal:'';
   $('wrpe').value=item&&item.rpe?item.rpe:'';
   $('wnote').value=item?item.note||'':'';
-  $('wdel').hidden=!item;
+  resetDel();$('wdel').hidden=!item;
   $('wextra').hidden=$('wnotew').hidden=false;
   $('savetplw').hidden=false;$('savetpl').checked=false;
   $('tplwrap').hidden=!!item||!tpls.length;
@@ -974,7 +974,10 @@ $('wf').addEventListener('submit',e=>{
     }
   });
 });
-$('wdel').onclick=()=>{const id=live?live.id:edit&&edit.id;if(id)save(async()=>{if(live){clearTimeout(saveT);saveT=null;live.fin=true;skipDock.add(id)}await db.doc((mode==='tpl'?'templates/':'workouts/')+id).delete();if(live)undock()})};
+// Verwijderen vraagt altijd eerst na.
+let delT=null;
+const resetDel=()=>{clearTimeout(delT);delT=null;$('wdel').textContent='Verwijderen'};
+$('wdel').onclick=()=>{if(!delT){$('wdel').textContent='Zeker weten?';delT=setTimeout(resetDel,5000);return}resetDel();const id=live?live.id:edit&&edit.id;if(id)save(async()=>{if(live){clearTimeout(saveT);saveT=null;live.fin=true;skipDock.add(id)}await db.doc((mode==='tpl'?'templates/':'workouts/')+id).delete();if(live)undock()})};
 $('newtpl').onclick=()=>openTpl();
 
 $('sf').addEventListener('submit',e=>{
