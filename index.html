@@ -82,7 +82,14 @@ body[data-tab=training] .eat,body[data-tab=eten] .trn{display:none!important}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--acc)}
 body[data-tab=training] .tabs button[aria-selected=true]{color:var(--wa)}
-body[data-tab=dashboard]>.top,body[data-tab=dashboard]>main,body:not([data-tab=dashboard])>.dash{display:none!important}
+body:is([data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
+.gewin{max-width:640px;margin:0 auto;padding:16px}
+.gwf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 8px}
+.gwf .btns,.gwf .hint{grid-column:1/-1}.gwf .btns{margin-top:12px}
+.gwnu{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap}.gwnu b{font-size:40px;font-weight:800;line-height:1.1}.gwnu span{color:var(--mut);font-size:14px}
+.gwp{display:flex;gap:6px;margin:12px 0 8px}.gwp button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:999px;background:none;font-size:14px;font-weight:600;padding:0 4px;white-space:nowrap}.gwp button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#gwch{height:220px;touch-action:pan-y}#gwch svg{display:block;width:100%;height:100%}#gwch text{fill:var(--mut);font-size:12px}
+.gwl .row b{font-weight:600;font-size:14px;color:var(--mut)}.gwl .row .nm{font-size:17px}
 .dash{position:fixed;inset:0 0 calc(69px + env(safe-area-inset-bottom)) 0;display:flex;flex-direction:column;overflow:auto}
 .dbar{flex:none;box-sizing:content-box;min-height:44px;display:flex;align-items:center;background:var(--top);color:#f4f3ef;padding:calc(4px + env(safe-area-inset-top)) 16px 4px}
 .dbar h2{flex:1;font-size:17px}
@@ -304,11 +311,30 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <div class="btns"><button type="button" class="del" id="doff">Loskoppelen</button><button class="pri">Koppelen</button></div>
   </form>
 </section>
+<section class="gew" aria-label="Gewicht">
+  <div class="dbar"><h2>Gewicht</h2></div>
+  <div class="gewin">
+    <p id="gwst" class="note" role="status" hidden></p>
+    <form id="gw" class="card gwf" novalidate>
+      <div><label for="gwkg">Gewicht kg</label><input type="text" inputmode="decimal" id="gwkg" autocomplete="off"></div>
+      <div><label for="gwdate">Datum</label><input type="date" id="gwdate" required></div>
+      <p class="hint" id="gwmsg" role="status" hidden></p>
+      <div class="btns"><button type="button" class="del" id="gwdel" hidden>Verwijderen</button><button class="pri">Opslaan</button></div>
+    </form>
+    <div class="card" id="gwgr" hidden>
+      <div class="gwnu"><b id="gwnu"></b><span id="gwop"></span></div>
+      <div class="gwp" role="group" aria-label="Periode"><button type="button" data-gp="30">1 mnd</button><button type="button" data-gp="91">3 mnd</button><button type="button" data-gp="365">1 jaar</button><button type="button" data-gp="0">Alles</button></div>
+      <div id="gwch"></div>
+      <p class="legend" id="gwver"></p>
+    </div>
+    <div class="card"><h2>Geschiedenis</h2><ul id="gwlist" class="list gwl"></ul><div class="btns"><button type="button" class="sec" id="gwmeer" hidden>Toon alles</button></div></div>
+  </div>
+</section>
 <nav class="tabs" role="tablist" aria-label="Onderdelen">
   <button type="button" role="tab" id="tab-eten" data-tab="eten" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-4 4-4 8h4"/></svg>Eten</button>
   <button type="button" role="tab" id="tab-training" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Training</button>
   <button type="button" role="tab" id="tab-dashboard" data-tab="dashboard" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
-  <button type="button" id="gwopen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 10a7 7 0 0 1 10 0l-2.500 2.500a3.500 3.500 0 0 0-5 0zM12 11V8.500"/></svg><span id="gwtxt" role="status">Gewicht</span></button>
+  <button type="button" role="tab" id="tab-gewicht" data-tab="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 10a7 7 0 0 1 10 0l-2.500 2.500a3.500 3.500 0 0 0-5 0zM12 11V8.500"/></svg>Gewicht</button>
 </nav>
 <div id="flow" class="flow" hidden role="dialog" aria-modal="true" aria-labelledby="flt">
   <div class="flh"><button type="button" class="ib" id="flback" aria-label="Terug">‹</button><h2 id="flt">Set</h2><span style="width:44px"></span></div>
@@ -343,17 +369,6 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <ul id="rlist" class="list"></ul>
     <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button type="button" class="sec" id="newrun">+ Training</button></div>
   </div>
-
-  <form id="gw" class="sheet" hidden>
-    <h2>Gewicht invullen</h2>
-    <div class="g2">
-      <div><label for="gwkg">Gewicht kg</label><input type="text" inputmode="decimal" id="gwkg" autocomplete="off"></div>
-      <div><label for="gwdate">Datum</label><input type="date" id="gwdate" required></div>
-    </div>
-    <p class="hint" id="gwmsg" role="status" hidden></p>
-    <div class="btns"><button type="button" class="del" id="gwdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri">Opslaan</button></div>
-    <ul id="gwlist" class="list"></ul>
-  </form>
 
   <form id="rg" class="sheet" hidden>
     <h2 id="rgt">Hardlooptraining</h2>
@@ -819,7 +834,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','gw'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function dismiss(){picking?pickDone():close()}
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
@@ -1002,11 +1017,11 @@ $('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
 $('gear').onclick=openSet;
 function setTab(t){
-  t=['training','dashboard'].includes(t)?t:'eten';
+  t=['training','dashboard','gewicht'].includes(t)?t:'eten';
   document.body.dataset.tab=t;
   document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===t))});
   if(location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}
-  scrollTo(0,0);window.Dashboard?.show(t==='dashboard');
+  scrollTo(0,0);window.Dashboard?.show(t==='dashboard');window.Dashboard?.gewicht(t==='gewicht');
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){setTab(b.dataset.tab);render()}});
 addEventListener('hashchange',()=>{setTab(location.hash.slice(1));render()});
