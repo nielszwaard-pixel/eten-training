@@ -82,6 +82,14 @@ body[data-tab=training] .eat,body[data-tab=eten] .trn{display:none!important}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--acc)}
 body[data-tab=training] .tabs button[aria-selected=true]{color:var(--wa)}
+body[data-tab=dashboard]>.top,body[data-tab=dashboard]>main,body:not([data-tab=dashboard])>.dash{display:none!important}
+.dash{position:fixed;inset:0 0 calc(69px + env(safe-area-inset-bottom)) 0;display:flex;flex-direction:column;overflow:auto}
+.dbar{flex:none;display:flex;align-items:center;background:var(--top);color:#f4f3ef;padding:calc(4px + env(safe-area-inset-top)) 16px 4px}
+.dbar h2{flex:1;font-size:17px}
+.dbar button{background:none;border:0;min-height:44px;min-width:44px;color:#f4f3ef}
+.dash .note{flex:none;border-radius:0;margin:0}
+.dash iframe{flex:1;width:100%;border:0;display:block}
+.dash form{width:calc(100% - 32px);max-width:608px;margin:16px auto}
 .tstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:640px;margin:14px auto 4px;text-align:center}
 .tstats b{display:block;font-size:clamp(28px,9vw,40px);font-weight:800;line-height:1.1}
 .tstats span{color:#b9bcc0;font-size:13px}
@@ -91,7 +99,7 @@ body[data-tab=training] .tabs button[aria-selected=true]{color:var(--wa)}
 .sheet[hidden]{display:none}
 .sheet h2{margin-bottom:12px}
 label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 4px}
-input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px}
+input[type=text],input[type=date],input[type=url],textarea,select{width:100%;font-size:16px;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:0 12px}
 .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;min-height:44px;margin-top:8px}
@@ -283,9 +291,21 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     <p class="legend">Gegeten kcal per dag. De stippellijn is je dagdoel. Tik op een dag om hem te openen.</p>
   </section>
 </main>
+<section class="dash" aria-label="Dashboard">
+  <div class="dbar"><h2>Dashboard</h2><button type="button" id="dset" aria-label="Dashboard koppelen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg></button></div>
+  <p id="dmsg" class="note" role="status" hidden></p>
+  <form id="dform" class="card" hidden>
+    <h2>Dashboard koppelen</h2>
+    <p class="hint">Plak één keer de link van je 2027 dashboard. De link blijft op dit toestel.</p>
+    <label for="dlink">Link</label><input type="url" id="dlink" placeholder="https://" autocomplete="off" autocapitalize="off" required>
+    <p id="dhint" class="hint" role="status" hidden></p>
+    <div class="btns"><button type="button" class="del" id="doff">Loskoppelen</button><button class="pri">Koppelen</button></div>
+  </form>
+</section>
 <nav class="tabs" role="tablist" aria-label="Onderdelen">
   <button type="button" role="tab" id="tab-eten" data-tab="eten" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-4 4-4 8h4"/></svg>Eten</button>
   <button type="button" role="tab" id="tab-training" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Training</button>
+  <button type="button" role="tab" id="tab-dashboard" data-tab="dashboard" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
 </nav>
 <div id="flow" class="flow" hidden role="dialog" aria-modal="true" aria-labelledby="flt">
   <div class="flh"><button type="button" class="ib" id="flback" aria-label="Terug">‹</button><h2 id="flt">Set</h2><span style="width:44px"></span></div>
@@ -449,6 +469,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 
 <script src="opslag.js"></script>
 <script src="voeding/voeding.js"></script>
+<script src="dashboard.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -966,11 +987,11 @@ $('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
 $('gear').onclick=openSet;
 function setTab(t){
-  t=t==='training'?'training':'eten';
+  t=['training','dashboard'].includes(t)?t:'eten';
   document.body.dataset.tab=t;
   document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===t))});
   if(location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}
-  scrollTo(0,0);
+  scrollTo(0,0);window.Dashboard?.show(t==='dashboard');
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){setTab(b.dataset.tab);render()}});
 addEventListener('hashchange',()=>{setTab(location.hash.slice(1));render()});
