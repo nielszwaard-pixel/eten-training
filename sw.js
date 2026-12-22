@@ -1,7 +1,17 @@
 // Bewaart de hele app op het toestel, zodat hij zonder internet opent.
-const CACHE='eten-training-52b2a3e57e';
-const FILES=["./", "icoon-180.png", "icoon-192.png", "icoon-512.png", "index.html", "jakarta.woff2", "manifest.webmanifest", "opslag.js", "voeding/basis.csv", "voeding/producten.csv", "voeding/voeding.css", "voeding/voeding.js", "voeding/zxing.min.js"];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
+const CACHE='eten-training-4aecfcf1b0';
+const FILES={"icoon-180.png": "787b30565d1c", "icoon-192.png": "2ace7c4c1499", "icoon-512.png": "c80c693ecbc5", "index.html": "b4e5693c3387", "jakarta.woff2": "cd8db90cd950", "manifest.webmanifest": "a01c17d1b51b", "opslag.js": "d17d4d1af042", "voeding/basis.csv": "0a60b6531b76", "voeding/producten.csv": "6b0111b1f6b7", "voeding/voeding.css": "c94c7618846b", "voeding/voeding.js": "38c688dc24d0", "voeding/zxing.min.js": "3ede94153fb0", "./": "b4e5693c3387"};
+// Bij een update worden alleen gewijzigde bestanden opgehaald. De rest (samen zo'n 4 MB) komt uit de vorige versie.
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+  const nieuw=await caches.open(CACHE),oud=[];
+  for(const k of await caches.keys())if(k.startsWith('eten-training-')&&k!==CACHE){const c=await caches.open(k),l=await c.match('__lijst');if(l)oud.push([c,await l.json()])}
+  await Promise.all(Object.entries(FILES).map(async([f,h])=>{
+    for(const [c,l] of oud)if(l[f]===h){const r=await c.match(f);if(r)return nieuw.put(f,r)}
+    return nieuw.add(new Request(f,{cache:'reload'}));
+  }));
+  await nieuw.put('__lijst',new Response(JSON.stringify(FILES)));
+  await self.skipWaiting();
+})()));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('eten-training-')&&x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;

@@ -50,6 +50,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .track i{display:block;height:100%;border-radius:8px}
 main{max-width:640px;margin:0 auto;padding:16px}
 .note{background:#ffd84a;color:#15171a;padding:10px 14px;border-radius:12px;font-size:14px;margin:0 0 12px}
+button.note{display:block;width:100%;border:0;font-weight:700;text-align:left;min-height:44px}
+button.note[hidden]{display:none}
 .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
 .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h2{font-size:19px;margin:0;font-weight:800}
@@ -246,6 +248,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 </header>
 
 <main>
+  <button type="button" id="upd" class="note" hidden>Er is een nieuwe versie. Tik om te vernieuwen.</button>
   <p id="note" class="note" hidden></p>
   <div id="meals" class="eat"></div>
   <div id="livewrap" class="trn"></div>
@@ -805,6 +808,10 @@ $('wf').querySelector(':scope>.btns .pri').addEventListener('click',()=>{
   if(n&&!b.dataset.ask){b.dataset.ask=1;b.textContent='Nog '+n+(n===1?' oefening':' oefeningen')+' open. Toch afronden?';clearTimeout(finT);finT=setTimeout(()=>{delete b.dataset.ask;if(live)b.textContent='Workout afronden'},6000);return}
   clearTimeout(finT);delete b.dataset.ask;finOk=true;$('wf').requestSubmit();finOk=false;
 });
+// Nieuwe versie opgehaald: laat zelf kiezen wanneer de app herlaadt.
+if(navigator.serviceWorker?.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{$('upd').hidden=false});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker?.getRegistration?.().then(r=>r&&r.update()).catch(()=>{})});
+$('upd').onclick=()=>{keepLive();setTimeout(()=>location.reload(),400)};
 const keepLive=()=>{if(live&&!live.fin)saveLive()};
 addEventListener('pagehide',keepLive);
 function prepWork(item){
