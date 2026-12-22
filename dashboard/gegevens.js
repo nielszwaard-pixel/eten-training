@@ -13,7 +13,7 @@ const rond=(v,n=0)=>v==null?null:Math.round(v*10**n)/10**n;
 const med=a=>{a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
 const SPORT={Run:'run',TrailRun:'run',VirtualRun:'run',WeightTraining:'strength',Crossfit:'strength',Hike:'hike',Walk:'walk',Ride:'bike',VirtualRide:'bike',GravelRide:'bike',MountainBikeRide:'bike',EBikeRide:'bike',
   Rowing:'row',VirtualRow:'row',Swim:'swim',OpenWaterSwim:'swim',Snowboard:'snowboard'};
-const APPSPORT={Kracht:'strength',Hardlopen:'run',Fietsen:'bike',Wandelen:'walk',Zwemmen:'swim'};
+const APPSPORT={Kracht:'strength',Hardlopen:'run',Fietsen:'bike',Wandelen:'walk',Zwemmen:'swim',Snowboarden:'snowboard'};
 const SLAAP=['sec','score','deep','light','rem','awake','start','end','restless','spo2','hrv','nap'];
 
 function training(r){
@@ -22,12 +22,14 @@ function training(r){
     hr:nul(hr),maxhr:nul(maxhr),kcal:nul(kcal),load:nul(load),z:z||null,iv:iv||null,laps:laps||null,cad:nul(cad),stride:nul(stride)};
 }
 // Een workout uit de app en dezelfde training op het horloge zijn samen één training.
-function koppel(acts,workouts){
+function koppel(acts,workouts,klaar={}){
   const extra=[];
   const info=w=>({name:w.name,ex:w.ex.length,sets:w.ex.reduce((a,e)=>a+e.sets.filter(s=>s.reps>0).length,0),list:w.ex.map(e=>e.name).slice(0,12)});
   const link=(w,a)=>{a.app=info(w);if(w.name)a.name=w.name;w.g=true};
+  // Van deze is al bekend welke bij elkaar horen: de workout is uit de activiteit ontstaan of eraan gekoppeld.
+  for(const a of acts){const g='g'+(a.d+a.t).replace(/\D/g,''),w=workouts.find(w=>w.id===(klaar[g]||g)&&!w.g);if(w&&w.d===a.d)link(w,a)}
   for(const day of new Set(workouts.map(w=>w.d))){
-    const ws=workouts.filter(w=>w.d===day).sort((a,b)=>a.ts-b.ts);
+    const ws=workouts.filter(w=>w.d===day&&!w.g).sort((a,b)=>a.ts-b.ts);
     for(const sport of new Set(ws.map(w=>w.sport))){
       const mijn=ws.filter(w=>w.sport===sport),vrij=()=>acts.filter(a=>a.d===day&&a.sport===sport&&!a.app).sort((a,b)=>a.t<b.t?-1:1);
       const start=a=>{const d=pd(a.d);d.setHours(...a.t.split(':').map(Number));return d.getTime()};
@@ -96,9 +98,9 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
   const sl={};for(const k of Object.keys(delen).sort())if(/^slaap \d{4}-\d\d$/.test(k))for(const [d,v] of Object.entries(delen[k]))if(d<=today)sl[d]=v;
   const slaap=Object.fromEntries(Object.keys(sl).sort().map(d=>[d,sl[d]]));
   for(const [d,v] of Object.entries(slaap)){ser.sleep_h[d]=rond(v[0]/3600,2);if(v[1]!=null)ser.sleep_score[d]=v[1]}
-  const ws=workouts.filter(w=>w.date&&w.date<=today).map(w=>({d:w.date,ts:w.ts||pd(w.date).getTime(),name:w.name||'',type:w.type||'',sport:APPSPORT[w.type]||'strength',min:num(w.min),kcal:num(w.kcal),live:!!w.live,
+  const ws=workouts.filter(w=>w.date&&w.date<=today).map(w=>({id:w.id,d:w.date,ts:w.ts||pd(w.date).getTime(),name:w.name||'',type:w.type||'',sport:APPSPORT[w.type]||'strength',min:num(w.min),kcal:num(w.kcal),live:!!w.live,
     ex:(w.exercises||[]).filter(e=>e.name).map(e=>({name:e.name,muscle:e.muscle||'',equip:e.equip||'',sets:(e.sets||[]).map(s=>({reps:num(s.reps),kg:num(s.kg)}))}))})).sort((a,b)=>a.d===b.d?a.ts-b.ts:a.d<b.d?-1:1);
-  const acts=koppel((garmin.act||[]).map(training).filter(a=>a.d<=today),ws);
+  const acts=koppel((garmin.act||[]).map(training).filter(a=>a.d<=today),ws,delen.garminklaar);
   const ctl=days.map(d=>ser.ctl[d]).filter(v=>v!=null),c=ctl[ctl.length-1]??null,a=days.map(d=>ser.atl[d]).filter(v=>v!=null).pop()??null;
   const Z=garmin.zones||{},eerst=acts.length?acts[acts.length-1].d:today,vanaf=days[0];
   return{
@@ -114,7 +116,7 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     sources:[{coverage:{Workouts:acts.filter(x=>x.d>=vanaf).length,HRV:days.filter(d=>ser.hrv[d]!=null).length,Rusthartslag:days.filter(d=>ser.rhr[d]!=null).length,Slaap:days.filter(d=>ser.sleep_h[d]!=null).length,
       Stappen:steps.filter(x=>x[0]>=vanaf).length,Gewicht:weight.filter(x=>x[0]>=vanaf).length}}],
     plan:schema(runs,delen.schema||{},today),
-    app:{food:food.filter(x=>x.date).map(x=>({d:x.date,ts:x.ts||0,meal:x.meal||'snack',name:x.name,g:num(x.amt)||null,u:x.src?.ml?'ml':'g',kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f)})).sort((x,y)=>x.ts-y.ts),workouts:ws.map(({sport,g,...w})=>w)},
+    app:{food:food.filter(x=>x.date).map(x=>({d:x.date,ts:x.ts||0,meal:x.meal||'snack',name:x.name,g:num(x.amt)||null,u:x.src?.ml?'ml':'g',kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f)})).sort((x,y)=>x.ts-y.ts),workouts:ws.map(({id,sport,g,...w})=>w)},
     ...(Object.keys(slaap).length?{sleep_g:slaap,sleep_g_keys:SLAAP}:{})
   };
 }

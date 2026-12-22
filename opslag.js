@@ -182,6 +182,8 @@ async function flush(inPull){
         if(queue.get(p)===m)done.push(p);
       });
       to.last=Date.now();
+      // Staat nu in de Sheet. Is het bij het volgende ophalen weg, dan is het ergens anders verwijderd.
+      to.seen=[...new Set([...to.seen||[],...part.filter((x,i)=>items[i].d).map(([p])=>p)])];to.stand='';
       await tx(['wacht','sync'],st=>{for(const p of done)st('wacht').delete(p);st('sync').put(to,'sheet')});
       part.forEach(([p,m])=>{if(done.includes(p)&&queue.get(p)===m)queue.delete(p)});
     }
@@ -201,7 +203,7 @@ async function flush(inPull){
   busy=false;status();
 }
 // Schema en maaltijden ophalen die in de Sheet zijn ingevuld.
-let readAt=0,readFails=0,herstel=null;
+let readAt=0,gelezen=0,readFails=0,herstel=null;
 try{herstel=JSON.parse(localStorage.getItem('herstel'))}catch(e){}
 function group(list,key){
   const m=new Map();
@@ -226,8 +228,9 @@ async function pull(){
     hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
     if(!queue.size)problem='';
     if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('herstel'))}
-    if(j.gelijk||!j.schema)return;
+    if(j.gelijk||!j.schema){if(j.gelijk)gelezen=Date.now();return}
     const all=await merge(j,to);
+    if(sheet===to)gelezen=Date.now();
     if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=5;await tx('sync',st=>st('sync').put(to,'sheet'))}
   }catch(e){
     // Snel nog een paar keer proberen, daarna weer gewoon elke minuut.
@@ -242,7 +245,7 @@ const near=(a,b)=>a.length===b.length&&a.every((x,i)=>typeof x==='number'?Math.a
 const MEAL={ontbijt:'ontbijt',lunch:'lunch',diner:'diner',avondeten:'diner'};
 // Alles wat geen ontbijt, lunch of diner is, is een tussendoortje: 1 (snack), 2 of 3.
 const mealKey=t=>MEAL[low(t)]||'snack'+(/^(?:snack|tussendoor|tussendoortje)\s*([23])$/.exec(low(t))?.[1]||'');
-const TYPES=['Kracht','Hardlopen','Fietsen','Wandelen','Zwemmen','Overig'];
+const TYPES=['Kracht','Hardlopen','Fietsen','Wandelen','Zwemmen','Snowboarden','Overig'];
 const str=v=>String(v??'').trim();
 const setRow=s=>[num(s.reps),num(s.kg),num(s.rest)];
 const exRows=l=>(l||[]).filter(e=>e.sets?.length).map(e=>[str(e.name),str(e.muscle),str(e.equip),e.sets.map(setRow)]);
@@ -384,7 +387,7 @@ function parseLink(s){
 }
 async function connect(link){
   await ready;
-  queue.clear();unsure.clear();held.clear();problem='';hint='';wake();fails=failedAt=readFails=0;
+  gelezen=0;queue.clear();unsure.clear();held.clear();problem='';hint='';wake();fails=failedAt=readFails=0;
   await tx(['wacht','sync'],st=>{
     st('wacht').clear();
     // Niets klaarzetten: wat al in de Sheet staat gaat voor. merge() stuurt daarna wat daar nog ontbreekt.
@@ -430,7 +433,17 @@ const vraagSheet=async(o,again)=>{
     if(!sheet)return null;
   }
 };
-window.Opslag={herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf},[2,6]),bewaar:delen=>vraagSheet({actie:'bewaar',delen},[RUNS/1000])};
+// Wacht tot de app net gelijk is met de Sheet. Pas dan is bekend wat andere apparaten al hebben gedaan.
+async function bij(){
+  await ready;
+  for(let i=0;i<30&&sheet&&navigator.onLine;i++){
+    if(Date.now()-gelezen<20000)return true;
+    if(!pulling&&!busy){readAt=0;await pull();if(Date.now()-gelezen<20000)return true}
+    await new Promise(ok=>setTimeout(ok,1000));
+  }
+  return false;
+}
+window.Opslag={bij,gekoppeld:()=>ready.then(()=>!!sheet),herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf},[2,6]),bewaar:delen=>vraagSheet({actie:'bewaar',delen},[RUNS/1000])};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
