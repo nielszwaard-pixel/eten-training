@@ -105,7 +105,7 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     history_from:eerst,pulled:new Date(garmin.op||now).toISOString().slice(0,16)+'Z',today,device:garmin.toestel||'Garmin',
     daily:{days,...Object.fromEntries(Object.keys(ser).map(k=>[k,days.map(d=>ser[k][d]??null)]))},
     steps:steps.sort((x,y)=>x[0]<y[0]?-1:1).slice(-90),weight:weight.sort((x,y)=>x[0]<y[0]?-1:1),vo2:vo2.sort((x,y)=>x[0]<y[0]?-1:1).slice(-60),
-    body:garmin.lijf?{hoog:vd?.[0]??null,laag:vd?.[1]??null,nu:vd?.[2]??null,stress:vd?.[3]??null,piek:vd?.[4]??null,tijd:vd?.[5]||''}:null,fit:garmin.fit||null,
+    body:garmin.lijf?{hoog:vd?.[0]??null,laag:vd?.[1]??null,nu:vd?.[2]??null,stress:vd?.[3]??null,piek:vd?.[4]??null,tijd:vd?.[5]||''}:null,fit:garmin.fit||delen.fitnessleeftijd||null,
     direct:garmin.direct==='ok',weight_own:zelf.map(x=>x[0]),
     acts,readiness:herstel(today,ser),garmin_readiness:delen.readiness&&delen.readiness.date===today&&delen.readiness.score!=null?delen.readiness:null,state:{ctl:c,tsb:c!=null&&a!=null?Math.round(c-a):0,ctl_min:ctl.length?Math.min(...ctl):null,ctl_max:ctl.length?Math.max(...ctl):null},
     nutrition:{target_kcal:num(goal.goal)||2000,protein_min:num(goal.p),carbs_g:num(goal.c),fat_floor_g:num(goal.f),math:'De doelen die je in de app hebt ingesteld.'},
