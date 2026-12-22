@@ -362,12 +362,12 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
   <div class="hero eat">
     <div class="ring">
       <svg viewBox="0 0 140 140" aria-hidden="true"><circle class="trk" cx="70" cy="70" r="60"/><circle id="arc" cx="70" cy="70" r="60" transform="rotate(-90 70 70)" stroke-dasharray="376.99" stroke-dashoffset="376.99"/></svg>
-      <div class="mid"><b id="left">0</b><span id="leftl">kcal over</span></div>
+      <div class="mid"><b id="left">–</b><span id="leftl">kcal over</span></div>
     </div>
     <div class="stats">
-      <div><b id="eaten">0</b><span>gegeten</span></div>
-      <div><b id="burned">0</b><span>verbrand</span></div>
-      <div><b id="goal">2000</b><span>dagdoel</span></div>
+      <div><b id="eaten">–</b><span>gegeten</span></div>
+      <div><b id="burned">–</b><span>verbrand</span></div>
+      <div><b id="goal">–</b><span>dagdoel</span></div>
     </div>
   </div>
   <div class="macros eat" id="macros"></div>
@@ -657,6 +657,8 @@ const lastDay=()=>{const m=ds(addD(today(),14)),l=runs.concat(plan).reduce((a,x)
 const toDay=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
+// Tot je eigen doel uit de opslag is gelezen, tonen we een streepje. De beginwaarde lijkt anders op een gereset doel.
+let doelOk=false,doelWacht=false;
 let uF=null,uW=null,uK=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
 const META={squat:['Benen','Barbell'],bankdrukken:['Borst','Barbell'],'bench press':['Borst','Barbell'],'incline dumbbell press':['Bovenkant borst','Dumbbell'],'converging chest press':['Borst','Krachtapp. – plate loaded'],deadlift:['Rug','Barbell'],'overhead press':['Schouders','Barbell'],'roeien met halter':['Rug','Dumbbell'],'pull-ups':['Rug','Lichaamsgewicht'],'lat pulldown':['Rug','Kabel'],lunges:['Benen','Dumbbell'],'leg press':['Benen','Machine'],'romanian deadlift':['Hamstrings','Barbell'],'hip thrust':['Billen','Barbell'],'biceps curl':['Biceps','Dumbbell'],'triceps pushdown':['Triceps','Kabel'],dips:['Triceps','Lichaamsgewicht'],'schouderpress dumbbell':['Schouders','Dumbbell'],'leg curl':['Hamstrings','Machine'],'leg extension':['Benen','Machine'],kuitheffen:['Kuiten','Machine'],plank:['Core','Lichaamsgewicht']};
 const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Cardio'];
@@ -860,17 +862,17 @@ function render(){
   const budget=num(cfg.goal)+(cfg.addBurn?burned:0),left=budget-eaten;
   $('dlabel').textContent=dayLabel(cur);
   $('next').disabled=cur>=lastDay();
-  $('left').textContent=Math.abs(r(left));
+  $('left').textContent=doelOk?Math.abs(r(left)):'–';
   $('leftl').textContent=left>=0?'kcal over':'kcal te veel';
-  $('eaten').textContent=r(eaten);
-  $('burned').textContent=r(burned);
-  $('goal').textContent=r(cfg.goal);
+  $('eaten').textContent=doelOk?r(eaten):'–';
+  $('burned').textContent=doelOk?r(burned):'–';
+  $('goal').textContent=doelOk?r(cfg.goal):'–';
   const arc=$('arc');
   arc.setAttribute('stroke-dashoffset',C*(1-Math.min(1,eaten/Math.max(1,budget))));
   arc.classList.toggle('over',left<0);
   $('macros').innerHTML=[['Eiwit','p',cfg.p,'--p'],['Koolhydraten','c',cfg.c,'--c'],['Vet','f',cfg.f,'--f']].map(([l,k,g,v])=>{
     const s=sum(k);
-    return `<div class="mc"><span>${l}</span><b>${r(s)} / ${r(g)} g</b><div class="track"><i style="width:${Math.min(100,s/Math.max(1,num(g))*100)}%;background:var(${v})"></i></div></div>`;
+    return `<div class="mc"><span>${l}</span><b>${doelOk?r(s)+' / '+r(g)+' g':'–'}</b><div class="track"><i style="width:${Math.min(100,s/Math.max(1,num(g))*100)}%;background:var(${v})"></i></div></div>`;
   }).join('');
   $('meals').innerHTML=MEALS.map(([k,l])=>{
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
@@ -1473,8 +1475,13 @@ $('hsok').onclick=()=>{
   try{localStorage.setItem(HALTER,JSON.stringify({stang:num($('hsa').value)||20,schijven:l.length?l:K.STANDAARD.schijven,per}))}catch(e){note('Bewaren is niet gelukt.')}
   close();renderEx();if(!$('flow').hidden)renderFlow();
 };
+const DOEL={goal:'sgoal',p:'sp',c:'sc',f:'sfat'};
+let doelWas={};
 function openSet(){
-  $('sgoal').value=r(cfg.goal);$('sp').value=r(cfg.p);$('sc').value=r(cfg.c);$('sfat').value=r(cfg.f);$('sburn').checked=!!cfg.addBurn;
+  // Nog niet geladen: open het scherm zodra dat wel zo is. Anders bewaar je de beginwaarden over je eigen doel heen.
+  if(!doelOk){doelWacht=true;return}
+  for(const k in DOEL)doelWas[k]=$(DOEL[k]).value=String(r(cfg[k]));
+  doelWas.addBurn=$('sburn').checked=!!cfg.addBurn;
   open('sf');
 }
 
@@ -1649,8 +1656,15 @@ $('newtpl').onclick=()=>openTpl();
 
 $('sf').addEventListener('submit',e=>{
   e.preventDefault();
-  const o={goal:num($('sgoal').value)||2000,p:num($('sp').value),c:num($('sc').value),f:num($('sfat').value),addBurn:$('sburn').checked};
-  save(()=>db.doc('settings/main').set(o));
+  // Alleen wat je hier aanpaste. De rest kan intussen via de Sheet of een ander toestel zijn gewijzigd.
+  const o={goal:cfg.goal,p:cfg.p,c:cfg.c,f:cfg.f,addBurn:!!cfg.addBurn};
+  for(const k in DOEL){
+    const t=$(DOEL[k]).value.trim();if(t===doelWas[k])continue;
+    const n=num(t.replace(/[.\s](?=\d{3}(?!\d))/g,'')); // 2.900 is 2900
+    if(n>0||k!=='goal')o[k]=n;
+  }
+  if($('sburn').checked!==doelWas.addBurn)o.addBurn=$('sburn').checked;
+  save(async()=>{if(Object.keys(o).some(k=>o[k]!==cfg[k]))await db.doc('settings/main').set(o)});
 });
 
 let seen=ds(today());
@@ -1668,7 +1682,7 @@ render();
   if(!db){note('De opslag is niet beschikbaar. Sluit de app en open hem opnieuw.');return}
   timer=setTimeout(()=>note('Je gegevens zijn nog niet bereikbaar. Even geduld…'),10000);
   window.Voeding?.setDb(db);
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};render()},fail);
+  db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};doelOk=true;render();if(doelWacht){doelWacht=false;openSet()}},fail);
   db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs();render()},fail);
   db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
   db.collection('plan').onSnapshot(s=>{plan=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail);

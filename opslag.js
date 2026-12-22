@@ -221,7 +221,7 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const j=await call(to,{actie:'lees',stand:to.v===5&&to.stand||''});
+    const j=await call(to,{actie:'lees',stand:to.v===6&&to.stand||''});
     readFails=0;
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
@@ -231,7 +231,7 @@ async function pull(){
     if(j.gelijk||!j.schema){if(j.gelijk)gelezen=Date.now();return}
     const all=await merge(j,to);
     if(sheet===to)gelezen=Date.now();
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=5;await tx('sync',st=>st('sync').put(to,'sheet'))}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=6;await tx('sync',st=>st('sync').put(to,'sheet'))}
   }catch(e){
     // Snel nog een paar keer proberen, daarna weer gewoon elke minuut.
     const s=[3,10,30][readFails++];
@@ -355,8 +355,9 @@ async function merge(j,to){
   // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
   // Net gekoppeld: vul de Sheet aan met wat alleen op dit toestel staat.
   // Tabbladen die er later bij kwamen, worden ook bij een bestaande koppeling aangevuld.
+  // Je doel hoort altijd in de Sheet te staan. Is de regel daar weg, dan zet de app hem terug.
   const los={runs:hasRuns,plan:hasPlan,products:hasProd};
-  for(const c of SHEETS)if(c in los?los[c]:full&&to.fresh)for(const [id,d] of mem[c]){
+  for(const c of SHEETS)if(c in los?los[c]:full&&(to.fresh||c==='settings'&&Array.isArray(j.doelen)))for(const [id,d] of mem[c]){
     const p=c+'/'+id;
     if(!d.live&&!queue.has(p)&&!(c in los&&seen.has(p))&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
   }
@@ -364,6 +365,7 @@ async function merge(j,to){
   for(const p of seen){
     if(here.has(p)||queue.has(p))continue;
     const [k,x]=split(p);
+    if(k==='settings')continue; // je doel wordt nooit verwijderd
     if(k==='schema'||k==='maaltijd'){const f=byName(k,x);if(f)(lost[k]??=[]).push([k==='schema'?'templates':'favorites',f[0]])}
     else if((k in los?los[k]:full)&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
   }

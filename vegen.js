@@ -54,6 +54,17 @@ function start(zoek,klaar,dag){
     if(v.dag){v.dx=dx;zet(v.vlak,dag.mag(dx<0?1:-1)?dx*.6:dx*.15,1);return}
     v.dx=Math.min(0,dx);v.el.style.transform=`translateX(${v.dx}px)`;v.achter.classList.toggle('ver',-v.dx>=grens(v.el));
   },{passive:false});
+  // Op de pc: opzij scrollen met een touchpad. Eén beweging is één dag, ook als hij nog even uitrolt.
+  let som=0,rolT=null,geweest=false;
+  if(dag)document.addEventListener('wheel',e=>{
+    if(e.ctrlKey||Math.abs(e.deltaX)<=Math.abs(e.deltaY)||schuiver(e.target))return;
+    const vlak=dag.vlak(e.target);if(!vlak)return;
+    e.preventDefault();clearTimeout(rolT);rolT=setTimeout(()=>{som=0;geweest=false},180);
+    if(geweest)return;
+    som+=e.deltaX*(e.deltaMode===1?30:1);const kant=som>0?1:-1;
+    if(Math.abs(som)<60)return;
+    geweest=true;slot?.nu();if(dag.mag(kant))dagWissel(vlak,kant,dag.ga);
+  },{passive:false});
   const eind=door=>()=>{
     const s=v;v=null;if(!s?.vast)return;
     if(s.dag){
