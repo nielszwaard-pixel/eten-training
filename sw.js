@@ -1,6 +1,6 @@
 // Bewaart de hele app op het toestel, zodat hij zonder internet opent.
-const CACHE='eten-training-88c169c93c';
-const FILES={"dashboard.js": "77c2f73fb02e", "dashboard/gegevens.js": "0852b493009f", "dashboard/scherm.html": "706febec11b3", "icoon-180.png": "787b30565d1c", "icoon-192.png": "2ace7c4c1499", "icoon-512.png": "c80c693ecbc5", "index.html": "f1949892d820", "jakarta.woff2": "cd8db90cd950", "manifest.webmanifest": "a01c17d1b51b", "opslag.js": "bcc7f1a5d970", "training.js": "2019d0c8f939", "voeding/basis.csv": "0a60b6531b76", "voeding/producten.csv": "6b0111b1f6b7", "voeding/voeding.css": "c94c7618846b", "voeding/voeding.js": "a7b8cd6c169e", "voeding/zxing.min.js": "3ede94153fb0", "./": "f1949892d820"};
+const CACHE='eten-training-175f608825';
+const FILES={"dashboard.js": "77c2f73fb02e", "dashboard/gegevens.js": "0852b493009f", "dashboard/scherm.html": "706febec11b3", "icoon-180.png": "787b30565d1c", "icoon-192.png": "2ace7c4c1499", "icoon-512.png": "c80c693ecbc5", "index.html": "d4a5efb66799", "jakarta.woff2": "cd8db90cd950", "manifest.webmanifest": "a01c17d1b51b", "opslag.js": "bcc7f1a5d970", "training.js": "2019d0c8f939", "voeding/basis.csv": "43edf5eb5f0e", "voeding/producten.csv": "29147b7bf19d", "voeding/voeding.css": "c94c7618846b", "voeding/voeding.js": "35d605b8aa99", "voeding/zxing.min.js": "3ede94153fb0", "./": "d4a5efb66799"};
 // Bij een update worden alleen gewijzigde bestanden opgehaald. De rest (samen zo'n 4 MB) komt uit de vorige versie.
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const nieuw=await caches.open(CACHE),oud=[];

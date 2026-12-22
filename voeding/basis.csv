@@ -1,173 +1,173 @@
-naam|zoek|kcal|eiwit|koolh|vet|portie|eenheid|ml
-Banaan|fruit|89|1.1|20|0.3|120|stuk|
-Appel|fruit|54|0.3|12|0.2|135|stuk|
-Peer|fruit|56|0.4|12|0.1|150|stuk|
-Sinaasappel|fruit|47|0.9|9.5|0.1|130|stuk|
-Mandarijn|fruit clementine|45|0.8|9.5|0.2|60|stuk|
-Kiwi|fruit|60|1.1|11|0.5|75|stuk|
-Druiven|fruit|70|0.6|16.5|0.2|100|handje|
-Aardbeien|fruit|34|0.7|6|0.4|100|portie|
-Blauwe bessen|fruit bosbessen|52|0.7|11|0.4|100|portie|
-Frambozen|fruit|42|1.2|5|0.6|100|portie|
-Mango|fruit|62|0.7|13.5|0.3|150|portie|
-Ananas|fruit|52|0.5|12|0.1|100|portie|
-Watermeloen|fruit|32|0.6|7|0.2|200|portie|
-Avocado|fruit|185|2|2|18.5|100|half stuk|
-Dadels gedroogd|fruit|290|2.3|67|0.4|10|stuk|
-Rozijnen|fruit|310|3|70|0.5|15|eetlepel|
-Komkommer|groente|13|0.7|1.6|0.1|100|portie|
-Tomaat|groente|20|0.8|3|0.3|80|stuk|
-Wortel|groente wortels|35|0.7|6.5|0.2|80|stuk|
-Paprika rood|groente|32|1|5|0.3|150|stuk|
-Broccoli gekookt|groente|30|3|2.5|0.4|150|portie|
-Bloemkool gekookt|groente|24|1.8|2.5|0.3|150|portie|
-Sperziebonen gekookt|groente boontjes|30|1.9|4|0.2|150|portie|
-Spinazie gekookt|groente|24|2.8|1.2|0.4|150|portie|
-Doperwten gekookt|groente|75|5.5|10|0.5|100|portie|
-Mais uit blik|groente|85|2.8|15|1.5|50|portie|
-Sla|groente ijsbergsla|14|1.2|1.6|0.2|50|portie|
-Champignons|groente paddenstoelen|22|2.7|1|0.4|100|portie|
-Courgette|groente|18|1.4|2.2|0.2|150|portie|
-Ui|groente uien|38|1.1|7.5|0.1|80|stuk|
-Witte rijst gekookt|rijst|140|2.8|31|0.3|180|portie|
-Zilvervliesrijst gekookt|rijst volkoren bruine|140|3|29|1|180|portie|
-Witte rijst ongekookt|rijst rauw droog|350|7|78|0.7|75|portie|
-Pasta gekookt|spaghetti macaroni penne|150|5.2|30|0.8|200|portie|
-Volkorenpasta gekookt|spaghetti macaroni penne|140|5.7|26|1|200|portie|
-Pasta ongekookt|spaghetti macaroni penne rauw droog|355|12.5|71|1.6|90|portie|
-Aardappelen gekookt|aardappel|80|2|17|0.1|70|stuk|
-Zoete aardappel gekookt|bataat|85|1.5|18|0.1|150|portie|
-Gebakken aardappelen|aardappel|150|2.5|23|5|200|portie|
-Friet|patat frites|300|4|36|15|150|portie|
-Aardappelpuree|puree stamppot|90|2.2|13|3|200|portie|
-Couscous gekookt||125|4|25|0.4|180|portie|
-Quinoa gekookt||120|4.4|20|1.9|180|portie|
-Wraptortilla|wrap tortilla|305|8|51|7|60|stuk|
-Noedels gekookt|mie bami|138|4.5|27|0.8|200|portie|
-Volkorenbrood|boterham brood bruin|240|10.5|40|2.7|35|snee|
-Bruin brood|boterham tarwebrood|245|10|44|2|35|snee|
-Wit brood|boterham|255|8.8|49|2|35|snee|
-Witte bol|broodje bolletje|275|9|51|3.5|50|stuk|
-Croissant||400|8|44|21|45|stuk|
-Beschuit||395|13|73|5|10|stuk|
-Cracker volkoren|knackebrod|360|11|65|3|10|stuk|
-Rijstwafel||380|8|80|2.8|8|stuk|
-Ontbijtkoek|peperkoek|315|3|72|1|25|plak|
-Havermout|havervlokken oats|370|13|59|7|40|portie|
-Muesli|ontbijtgranen|370|10|62|7|45|portie|
-Cruesli|ontbijtgranen granola|445|9|62|17|45|portie|
-Cornflakes|ontbijtgranen|378|7|84|0.9|30|portie|
-Ei gekookt|eieren|137|12.5|0.5|9.5|50|stuk|
-Ei gebakken|eieren spiegelei|185|13.5|0.6|14.5|50|stuk|
-Eiwit van ei|eieren|48|11|0.7|0.1|33|stuk|
-Halfvolle melk|zuivel|47|3.4|4.7|1.5|200|glas|1
-Volle melk|zuivel|62|3.3|4.6|3.4|200|glas|1
-Magere melk|zuivel|35|3.6|4.8|0.1|200|glas|1
-Karnemelk|zuivel|30|3.1|4|0.2|200|glas|1
-Chocolademelk halfvol|zuivel chocomel|75|3.4|11|1.8|200|glas|1
-Magere kwark|zuivel|55|9.5|3.8|0.1|200|schaaltje|
-Volle kwark|zuivel|115|7.5|3.5|8|200|schaaltje|
-Skyr naturel|zuivel yoghurt|60|10.5|4|0.2|200|schaaltje|
-Griekse yoghurt|zuivel|120|4.5|4|9.5|150|schaaltje|
-Magere yoghurt|zuivel|35|4.2|4.2|0.1|150|schaaltje|
-Volle yoghurt|zuivel|58|3.8|4.4|2.9|150|schaaltje|
-Vanillevla|toetje dessert zuivel|90|2.9|14|2.5|150|schaaltje|
-Havermelk|plantaardig haverdrank|45|0.8|7|1.4|200|glas|1
-Sojamelk ongezoet|plantaardig sojadrank|33|3.3|0.3|1.9|200|glas|1
-Amandelmelk ongezoet|plantaardig|14|0.5|0.2|1.2|200|glas|1
-Kaas 48+ jong belegen|goudse|375|24|0|31|20|plak|
-Kaas 30+|kaas mager|290|30|0|19|20|plak|
-Mozzarella|kaas|250|18|1.5|19|60|half bol|
-Feta|kaas|270|16|1|22.5|30|portie|
-Hüttenkäse|cottage cheese kaas|95|12|2.5|4|100|portie|
-Smeerkaas|kaas|240|11|6|19|15|portie|
-Boter|roomboter|735|0.6|0.7|81.5|6|voor 1 snee|
-Halvarine||360|0.2|0.5|40|6|voor 1 snee|
-Olijfolie|olie|900|0|0|100|10|eetlepel|1
-Zonnebloemolie|olie|900|0|0|100|10|eetlepel|1
-Kookroom|room|200|2.8|4|19|50|scheutje|1
-Kipfilet gebakken|kip vlees|160|30|0|4.5|120|stuk|
-Kipfilet rauw|kip vlees|108|23.5|0|1.5|150|stuk|
-Kipdij gebakken|kip vlees kippendij|215|24|0|13|100|portie|
-Kipfilet broodbeleg|kip vleeswaren|105|21|1.5|1.5|15|plak|
-Rundergehakt gebakken|vlees|245|25|0|16|100|portie|
-Mager rundergehakt rauw|vlees|150|21|0|7.5|125|portie|
-Half-om-half gehakt rauw|vlees|225|18|0.5|17|125|portie|
-Gehaktbal|vlees|235|17|7|15.5|100|stuk|
-Biefstuk gebakken|vlees rund|150|29|0|3.5|120|stuk|
-Varkenshaas gebakken|vlees|150|28|0|4.2|120|portie|
-Speklap gebakken|vlees|370|23|0|31|90|stuk|
-Hamburger gebakken|vlees burger|245|20|4|16.5|100|stuk|
-Rookworst|vlees worst|310|13|2|28|90|portie|
-Knakworst|vlees worst|255|12|2|22|20|stuk|
-Ham|vleeswaren|110|19|1|3.5|15|plak|
-Bacon gebakken|vleeswaren spek|430|30|1|34|10|plak|
-Filet americain|vleeswaren|215|15|3|16|20|voor 1 snee|
-Zalm gebakken|vis|230|24.5|0|14.5|120|moot|
-Gerookte zalm|vis|185|22.5|0.5|10.5|25|plak|
-Tonijn in water uit blik|vis|110|25.5|0|0.8|110|blikje|
-Kabeljauw gebakken|vis witvis|105|23|0|1.3|120|stuk|
-Garnalen gekookt|vis|95|21|0.5|1|100|portie|
-Haring|vis|210|17|0.5|15.5|75|stuk|
-Vissticks|vis|215|12.5|19|9.5|30|stuk|
-Tofu|vegetarisch|125|13|1.5|7.5|100|portie|
-Tempé|vegetarisch|170|18|5|8|100|portie|
-Kikkererwten uit blik|peulvruchten|120|6.5|16|2.3|100|portie|
-Bruine bonen uit blik|peulvruchten|105|7|15|0.6|100|portie|
-Kidneybonen uit blik|peulvruchten|105|7.5|14.5|0.6|100|portie|
-Linzen gekookt|peulvruchten|110|8.8|16|0.5|100|portie|
-Hummus|kikkererwten|275|7|11|22|25|portie|
-Pindakaas|broodbeleg|630|23|13|53|15|voor 1 snee|
-Hagelslag puur|broodbeleg chocolade|440|5|64|17|15|voor 1 snee|
-Hagelslag melk|broodbeleg chocolade|475|5.5|68|19.5|15|voor 1 snee|
-Jam|broodbeleg|240|0.4|58|0.1|15|voor 1 snee|
-Honing|broodbeleg|325|0.3|81|0|15|voor 1 snee|
-Appelstroop|broodbeleg|270|1.5|64|0.1|15|voor 1 snee|
-Chocoladepasta|broodbeleg|550|5|57|33|15|voor 1 snee|
-Pinda's|noten|610|25|12|50|25|handje|
-Amandelen|noten|620|21|7|54|25|handje|
-Walnoten|noten|700|16|5|67|25|handje|
-Cashewnoten|noten|600|19|25|47|25|handje|
-Gemengde noten ongezouten|noten|640|18|10|57|25|handje|
-Chiazaad|zaden|450|20|5|32|10|eetlepel|
-Lijnzaad gebroken|zaden|500|21|5|39|10|eetlepel|
-Pure chocolade|snoep|560|8|42|38|10|stukje|
-Melkchocolade|snoep|545|7|57|31.5|10|stukje|
-Chips naturel||540|6|53|33|25|handje|
-Stroopwafel|koek|450|4|65|19|30|stuk|
-Speculaas|koek speculaasje|480|6|68|20|10|stuk|
-Drop|snoep|335|4|78|0.2|5|stuk|
-Winegums|snoep|335|5|78|0.1|5|stuk|
-Roomijs vanille|ijs|205|3.6|23|11|50|bolletje|
-Appeltaart|gebak|245|3|36|9.5|120|punt|
-Kroket|snack|255|8|24|14|80|stuk|
-Frikandel|snack|255|13|8|19|80|stuk|
-Kaassoufflé|snack|300|9|28|17|70|stuk|
-Bitterbal|snack|260|8.5|23|15|20|stuk|
-Pizza margherita||235|10|30|8|350|hele pizza|
-Döner broodje|shoarma kebab|215|11|20|10|350|stuk|
-Frisdrank cola|cola|42|0|10.5|0|250|glas|1
-Cola zero|light frisdrank|0|0|0|0|250|glas|1
-Sinaasappelsap|jus vruchtensap|44|0.7|9.5|0.1|200|glas|1
-Appelsap|vruchtensap|45|0.1|11|0.1|200|glas|1
-Koffie zwart|drinken|1|0.1|0.1|0|150|kopje|1
-Cappuccino|koffie|32|2.2|3.2|1.1|180|kopje|1
-Thee|drinken|0|0|0|0|200|kop|1
-Pils|bier alcohol|42|0.4|3.2|0|250|glas|1
-Bier 0.0|alcoholvrij|22|0.3|5|0|300|flesje|1
-Rode wijn|alcohol|82|0.1|2.5|0|125|glas|1
-Witte wijn|alcohol|80|0.1|2.5|0|125|glas|1
-Suiker||400|0|100|0|4|schepje|
-Mayonaise|saus|700|1|2|77|15|eetlepel|
-Fritessaus|saus|440|0.5|12|43|15|eetlepel|
-Tomatenketchup|saus|105|1.2|24|0.1|15|eetlepel|
-Currysaus|saus|115|1|26|0.3|15|eetlepel|
-Satésaus|saus pindasaus|230|8|15|15|50|portie|
-Tomatensaus voor pasta|saus|50|1.4|7|1.5|125|portie|
-Pesto|saus|480|5|6|48|15|eetlepel|
-Tomatensoep|soep|45|1.3|6|1.7|250|kom|
-Erwtensoep|soep snert|85|5.5|8|3.2|300|kom|
-Whey eiwitpoeder|proteine shake|385|77|7|6|30|schep|
-Eiwitreep|proteine reep|370|33|33|12|50|stuk|
-Nasi goreng|afhaal|165|6|22|5.5|350|portie|
-Bami goreng|afhaal|155|6|19|5.5|350|portie|
+naam|zoek|kcal|eiwit|koolh|vet|portie|eenheid|ml|vezels|suiker|verzadigd|zout|nevo
+Banaan|fruit|92|1.1|20|0.3|120|stuk||1.9|15.5|0.1|0|151
+Appel|fruit|56|0.3|12|0.2|135|stuk||2|10.4|0|0.0025|875
+Peer|fruit|55|0.2|11.7|0.3|150|stuk||2.2|9.5|0.1|0.0025|2748
+Sinaasappel|fruit|48|0.8|7.9|1|130|stuk||2|7.7|0.2|0.0025|171
+Mandarijn|fruit clementine|46|0.7|9.9|0.1|60|stuk||0.9|8.2|0|0.0025|165
+Kiwi|fruit|64|1|11.4|0.6|75|stuk||2|11|0.1|0.0075|5120
+Druiven|fruit|78|0.6|16.8|0.2|100|handje||1.8|16.3|0.1|0.0075|160
+Aardbeien|fruit|29|0.7|5.1|0|100|portie||1.1|5.1|0|0.0075|148
+Blauwe bessen|fruit bosbessen|52|0.7|11|0|100|portie||2.4|10|0|0.0025|152
+Frambozen|fruit|37|1.4|4.5|0.3|100|portie||2.5|4.5|0|0.0075|161
+Mango|fruit|66|0.6|14.3|0.2|150|portie||1.6|13.9|0|0.0025|692
+Ananas|fruit|54|0.5|12|0.1|100|portie||1.6|11.6|0|0|150
+Watermeloen|fruit|36|0.5|8|0|200|portie||0.6|8|0|0.005|1105
+Avocado|fruit|186|2|1.8|18.4|100|half stuk||3.1|0.5|2.1|0.0125|689
+Dadels gedroogd|fruit|305|2|70.5|0|10|stuk||7.5|70.5|0|0.025|181
+Rozijnen|fruit|325|3.1|71.7|0.5|15|eetlepel||3.7|69|0.1|0.0625|33
+Komkommer|groente|13|0.7|1.3|0.4|100|portie||0.6|1.3|0.1|0.005|2739
+Tomaat|groente|25|0.8|3.4|0.6|80|stuk||1.6|3.4|0.1|0.005|2734
+Wortel|groente wortels|32|0.8|5.3|0.3|80|stuk||2.8|4.2|0.1|0.07|71
+Paprika rood|groente|25|0.8|4.3|0.1|150|stuk||1.8|4.3|0|0.0025|884
+Broccoli gekookt|groente|27|3.9|0.8|0.3|150|portie||2.7|0|0.1|0.0125|920
+Bloemkool gekookt|groente|22|1.8|1.8|0.4|150|portie||2.3|1.2|0.1|0.025|15
+Sperziebonen gekookt|groente boontjes|25|1.8|2.2|0.4|150|portie||2.9|1.2|0.1|0.005|951
+Spinazie gekookt|groente|25|2.9|0.7|0.9|150|portie||1.4|0|0.1|0.0375|52
+Doperwten gekookt|groente|69|4|11|0|100|portie||4.5|1|0|0.025|963
+Mais uit blik|groente|91|2.9|14.8|1.5|50|portie||3.2|5.2|0.2|0.3325|2900
+Sla|groente ijsbergsla|16|1.6|1|0.3|50|portie||1.4|0.9|0.1|0.0425|2346
+Champignons|groente paddenstoelen|18|2.3|0.4|0.5|100|portie||1.5|0.2|0.1|0.0125|19
+Courgette|groente|18|1.3|2.3|0.2|150|portie||0.9|2.3|0.1|0.0025|922
+Ui|groente uien|37|1.3|6.3|0.2|80|stuk||2.7|4.5|0.1|0.01|63
+Witte rijst gekookt|rijst|146|3.2|32.2|0.3|180|portie||0.7|0|0.1|0.01|658
+Zilvervliesrijst gekookt|rijst volkoren bruine|131|3.1|26.4|1|180|portie||2.1|0|0.2|0.0125|1014
+Witte rijst ongekookt|rijst rauw droog|352|7|78|1|75|portie||1.3|0|0.2|0.005|5
+Pasta gekookt|spaghetti macaroni penne|142|5.1|27.7|0.9|200|portie||1.4|0.7|0.1|0.01|659
+Volkorenpasta gekookt|spaghetti macaroni penne|134|5.6|23.7|0.9|200|portie||4.2|0.4|0.1|0.0125|2157
+Pasta ongekookt|spaghetti macaroni penne rauw droog|356|12.3|72|1.5|90|portie||3|1|0.2|0.005|4
+Aardappelen gekookt|aardappel|83|1.9|17.4|0.3|70|stuk||1.6|0.2|0.1|0.01|982
+Zoete aardappel gekookt|bataat|63|1.7|12.3|0.2|150|portie||2.7|9|0.1|0.0925|2112
+Gebakken aardappelen|aardappel|119|1.8|16.5|4.8|200|portie||1.5|0.2|2|0.08|1457
+Friet|patat frites|263|3.1|28|14.7|150|portie||3.2|0.2|3.5|0.085|2108
+Aardappelpuree|puree stamppot|83|2.2|13.9|1.8|200|portie||1.2|1.4|0.8|0.0525|121
+Couscous gekookt||121|4|24|0.7|180|portie||1.2|0.7|0.2|0.005|2158
+Quinoa gekookt||114|4.4|18.5|1.9|180|portie||2.8|0.9|0.2|0.0175|3154
+Wraptortilla|wrap tortilla|298|8.5|50.8|5.5|60|stuk||4.1|3.2|0.7|1.15|2359
+Noedels gekookt|mie bami|124|4.7|23.4|0.8|200|portie||2.2|0.3|0.2|0.0125|2780
+Volkorenbrood|boterham brood bruin|235|11.1|39|2.3|35|snee||6.7|1.9|0.5|0.9575|246
+Bruin brood|boterham tarwebrood|239|9.9|43.3|1.8|35|snee||4.9|1.9|0.4|1.015|236
+Wit brood|boterham|250|9.1|48.1|1.7|35|snee||2.6|2.3|0.4|1.02|2351
+Witte bol|broodje bolletje|262|9.7|46.1|3.5|50|stuk||3.7|3.3|0.7|1.0775|230
+Croissant||403|9.6|42.2|21.2|45|stuk||2.5|4.5|11.1|1.1675|2818
+Beschuit||408|14.1|76.1|4.7|10|stuk||2.8|12.2|0.9|0.5075|227
+Knäckebröd volkoren|cracker knackebrod|363|10.9|64|4|10|stuk||13.7|3.1|0.6|0.9725|1779
+Rijstwafel||392|7.8|81.3|3.2|8|stuk||3.5|1|0.7|0.41|1481
+Ontbijtkoek|peperkoek|308|3|69.5|1.2|25|plak||3.6|37.3|0.2|0.58|240
+Havermout|havervlokken oats|366|12.8|59.2|6.2|40|portie||11.1|0.8|1|0.005|213
+Muesli|ontbijtgranen|341|10.7|56.6|5.3|45|portie||12|7.3|2.9|0.005|2809
+Cruesli|ontbijtgranen granola|422|10.8|66.1|10.8|45|portie||8.5|15.2|1|0.015|5593
+Cornflakes|ontbijtgranen|373|7.1|82.7|0.6|30|portie||4|4.7|0.1|0.925|2081
+Ei gekookt|eieren|128|12.3|0|8.8|50|stuk||0|0|2.9|0.3725|84
+Ei gebakken|eieren spiegelei|220|14.4|0.9|17.6|50|stuk||0|0.9|5.6|0.4|1314
+Eiwit van ei|eieren|44|10.5|0.4|0|33|stuk||0|0.4|0|0.3975|358
+Halfvolle melk|zuivel|45|3.4|4.7|1.4|200|glas||0|4.7|0.9|0.105|286
+Volle melk|zuivel|61|3.3|4.5|3.4|200|glas||0|4.5|2.2|0.105|279
+Magere melk|zuivel|35|3.7|4.9|0.1|200|glas||0|4.9|0.1|0.11|294
+Karnemelk|zuivel|30|3|3.6|0.2|200|glas||0|3.6|0.1|0.09|289
+Chocolademelk halfvol|zuivel chocomel|76|3.3|11.9|1.6|200|glas||0.5|11.1|1|0.12|1464
+Magere kwark|zuivel|51|8.4|3.8|0|200|schaaltje||0|3.1|0|0.0925|305
+Volle kwark|zuivel|118|7.5|3.6|8|200|schaaltje||0|2.8|5.2|0.0875|307
+Skyr naturel|zuivel yoghurt|60|10.6|3.7|0|200|schaaltje||0|3.1|0|0.09|5295
+Griekse yoghurt|zuivel|122|3.8|3.8|10|150|schaaltje||0|3.8|6.5|0.1325|2503
+Magere yoghurt|zuivel|37|4.1|4|0.2|150|schaaltje||0|4|0.1|0.1075|301
+Volle yoghurt|zuivel|56|3.8|3.4|2.7|150|schaaltje||0|2.4|1.8|0.0975|278
+Vanillevla|toetje dessert zuivel|86|2.3|12.8|2.8|150|schaaltje||0.4|8.1|1.8|0.13|282
+Havermelk|plantaardig haverdrank|44|0.5|6.7|1.5|200|glas||1|2.4|0.1|0.0975|5427
+Sojamelk ongezoet|plantaardig sojadrank|34|3.4|0.6|1.8|200|glas||0.6|0.4|0.3|0.0875|3180
+Amandelmelk ongezoet|plantaardig|13|0.3|0.5|1.1|200|glas||0.2|0.4|0.1|0.1475|5119
+Kaas 48+ jong belegen|goudse|370|22.7|0|29.9|20|plak||0|0|19.5|1.615|2757
+Kaas 30+|kaas mager|280|30.1|0|17.7|20|plak||0|0|11.6|1.69|1382
+Mozzarella|kaas|253|18.7|0.7|19.5|60|half bol||0|0.7|12.7|1.2|1955
+Feta|kaas|274|16.6|0.6|22.8|30|portie||0|0.6|15.8|2.47|3362
+Hüttenkäse|cottage cheese kaas|92|11.2|2.3|3.9|100|portie||0|2.3|2.5|0.925|654
+Smeerkaas|kaas|260|13.4|2.1|21.7|15|portie||0.5|2.1|12.2|2.3275|515
+Boter|roomboter|737|0.7|1.1|81.2|6|voor 1 snee||0|1.1|53.6|0.0125|310
+Halvarine||360|0|0|40|6|voor 1 snee||0.1|0|9.6|0|2566
+Olijfolie|olie|900|0|0|100|10|eetlepel||0|0|14.9|0|601
+Zonnebloemolie|olie|897|0.3|0|99.5|10|eetlepel||0|0|10.6|0|317
+Kookroom|room|212|2.4|5|20.2|50|scheutje||0.1|3.2|13.2|0.125|2275
+Kipfilet gebakken|kip vlees|158|30.9|0|3.8|120|stuk||0|0|1.4|0.1325|1392
+Kipfilet rauw|kip vlees|109|23.3|0|1.8|150|stuk||0|0|0.6|0.1325|1634
+Kipdij gebakken|kip vlees kippendij|215|24|0|13|100|portie||||||
+Kipfilet broodbeleg|kip vleeswaren|125|17.5|3.4|4.4|15|plak||0|1|1.5|2.33|2654
+Rundergehakt gebakken|vlees|331|30.4|0.3|23.1|100|portie||0|0.3|6.6|0.455|1540
+Mager rundergehakt rauw|vlees|182|20|0.3|11.1|125|portie||0.5|0.3|4.8|0.3725|3034
+Half-om-half gehakt rauw|vlees|233|19.2|0.3|17.2|125|portie||0.3|0.3|6.9|0.4425|1434
+Gehaktbal|vlees|262|20.5|5.3|17.4|100|stuk||1.1|0.5|5.4|0.785|1568
+Biefstuk gebakken|vlees rund|146|29.3|0|3.2|120|stuk||0|0|0.9|0.1325|1536
+Varkenshaas gebakken|vlees|142|28.7|0|3|120|portie||0.1|0|0.8|0.2575|1556
+Speklap gebakken|vlees|435|29.1|0|35.4|90|stuk||0|0|13.5|0.255|3026
+Hamburger gebakken|vlees burger|255|22.5|0.9|17.9|100|stuk||0.1|0.4|7|1.9875|1569
+Rookworst|vlees worst|304|14.1|2.6|26.3|90|portie||0.5|0.3|9.6|2.17|324
+Knakworst|vlees worst|201|12|3.8|15.4|20|stuk||0.1|0.3|5.4|1.95|566
+Ham|vleeswaren|134|18|2.5|5.7|15|plak||0.1|0.4|1.9|2.1475|784
+Bacon gebakken|vleeswaren spek|430|30|1|34|10|plak||||||
+Filet americain|vleeswaren|240|14.2|3|18.8|20|voor 1 snee||0.9|1.3|4|1.7825|810
+Zalm bereid|vis gebakken|220|25.2|0|13.2|120|moot||0|0|2.7|0.1325|1610
+Gerookte zalm|vis|188|21.8|0.8|10.8|25|plak||0|0|2.5|2.5|1096
+Tonijn in water uit blik|vis|109|24.9|0|1|110|blikje||0|0|0.3|0.68|1590
+Kabeljauw gebakken|vis witvis|118|21.5|0.6|3.3|120|stuk||0|0|0.8|0.27|1315
+Garnalen gekookt|vis|94|19.8|0.1|1.6|100|portie||0|0.1|0.4|2.3825|348
+Haring|vis|172|17.6|2.8|10.1|75|stuk||0|0|2.4|2.7425|350
+Vissticks|vis|239|16.4|13.9|13|30|stuk||0.4|1|2|0.95|814
+Tofu|vegetarisch|119|12.4|1.5|6.6|100|portie||2|0.5|0.8|0.0375|5519
+Tempé|vegetarisch|128|17.6|0.4|4.7|100|portie||6.2|0.2|0.7|0.0975|5573
+Kikkererwten uit blik|peulvruchten|140|7.9|17.9|2.5|100|portie||7.2|0.3|0.3|0.275|3185
+Bruine bonen uit blik|peulvruchten|120|6.5|18|0.7|100|portie||7.9|0.9|0.1|0.2975|660
+Kidneybonen uit blik|peulvruchten|116|8.2|15.1|0.7|100|portie||8.5|1.8|0.1|0.2725|3184
+Linzen gekookt|peulvruchten|99|8.8|11.6|0.7|100|portie||5.3|0|0.1|0.0225|970
+Hummus|kikkererwten|320|7.7|11.3|25.8|25|portie||5.4|0.8|4.2|1.19|3207
+Pindakaas|broodbeleg|654|22.5|10|56.4|15|voor 1 snee||8|5.2|8.9|0.62|455
+Hagelslag puur|broodbeleg chocolade|446|5.8|67.4|15.3|15|voor 1 snee||6.6|60.5|9|0.0675|1963
+Hagelslag melk|broodbeleg chocolade|455|6.3|70.3|15.6|15|voor 1 snee||3.7|64.7|9.4|0.1275|1962
+Jam|broodbeleg|248|0.3|60.8|0.1|15|voor 1 snee||1.2|51.2|0|0.025|445
+Honing|broodbeleg|321|0.3|80|0|15|voor 1 snee||0|80|0|0.025|443
+Appelstroop|broodbeleg|280|1.8|65.9|0|15|voor 1 snee||4.6|58|0|0.12|427
+Chocoladepasta|broodbeleg|562|5.7|53.9|35.3|15|voor 1 snee||2.9|50.2|9.2|0.1325|436
+Pinda's|noten|627|25.2|11.8|51.7|25|handje||6.8|4.8|7.5|0|204
+Amandelen|noten|622|25.4|5|53.4|25|handje||10.2|4.4|3.6|0.005|5049
+Walnoten|noten|706|15.9|5.1|68.1|25|handje||4.6|2.9|6.8|0|206
+Cashewnoten|noten|615|21.2|20.8|48.9|25|handje||3.8|5|8.4|0.025|199
+Gemengde noten ongezouten|noten|658|18.1|8.9|59.6|25|handje||6.7|4|6.4|0.01|207
+Chiazaad|zaden|443|16.5|7.7|30.7|10|eetlepel||34.4||3.3|0.04|3447
+Lijnzaad gebroken|zaden|477|19|13|31|10|eetlepel||34.8|0|2.9|0.07|867
+Pure chocolade|snoep|531|6.5|46.7|33.7|10|stukje||7.2|41.7|20.5|0.025|432
+Melkchocolade|snoep|548|7|52|34.1|10|stukje||2.8|49|21.2|0.175|431
+Chips naturel||541|6.4|51.3|33.5|25|handje||4.1|0.5|8.9|1.1275|2923
+Stroopwafel|koek|473|3.8|70.2|19.3|30|stuk||1.6|36.7|10.1|0.64|713
+Speculaas|koek speculaasje|469|5|65.1|20.3|10|stuk||3|27.5|9.9|0.8775|261
+Drop|snoep|333|8.4|73.2|0.4|5|stuk||1.5|49.9|0.3|0.315|1389
+Winegums|snoep|319|5|74.2|0.2|5|stuk||0.2|49.2|0.2|0.065|752
+Roomijs vanille|ijs|220|3|24.9|12|50|bolletje||0.6|19.9|7.8|0.115|5345
+Appeltaart|gebak|225|2.9|31.9|9.1|120|punt||1.6|20.9|4.7|0.2225|5236
+Kroket|snack|272|8.9|20.9|16.6|80|stuk||1.9|2.6|5.7|1.3625|326
+Frikandel|snack|251|13.8|6.7|18.4|80|stuk||1.8|0.9|5.8|2.53|322
+Kaassoufflé|snack|359|7.3|29.8|23.1|70|stuk||1|1.6|8.7|1.535|3075
+Bitterbal|snack|362|9.9|20.7|26.2|20|stuk||1.7|2.7|7.3|1.6325|5560
+Pizza margherita||203|7.5|23|8.6|350|hele pizza||1.7|1.3|3.4|1.0975|5432
+Döner broodje|shoarma kebab|215|11|20|10|350|stuk||||||
+Frisdrank cola|cola|41|0|10.4|0|250|glas||0|10.4|0|0.0025|395
+Cola zero|light frisdrank|0|0|0|0|250|glas||0|0|0|0.02|1523
+Sinaasappelsap|jus vruchtensap|45|0.6|9.5|0.1|200|glas||0.3|9.1|0|0.0025|410
+Appelsap|vruchtensap|46|0.1|11.2|0|200|glas||0|10.5|0|0.01|383
+Koffie zwart|drinken|1|0.2|0.1|0|150|kopje||0|0.1|0|0.0025|644
+Cappuccino|koffie|31|1.8|2.3|1.7|180|kopje||0|2.3|1.1|0.055|2476
+Thee|drinken|0|0|0|0|200|kop||0|0|0|0.005|645
+Pils|bier alcohol|44|0.4|3|0|250|glas||0.3|0|0|0.0075|390
+Bier 0.0|alcoholvrij|26|0.3|6.1|0|300|flesje||0.1|3.2|0|0.0025|1519
+Rode wijn|alcohol|76|0.1|0.2|0|125|glas||0|0.2|0|0.0175|422
+Witte wijn|alcohol|67|0.1|0.6|0|125|glas||0|0.6|0|0.01|423
+Suiker||400|0|100|0|4|schepje||0|100|0|0|377
+Mayonaise|saus|664|1.1|3.6|71.6|15|eetlepel||0.2|3.4|8.5|0.7525|451
+Fritessaus|saus|375|0.7|12|36|15|eetlepel||0|7.6|3.5|1.375|466
+Tomatenketchup|saus|77|1|17.7|0|15|eetlepel||0.8|14.3|0|1.52|462
+Currysaus|saus|129|0.8|29.9|0.3|15|eetlepel||1.5|25.5|0.1|1.6175|584
+Satésaus|saus pindasaus|247|7.5|23.5|13.2|50|portie||2.4|19.5|1.9|1.3775|616
+Tomatensaus voor pasta|saus|68|1.6|6.9|3.3|125|portie||1.8|5.5|0.5|0.8275|1524
+Pesto|saus|444|9|4.4|42.8|15|eetlepel||2.6|2.7|7.6|2.2|2178
+Tomatensoep|soep|45|1.3|6|1.7|250|kom||||||
+Erwtensoep|soep snert|77|4.9|6.3|3|300|kom||2.8|0.5|1.1|0.415|5177
+Whey eiwitpoeder|proteine shake|385|77|7|6|30|schep||||||
+Eiwitreep|proteine reep|369|36.7|26.7|14.8|50|stuk||8.5|3.1|9.1|0.46|5508
+Nasi goreng|afhaal|144|4.4|22.4|3.9|350|portie||0.9|0.7|0.9|0.9125|471
+Bami goreng|afhaal|168|6.6|26.3|3.8|350|portie||1.4|4.8|0.9|0.41|470
