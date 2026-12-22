@@ -163,6 +163,9 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 #wf .rest input{width:2.6em;border:0;background:none;text-align:right;font-weight:800;font-size:16px;min-height:32px;padding:0}
 .tli{display:flex;align-items:center;gap:8px}
 .tli .row{flex:1}
+.kkl{align-items:flex-start}.kkl .add{margin-top:6px}.kkl .mm{line-height:1.5}
+.kkok{display:flex;align-items:center;gap:6px;color:var(--acc);font-size:14px;font-weight:700;padding-top:12px;white-space:nowrap}
+.kkok svg{width:16px;height:16px;flex:none}.kkok svg path{stroke:var(--acc)}
 .tstart{margin-top:10px;flex-wrap:wrap}
 .tstart .fav.op{background:var(--wa);border-color:var(--wa)}.tstart .fav.op button{color:light-dark(#fff,#0d0f11)!important}
 .tstart .fav button{padding:0 16px;color:var(--wa);font-weight:700}
@@ -264,8 +267,8 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 .dagk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
 .dagk button{border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:56px;padding:0;font-size:13px;line-height:1.3}
 .dagk b{display:block;font-size:16px}.dagk button[aria-pressed=true]{background:var(--wa);color:light-dark(#fff,#0d0f11);border-color:var(--wa)}
-.gist{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;margin-top:10px;padding:8px 14px;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);border-radius:14px;background:none;text-align:left;min-height:52px}
-.gist b{color:var(--acc);font-size:15px}.gist .mm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gist i{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-weight:800}
+.gist,.kkb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;margin-top:10px;padding:8px 14px;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);border-radius:14px;background:none;text-align:left;min-height:52px}
+.gist b,.kkb b{color:var(--acc);font-size:15px}.gist .mm,.kkb .mm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gist i,.kkb i{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-weight:800}
 .mli{display:flex;align-items:center;gap:4px}
 .mli .row{flex:1}
 .mx{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--mut);font-size:15px;font-weight:700;padding:0 6px}
@@ -510,7 +513,17 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <h2>Vaste trainingen</h2>
     <p class="hint">Maak je schema één keer aan, bijvoorbeeld Push, Pull en Benen. Bij het loggen kies je de training en staan je oefeningen al klaar.</p>
     <ul id="tlist" class="list"></ul>
+    <button type="button" class="kkb" data-kk="1"><b>Kant-en-klare schema's</b><span class="mm">Kies een bekend schema en voeg het toe</span><i>›</i></button>
     <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button type="button" class="pri" id="newtpl">+ Nieuwe training</button></div>
+  </form>
+
+  <form id="kk" class="sheet" hidden>
+    <h2 id="kkt"></h2>
+    <p class="hint" id="kks"></p>
+    <ul class="list" id="kkb"></ul>
+    <p class="hint" id="kkh"></p>
+    <p class="hint" id="kkm" role="status" hidden></p>
+    <div class="btns" id="kkk"></div>
   </form>
 
   <form id="sf" class="sheet" hidden>
@@ -539,6 +552,7 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 <script src="opslag.js"></script>
 <script src="voeding/voeding.js"></script>
 <script src="training.js"></script>
+<script src="schemas.js"></script>
 <script src="dashboard/gegevens.js"></script>
 <script src="dashboard.js"></script>
 <script>
@@ -993,7 +1007,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl','kk'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function dismiss(){picking?pickDone():close()}
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
@@ -1126,6 +1140,37 @@ function openTpl(t){
   renderEx();loadHist();
   open('wf');
 }
+// Kant-en-klare schema's (schemas.js). Alleen wat je toevoegt, komt bij je eigen trainingen.
+let kkNu=null;
+const kkHeb=naam=>tpls.some(t=>gelijk(t.name,naam));
+const kkMsg=t=>{$('kkm').textContent=t;$('kkm').hidden=!t};
+function openKk(id){
+  kkNu=Schemas.lijst.find(x=>x.id===id)||null;kkMsg('');
+  loadHist();renderKk();open('kk');$('kk').scrollTop=0;
+}
+function renderKk(){
+  const s=kkNu;
+  $('kkt').textContent=s?s.naam:"Kant-en-klare schema's";
+  $('kks').textContent=s?s.uitleg:'Er komt pas iets in je eigen lijst als je een training toevoegt.';
+  $('kkb').innerHTML=s?s.trainingen.map(([n,l],i)=>`<li class="tli kkl"><div class="row"><span class="nm">${esc(n)}</span><span class="mm">${Schemas.training([n,l],kkNamen()).exercises.map(e=>esc(e.name)+' '+e.sets.length+'×'+esc(e.sets[0].reps)).join('<br>')}</span></div>${kkHeb(n)?'<span class="kkok">'+ICON.check+'In je lijst</span>':`<button type="button" class="add" data-kka="${i}" aria-label="${esc(n)} toevoegen">+</button>`}</li>`).join('')
+    :Schemas.lijst.map(x=>`<li><button type="button" class="row" data-kk="${x.id}"><span class="nm">${esc(x.naam)}</span><span class="mm">${x.dagen} dagen per week · ${esc(x.soort)} · ${esc(x.niveau)}</span><b>›</b></button></li>`).join('');
+  $('kkh').innerHTML=s?`Bron: <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.bron)}</a>. Vul zelf je gewicht in.`:'';
+  const open=s?s.trainingen.filter(([n])=>!kkHeb(n)).length:0;
+  $('kkk').innerHTML=s?`<button type="button" class="sec" data-kk="1">Terug</button>${open?`<button type="button" class="pri" data-kka="alle">${open===s.trainingen.length?'Alles toevoegen':'De rest toevoegen'}</button>`:'<button type="button" class="pri" data-tpls="1">Naar mijn trainingen</button>'}`:'<button type="button" class="sec" data-tpls="1">Terug</button>';
+}
+// Namen die je al gebruikt, nieuwste workout eerst.
+const kkNamen=()=>[...hist,...tpls].flatMap(w=>(w.exercises||[]).map(e=>e.name)).filter(Boolean);
+async function kkVoegToe(welke){
+  const s=kkNu;if(!s)return;
+  if(!db){kkMsg('Opslaan kan niet: de opslag is niet beschikbaar.');return}
+  try{
+    await loadHist();
+    const namen=kkNamen(),ts=Date.now();
+    for(const [i,t] of s.trainingen.entries())if((welke==='alle'||i===+welke)&&!kkHeb(t[0]))await db.collection('templates').add({...Schemas.training(t,namen),ts:ts+i});
+    kkMsg('Toegevoegd aan je vaste trainingen.');
+  }catch(e){kkMsg('Toevoegen is mislukt. Probeer het opnieuw.')}
+  renderKk();
+}
 function openSet(){
   $('sgoal').value=r(cfg.goal);$('sp').value=r(cfg.p);$('sc').value=r(cfg.c);$('sfat').value=r(cfg.f);$('sburn').checked=!!cfg.addBurn;
   open('sf');
@@ -1170,6 +1215,8 @@ document.addEventListener('click',e=>{
   else if(d.close)dismiss();
   else if(d.fav){const x=favs.find(f=>f.id===d.fav);if(x){$('fname').value=x.name||'';$('fkcal').value=r(x.kcal);$('fp').value=x.p||'';$('fc').value=x.c||'';$('ffat').value=x.f||'';window.Voeding?.open(x)}}
   else if(d.tpls){renderTpls();open('tf')}
+  else if(d.kk)openKk(d.kk);
+  else if(d.kka){if(!t.disabled){$('kk').querySelectorAll('[data-kka]').forEach(b=>{b.disabled=true});kkVoegToe(d.kka)}}
   else if(d.tpl){const x=tpls.find(t=>t.id===d.tpl);if(x){applyTpl(x);Promise.resolve(loadHist()).then(renderEx)}}
   else if(d.start){const x=tpls.find(t=>t.id===d.start);if(x)startTpl(x)}
   else if(d.te)openTpl(tpls.find(t=>t.id===d.te));
@@ -1272,7 +1319,7 @@ render();
   db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs()},fail);
   db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
   db.collection('plan').onSnapshot(s=>{plan=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
-  db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls();render()},fail);
+  db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls();render();if(!$('kk').hidden)renderKk()},fail);
   subRange();
 })();
 }
