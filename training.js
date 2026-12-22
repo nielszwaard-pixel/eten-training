@@ -41,6 +41,12 @@ const kort=sets=>{
   return g.map(x=>{const zelfde=x.reps.every(v=>v===x.reps[0]);return(zelfde&&x.reps.length>1?x.reps.length+'× ':'')+(x.kg?nl(x.kg)+' kg × ':'')+(zelfde?x.reps[0]:x.reps.join(', '))+(x.kg?'':' herhalingen')}).join(' · ');
 };
 
+// Lichtere sets vóór je zwaarste set zijn opwarming. Geeft per set of hij als opwarming telt.
+function opwarm(sets,name){
+  const kg=sets.map(s=>num(s.kg)),top=Math.max(0,...kg),eerste=kg.indexOf(top);
+  return kg.map((k,i)=>!isHulp(name)&&i<eerste&&k<top*.85);
+}
+
 // Voorstel voor één oefening, volgens dubbele progressie: eerst meer herhalingen binnen het bereik, daarna meer kg.
 // e: {name,muscle,equip,sets:[{pr}]} met in pr het doel uit het schema.
 // keren: eerdere keren, nieuwste eerst: [{date,training,sets:[{reps,kg}]}]. o: {vandaag,training,rustig}.
@@ -55,9 +61,9 @@ function voorstel(e,keren,o){
   if(!bruik.length)return null;
   const zelfde=bruik.filter(k=>o.training&&low(k.training)===low(o.training)),lijst=zelfde.length?zelfde:bruik,v=lijst[0];
   const gebruikt=bruik.flatMap(k=>k.sets.map(s=>s.kg)),hulp=isHulp(e.name);
-  // Lichtere sets vóór je zwaarste set zijn opwarming. Die blijven gelijk en tellen niet mee.
+  // Opwarmsets blijven gelijk en tellen niet mee.
   const top=Math.max(...v.sets.map(s=>s.kg)),eerste=v.sets.findIndex(s=>s.kg===top);
-  const warm=i=>!hulp&&i<eerste&&v.sets[i].kg<top*.85;
+  const isWarm=opwarm(v.sets,e.name),warm=i=>isWarm[i];
   const werk=v.sets.map((s,i)=>i).filter(i=>!warm(i)),laatste=v.sets[v.sets.length-1];
   const vorig=i=>v.sets[i]||laatste,maak=f=>e.sets.map((_,i)=>i<v.sets.length&&warm(i)?{...v.sets[i]}:f(vorig(i),ber[i],i));
   const uit=(soort,sets,tekst)=>({soort,sets,kort:kort(sets),tekst});
@@ -124,7 +130,7 @@ function kiesHerstel(garmin,eigen,vandaag,uur){
   const e=eigen();return e?.date===vandaag?{...e,eigen:true}:null;
 }
 // Garmin noemt een Training Readiness onder 50 laag en onder 25 slecht.
-// De eigen score is strenger verdeeld: 50 is een gewone dag. Tussen 20 en 35 gaf Garmin op dezelfde dagen geen laag herstel, onder 20 meestal wel.
+// De eigen score is strenger verdeeld: 50 is een gewone dag. Tussen 20 en 35 gaf Garmin op dezelfde dagen geen laag herstel, onder 20 de helft van de keren.
 const niveau=(h,vandaag)=>!h||h.date!==vandaag||!(num(h.score)>0)?'':h.eigen?(h.score<20?'laag':'goed'):h.score<25?'slecht':h.score<50?'laag':'goed';
 // Een rustige loop later in dezelfde week om mee te ruilen, zolang de zware loop dan niet naast een andere zware loop valt.
 function ruilMet(run,runs){
@@ -134,6 +140,6 @@ function ruilMet(run,runs){
 }
 const rustigeLoop=run=>{const km=Math.max(3,Math.round(num(run.km)*.7)||6);return{...run,name:'Rustige loop',kind:'Rustig',km,plan:km+' km rustig, in plaats van '+run.name}};
 
-root.Training={voorstel,loopNaam,stap,hoger,bereik,kort,beenTraining,zwaar,botsing,betereDag,kiesHerstel,niveau,ruilMet,rustigeLoop,plus,maandag,dagen};
+root.Training={voorstel,opwarm,isHulp,loopNaam,stap,hoger,bereik,kort,beenTraining,zwaar,botsing,betereDag,kiesHerstel,niveau,ruilMet,rustigeLoop,plus,maandag,dagen};
 if(typeof module!=='undefined')module.exports=root.Training;
 })(typeof window!=='undefined'?window:globalThis);
