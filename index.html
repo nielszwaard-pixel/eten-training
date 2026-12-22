@@ -164,6 +164,7 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 .tli{display:flex;align-items:center;gap:8px}
 .tli .row{flex:1}
 .tstart{margin-top:10px;flex-wrap:wrap}
+.tstart .fav.op{background:var(--wa);border-color:var(--wa)}.tstart .fav.op button{color:light-dark(#fff,#0d0f11)!important}
 .tstart .fav button{padding:0 16px;color:var(--wa);font-weight:700}
 #wf .cell input::placeholder{color:var(--mut);opacity:.75}
 #wf.inline{background:none;padding:0;max-height:none;overflow:visible;border-radius:0;max-width:none;margin:0 0 12px}
@@ -239,6 +240,32 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 .run ol li{padding:8px 12px;border-left:3px solid var(--wa);background:var(--bg);margin-top:4px;font-size:15px;border-radius:0 10px 10px 0}
 .run .btns{margin-top:14px}
 .run .pri{background:var(--wa)}
+.vs{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 8px 10px 14px;border-radius:14px;background:color-mix(in srgb,var(--wa) 10%,var(--card))}
+.vs p{flex:1;margin:0;font-size:13px;line-height:1.4;color:var(--mut)}.vs b{display:block;color:var(--ink);font-size:15px}
+.vs button,.vsal,.wadv button{flex:none;border:0;border-radius:999px;background:var(--wa);color:light-dark(#fff,#0d0f11);font-weight:700;font-size:14px;min-height:44px;padding:0 16px}
+.vsal{display:block;width:100%;margin-top:14px;background:none;border:2px solid var(--wa);color:var(--wa)}
+.vs.ok{background:color-mix(in srgb,#1f8a4c 12%,var(--card))}
+.wadv{background:var(--card);border-left:5px solid var(--c);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.wadv p{margin:4px 0 0;font-size:15px}.wadv button{margin:10px 8px 0 0}.wadv h2{font-size:17px}
+.wk7{list-style:none;margin:8px 0 0;padding:0}
+.wk7 li{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line)}
+.wk7 li:first-child{border-top:0}
+.wkd{flex:none;width:58px;min-height:44px;background:none;border:0;padding:0;text-align:left;color:var(--mut);font-size:14px}
+.nu .wkd{color:var(--wa);font-weight:800}
+.wki{flex:1;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+.wki button,.wki>span{display:flex;align-items:center;gap:6px;border:0;border-radius:12px;min-height:44px;padding:4px 12px;font-size:14px;font-weight:600;text-align:left;background:color-mix(in srgb,var(--wa) 14%,var(--card))}
+.wki .loop{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.wki .mis{opacity:.55}.wki svg{flex:none;width:16px;height:16px}.wki svg path{stroke:#1f8a4c}
+.wkn{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--wa);font-size:24px}
+.wkh{display:flex;align-items:center}.wkh h2{flex:1}.wkh span{color:var(--mut);font-size:14px}
+.wkh .wkn{color:var(--ink)}
+.wkw{margin:10px 0 0;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--c) 18%,var(--card));font-size:14px}
+.wkw button{display:block;background:none;border:0;padding:0;min-height:44px;color:var(--wa);font-weight:700}
+.dagk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+.dagk button{border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:56px;padding:0;font-size:13px;line-height:1.3}
+.dagk b{display:block;font-size:16px}.dagk button[aria-pressed=true]{background:var(--wa);color:light-dark(#fff,#0d0f11);border-color:var(--wa)}
+.gist{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;margin-top:10px;padding:8px 14px;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);border-radius:14px;background:none;text-align:left;min-height:52px}
+.gist b{color:var(--acc);font-size:15px}.gist .mm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gist i{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-weight:800}
 .mli{display:flex;align-items:center;gap:4px}
 .mli .row{flex:1}
 .mx{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--mut);font-size:15px;font-weight:700;padding:0 6px}
@@ -284,6 +311,7 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
   <button type="button" id="upd" class="note" hidden>Er is een nieuwe versie. Tik om te vernieuwen.</button>
   <p id="note" class="note" hidden></p>
   <div id="meals" class="eat"></div>
+  <section id="wadv" class="wadv trn" hidden></section>
   <div id="livewrap" class="trn"></div>
   <section class="card trn run">
     <div class="sh"><h2>Hardlopen</h2><button class="add" data-runs="1">Schema</button></div>
@@ -294,6 +322,7 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <div id="tstart" class="favs tstart"></div>
     <ul id="wlist" class="list"></ul>
   </section>
+  <section class="card trn" id="week7"></section>
   <section class="card eat">
     <h2>Afgelopen 7 dagen</h2>
     <div id="week" class="week"></div>
@@ -348,7 +377,16 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
     <h2 id="amt">Toevoegen</h2>
     <button type="button" class="opt" data-am="ing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-3-2-8-.5-8 5 0 5 3.500 9 6 9 1 0 1.500-.5 2-.5s1 .5 2 .5c2.500 0 6-4 6-9 0-5.500-5-7-8-5zM12 7c0-2 1-4 3-4"/></svg><span><b>Ingrediënten</b><small>Zoek of scan een los product</small></span></button>
     <button type="button" class="opt" data-am="mm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-6 8.500V21H9v-1.500A9 9 0 0 1 3 11zM8 7c0-1.500 1.500-1.500 1.500-3M13 7c0-1.500 1.500-1.500 1.500-3"/></svg><span><b>Mijn maaltijden</b><small>Kies een maaltijd die je hebt opgeslagen</small></span></button>
+    <button type="button" class="opt" data-am="gist" id="amgist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.700L3 8M3 3v5h5M12 7v5l3 2"/></svg><span><b id="amgt"></b><small id="amgs"></small></span></button>
     <div class="btns"><button type="button" class="sec" data-close="1">Annuleren</button></div>
+  </div>
+
+  <div id="pl" class="sheet" role="dialog" aria-labelledby="plt" hidden>
+    <h2 id="plt"></h2>
+    <p class="hint" id="pls"></p>
+    <div id="plb"></div>
+    <p class="hint" id="plm" role="status" hidden></p>
+    <div class="btns" id="plk"></div>
   </div>
 
   <form id="mf" class="sheet" hidden>
@@ -498,6 +536,7 @@ input[type=text],input[type=date],input[type=url],textarea,select{width:100%;fon
 
 <script src="opslag.js"></script>
 <script src="voeding/voeding.js"></script>
+<script src="training.js"></script>
 <script src="dashboard/gegevens.js"></script>
 <script src="dashboard.js"></script>
 <script>
@@ -514,12 +553,12 @@ const MEALS=[['ontbijt','Ontbijt'],['lunch','Lunch'],['diner','Diner'],['snack',
 const C=376.99;
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 // Vooruit bladeren kan 14 dagen, of verder als er nog hardlooptrainingen gepland staan.
-let runs=[];
-const lastDay=()=>{const m=ds(addD(today(),14)),l=runs.reduce((a,x)=>x.date>a?x.date:a,m);return toDay(l)};
+let runs=[],plan=[],wweek=[];
+const lastDay=()=>{const m=ds(addD(today(),14)),l=runs.concat(plan).reduce((a,x)=>x.date>a?x.date:a,m);return toDay(l)};
 const toDay=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
-let uF=null,uW=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
+let uF=null,uW=null,uK=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
 const META={squat:['Benen','Barbell'],bankdrukken:['Borst','Barbell'],'bench press':['Borst','Barbell'],'incline dumbbell press':['Bovenkant borst','Dumbbell'],'converging chest press':['Borst','Krachtapp. – plate loaded'],deadlift:['Rug','Barbell'],'overhead press':['Schouders','Barbell'],'roeien met halter':['Rug','Dumbbell'],'pull-ups':['Rug','Lichaamsgewicht'],'lat pulldown':['Rug','Kabel'],lunges:['Benen','Dumbbell'],'leg press':['Benen','Machine'],'romanian deadlift':['Hamstrings','Barbell'],'hip thrust':['Billen','Barbell'],'biceps curl':['Biceps','Dumbbell'],'triceps pushdown':['Triceps','Kabel'],dips:['Triceps','Lichaamsgewicht'],'schouderpress dumbbell':['Schouders','Dumbbell'],'leg curl':['Hamstrings','Machine'],'leg extension':['Benen','Machine'],kuitheffen:['Kuiten','Machine'],plank:['Core','Lichaamsgewicht']};
 const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Cardio'];
 const EQUIP=['Barbell','Dumbbell','Kabel','Machine','Krachtapp. – plate loaded','Lichaamsgewicht','Kettlebell','Band'];
@@ -551,7 +590,7 @@ function histFor(name){
   for(const w of hist){
     if(w.live||(edit&&w.id===edit.id)||(live&&w.id===live.id))continue;
     const sets=(w.exercises||[]).filter(x=>String(x.name).trim().toLowerCase()===n).flatMap(x=>x.sets||[]).filter(x=>num(x.reps)||num(x.kg));
-    if(sets.length)r.push({date:w.date,sets});
+    if(sets.length)r.push({date:w.date,training:w.name||'',sets});
     if(r.length===10)break;
   }
   return r;
@@ -562,6 +601,27 @@ function histHtml(name){
     const [y,m,d]=h.date.split('-').map(Number),mnd=new Date(y,m-1,d).toLocaleDateString('nl-NL',{month:'short'}).replace('.','');
     return `<div class="hd"><div class="hdt"><span>${mnd}</span><b>${d}</b>${String(y)!==jr?'<span>'+y+'</span>':''}</div><ol>${h.sets.map((x,j)=>`<li><span>Set ${j+1}</span><b>${nl(num(x.reps))||'–'}${num(x.kg)?' <i>x</i> '+nl(num(x.kg))+' kg':' <i>herhalingen</i>'}</b></li>`).join('')}</ol></div>`;
   }).join('')||'<p class="hleeg">Nog geen eerdere keer. Rond je deze workout af, dan zie je hem hier de volgende keer.</p>');
+}
+// Voorstel volgens progressive overload. Alleen tijdens een training, niet in een schema en niet bij een afgeronde workout.
+const T=window.Training;
+const herstel=()=>{let h=window.Opslag?.herstel?.();if(!h||h.date!==ds(today()))try{h=JSON.parse(localStorage.getItem('dashboard-garmin'))?.delen?.readiness||h}catch(e){}return h};
+const moe=()=>/laag|slecht/.test(T.niveau(herstel(),ds(today())));
+const leegEx=e=>!e.done&&!e.sets.some(s=>num(s.reps)||num(s.kg));
+const kanVs=e=>mode==='log'&&(live?!live.fin:!edit)&&!e.done&&!e.vs&&e.name.trim();
+function voorstel(e){
+  if(!kanVs(e))return null;
+  const dag=live?live.date:ds(cur);
+  return T.voorstel(e,histFor(e.name).filter(h=>h.date<=dag),{vandaag:dag,training:$('wname').value.trim(),rustig:dag===ds(today())&&moe()});
+}
+function neemVs(e){
+  const v=voorstel(e);if(!v)return;
+  // Grijs, net als het doel uit het schema: wat je zelf typt gaat voor, een leeg vak wordt bij het opslaan dit getal.
+  e.sets.forEach((s,j)=>{s.pr=String(v.sets[j].reps);s.pk=v.sets[j].kg?String(v.sets[j].kg):''});e.vs=v.kort;
+}
+function vsHtml(e,i){
+  if(e.vs)return e.done?'':`<div class="vs ok"><p><b>${esc(e.vs)}</b>Staat klaar in je sets</p></div>`;
+  const v=voorstel(e);
+  return v?`<div class="vs"><p><b>${esc(v.kort)}</b>${esc(v.tekst)}</p><button type="button" data-vs="${i}" aria-label="Voorstel voor ${esc(e.name)} overnemen">Neem over</button></div>`:'';
 }
 function metaFor(name){
   const k=String(name||'').trim().toLowerCase();if(!k)return null;
@@ -577,10 +637,11 @@ function renderEx(){
       e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div><div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
     }${
       e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
-    }<div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
+    }${vsHtml(e,i)}<div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
       e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>x</span></label><label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label><label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
   }).join('');
+  if(exs.filter(voorstel).length>1)$('exs').insertAdjacentHTML('afterbegin','<button type="button" class="vsal" data-vsal="1">Neem alle voorstellen over</button>');
   if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el)el.focus()}
   $('plhint').hidden=!exs.some(e=>e.sets.some(s=>s.pr||s.pk));
   const uniq=k=>[...new Set(exs.map(e=>e[k]).filter(Boolean))];
@@ -592,7 +653,7 @@ function fillNames(){
   for(const w of hist)for(const e of w.exercises||[])if(e.name)names.add(e.name);
   $('exnames').innerHTML=[...names].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}"></option>`).join('');
 }
-function updPrev(){if(exs.some(e=>e.sp))renderEx()}
+function updPrev(){if(mode==='log'||exs.some(e=>e.sp))renderEx()}
 const ij=k=>k.split('.').map(Number);
 $('exs').addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
@@ -666,10 +727,10 @@ function render(){
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const kc=it.reduce((a,x)=>a+num(x.kcal),0);
     return `<section class="card"><div class="sh"><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':''}</span><button class="add" data-m="${k}">+ Toevoegen</button></div><ul class="list">${
-      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||'<li class="empty">Nog niets gelogd</li>'
-    }</ul></section>`;
+      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||(gist(k).length?'':'<li class="empty">Nog niets gelogd</li>')
+    }</ul>${it.length?'':gistHtml(k)}</section>`;
   }).join('');
-  renderRun();
+  renderRun();renderWeek();renderAdv();renderStart();
   $('wk').textContent=tw.length?r(burned)+' kcal':'';
   const mins=tw.reduce((a,x)=>a+num(x.min),0);
   $('tstats').innerHTML=[[tw.filter(x=>!x.live).length,tw.filter(x=>!x.live).length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
@@ -689,7 +750,20 @@ const isMeal=x=>!!x.isMeal;
 let addTo='ontbijt';
 const mealName=()=>MEALS.find(m=>m[0]===addTo)[1];
 const logged=()=>food.filter(x=>x.date===ds(cur)&&(x.meal||'snack')===addTo);
-function openAdd(m){addTo=m;$('amt').textContent=mealName()+' toevoegen';open('am')}
+// Eten van de dag ervoor overnemen.
+const gist=k=>{const d=ds(addD(cur,-1));return food.filter(x=>x.date===d&&(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0))};
+const gistNaam=()=>ds(cur)===ds(today())?'gisteren':'de dag ervoor';
+const gistTxt=l=>l.map(x=>x.name).join(', ');
+function gistHtml(k){const l=gist(k);return l.length?`<button type="button" class="gist" data-gist="${k}"><b>Neem over van ${gistNaam()}</b><span class="mm">${esc(gistTxt(l))}</span><i>${r(l.reduce((a,x)=>a+num(x.kcal),0))}</i></button>`:''}
+async function neemGist(k){
+  const l=gist(k),ts=Date.now(),date=ds(cur);
+  for(const [i,{id,...x}] of l.entries())await db.collection('food').add({...x,date,ts:ts+i});
+}
+function openAdd(m){
+  addTo=m;$('amt').textContent=mealName()+' toevoegen';
+  const l=gist(m);$('amgist').hidden=!l.length;$('amgt').textContent='Overnemen van '+gistNaam();$('amgs').textContent=gistTxt(l);
+  open('am');
+}
 function mealMsg(t){$('mmsg').textContent=t;$('mmsg').hidden=!t}
 function openMeals(){$('mname').value='';mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
 function renderMeals(){
@@ -749,6 +823,87 @@ $('rg').addEventListener('submit',async e=>{
   if(!o.date)return;if(!o.name){$('rname').focus();return}
   try{if(rid)await db.doc('runs/'+rid).set(o);else await db.collection('runs').add(o);openRuns()}catch(x){rFail()}
 });
+// Weekplanning: krachttrainingen (collectie plan) en het hardloopschema samen, per week.
+const been=n=>T.beenTraining(tpls.find(t=>String(t.name).trim().toLowerCase()===String(n).trim().toLowerCase()),n);
+const kracht=()=>plan.map(p=>({...p,been:been(p.name)}));
+const gelijk=(a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+const klaar=w=>!w.live&&(w.type!=='Kracht'||w.name||(w.exercises||[]).length);
+const dagNaam=d=>toDay(d).toLocaleDateString('nl-NL',{weekday:'long'});
+function weekDag(d){
+  const doen=wweek.filter(w=>w.date===d&&klaar(w)),t=ds(today()),l=[];
+  for(const p of plan.filter(x=>x.date===d)){
+    const i=doen.findIndex(w=>w.type==='Kracht'&&gelijk(w.name,p.name)),ok=i>=0;if(ok)doen.splice(i,1);
+    l.push({t:p.name,p:p.id,ok,mis:!ok&&d<t});
+  }
+  for(const x of runs.filter(y=>y.date===d)){
+    const i=doen.findIndex(w=>w.type==='Hardlopen'),ok=i>=0;if(ok)doen.splice(i,1);
+    l.push({t:x.name+(num(x.km)?' · '+km(x.km):''),r:x.id,ok,loop:true,mis:!ok&&d<t});
+  }
+  for(const w of doen)l.push({t:w.name||(w.type==='Kracht'?w.exercises.map(e=>e.name).slice(0,2).join(', '):w.type),ok:true,loop:w.type==='Hardlopen'});
+  return l;
+}
+function renderWeek(){
+  const ma=T.maandag(ds(cur)),t=ds(today()),dagen=[...Array(7)].map((_,i)=>T.plus(ma,i)),k=kracht(),f=o=>s=>toDay(s).toLocaleDateString('nl-NL',o);
+  const dm=f({day:'numeric',month:'short'}),nu=T.maandag(t),kop=ma===nu?'Deze week':ma===T.plus(nu,7)?'Volgende week':ma===T.plus(nu,-7)?'Vorige week':'Week van '+dm(ma);
+  const let_op=k.filter(p=>p.date>=t&&dagen.includes(p.date)&&!weekDag(p.date).some(x=>x.p===p.id&&x.ok)).map(p=>({p,b:T.botsing(p,runs)})).filter(x=>x.b).map(({p,b})=>{
+    const d=T.betereDag(p,k,runs,t);
+    return `<p class="wkw">${esc(p.name)} op ${dagNaam(p.date)} valt ${b.wanneer} je ${esc(b.loop)}. Je benen zijn dan niet fris.${d?`<button type="button" data-wmv="${esc(p.id)}" data-naar="${d}">Verplaats naar ${dagNaam(d)}</button>`:''}</p>`;
+  }).join('');
+  const mijn=plan.filter(p=>dagen.includes(p.date)),nieuw=mijn.filter(p=>!plan.some(x=>x.date===T.plus(p.date,7)&&gelijk(x.name,p.name)));
+  $('week7').innerHTML=`<div class="wkh"><h2>${kop}</h2><span>${dm(ma)} – ${dm(dagen[6])}</span><button type="button" class="wkn" data-wgo="-7" aria-label="Week terug">‹</button><button type="button" class="wkn" data-wgo="7" aria-label="Week vooruit"${T.plus(ma,7)>ds(lastDay())?' disabled':''}>›</button></div>
+  <ul class="wk7">${dagen.map(d=>`<li class="${d===t?'nu':''}"><button type="button" class="wkd" data-d="${d}" aria-label="Open ${esc(dayTxt(d))}">${f({weekday:'short'})(d).replace('.','')} ${toDay(d).getDate()}</button><div class="wki">${weekDag(d).map(x=>{const c=(x.loop?'loop ':'')+(x.mis?'mis':''),h=(x.ok?ICON.check:'')+esc(x.t);return x.p||x.r?`<button type="button" class="${c}" data-pli="${esc(x.p||x.r)}" data-soort="${x.p?'plan':'runs'}">${h}</button>`:`<span class="${c}">${h}</span>`}).join('')}</div>${d>=t?`<button type="button" class="wkn" data-pln="${d}" aria-label="Krachttraining plannen op ${esc(dayTxt(d))}">+</button>`:''}</li>`).join('')}</ul>${let_op}${mijn.length&&nieuw.length&&T.plus(ma,7)>=nu?'<div class="btns"><button type="button" class="sec" data-wkopie="1">Kopieer kracht naar volgende week</button></div>':''}`;
+}
+const plMsg=t=>{$('plm').textContent=t;$('plm').hidden=!t};
+function planNieuw(d){
+  $('plt').textContent='Kracht op '+dayTxt(d);$('pls').textContent=tpls.length?'Kies een training uit je schema.':'Je hebt nog geen vaste trainingen. Maak er eerst een bij Workouts, onder Schema.';plMsg('');
+  $('plb').innerHTML='<ul class="list">'+tpls.map(t=>`<li><button type="button" class="row" data-plt="${esc(t.id)}" data-naar="${d}"><span class="nm">${esc(t.name)}</span><b>+</b></button></li>`).join('')+'</ul>';
+  $('plk').innerHTML='<button type="button" class="sec" data-close="1">Annuleren</button>';open('pl');$('pl').scrollTop=0;
+}
+function planItem(c,id){
+  const x=(c==='plan'?plan:runs).find(y=>y.id===id);if(!x)return;
+  const ma=T.maandag(x.date),t=ds(today()),tpl=c==='plan'&&tpls.find(y=>gelijk(y.name,x.name));
+  $('plt').textContent=x.name;$('pls').textContent=[dayTxt(x.date),c==='runs'?runSub(x):''].filter(Boolean).join(' · ');plMsg('');
+  $('plb').innerHTML='<label>Verplaats naar</label><div class="dagk">'+[...Array(7)].map((_,i)=>{const d=T.plus(ma,i);return `<button type="button" data-wmv="${esc(id)}" data-soort="${c}" data-naar="${d}" aria-pressed="${d===x.date}" aria-label="${esc(dayTxt(d))}">${toDay(d).toLocaleDateString('nl-NL',{weekday:'short'}).slice(0,2)}<b>${toDay(d).getDate()}</b></button>`}).join('')+`</div><label for="pld">Of een andere datum</label><input type="date" id="pld" value="${x.date}">`;
+  $('pld').onchange=e=>{if(e.target.value)verplaats(c,id,e.target.value)};
+  $('plk').innerHTML=(c==='plan'?`<button type="button" class="del" data-pldel="${esc(id)}">Weghalen</button>`:`<button type="button" class="sec" data-run="${esc(id)}">Bewerken</button>`)+'<button type="button" class="sec" data-close="1">Sluiten</button>'+(tpl&&x.date===t?`<button type="button" class="pri" data-start="${esc(tpl.id)}">Start</button>`:'');
+  open('pl');$('pl').scrollTop=0;
+}
+async function verplaats(c,id,d){
+  const x=(c==='plan'?plan:runs).find(y=>y.id===id);if(!x||!db)return;
+  if(x.date===d){close();return}
+  const {id:_,...o}=x;try{await db.doc(c+'/'+id).set({...o,date:d});close()}catch(e){plMsg('Verplaatsen is mislukt. Probeer het opnieuw.');note('Verplaatsen is mislukt. Probeer het opnieuw.')}
+}
+// Advies bij een lage Training Readiness: minder sets, of een zware loop ruilen voor een rustige. Alleen voor vandaag.
+const RUIL='loop-geruild';
+const geruild=()=>{try{const g=JSON.parse(localStorage.getItem(RUIL));return g&&g.dag===ds(today())?g:null}catch(e){return null}};
+function renderAdv(){
+  const t=ds(today()),h=herstel(),n=T.niveau(h,t),el=$('wadv'),g=geruild();
+  if(ds(cur)!==t||(n!=='laag'&&n!=='slecht'&&!g)){el.hidden=true;return}
+  const gelopen=wweek.some(w=>w.date===t&&w.type==='Hardlopen'&&klaar(w)),run=!gelopen&&runs.find(x=>x.date===t&&T.zwaar(x)&&!/wedstrijd/i.test(x.kind||'')),p=[];
+  if(n==='laag'||n==='slecht'){
+    if(live&&live.date===t){if(live.minder)p.push('<p>Je doet vandaag één set minder per oefening.</p>');else if(exs.some(kanMinder))p.push('<p>Doe vandaag per oefening één set minder en verhoog je gewicht niet.</p><button type="button" data-minder="1">Eén set minder</button>')}
+    else if(plan.some(x=>x.date===t&&!weekDag(t).some(y=>y.p===x.id&&y.ok)))p.push('<p>Doe bij je krachttraining één set minder per oefening. Na de start kan dat met één tik.</p>');
+    if(run){const r=T.ruilMet(run,runs);p.push(`<p>Je ${esc(T.loopNaam(run))} is zwaar voor vandaag. ${r?'Ruil hem met je rustige loop van '+dagNaam(r.date)+'.':'Maak er een rustige loop van.'}</p><button type="button" data-ruil="${esc(run.id)}">${r?'Ruilen':'Maak hem rustig'}</button>`)}
+    if(!p.length&&!g)p.push(n==='slecht'?'<p>Neem rust, of beweeg alleen heel rustig.</p>':'<p>Doe het vandaag rustig aan.</p>');
+  }
+  if(g&&!gelopen)p.push('<p>Je loop van vandaag is aangepast.</p><button type="button" data-ruilterug="1">Zet terug</button>');
+  el.innerHTML=(n==='laag'||n==='slecht'?`<h2>Je herstel is ${n==='slecht'?'erg ':''}laag</h2><p class="mm">Training Readiness ${r(h.score)}${h.time?', om '+esc(h.time):''}</p>`:'')+p.join('');
+  el.hidden=!p.length;
+}
+const kanMinder=e=>!e.done&&e.sets.length>2&&!num(e.sets[e.sets.length-1].reps)&&!num(e.sets[e.sets.length-1].kg);
+async function ruilLoop(id){
+  const a=runs.find(x=>x.id===id);if(!a)return;
+  const b=T.ruilMet(a,runs),oud=b?[a,b]:[a],zet=({id,...o})=>db.doc('runs/'+id).set(o);
+  try{
+    localStorage.setItem(RUIL,JSON.stringify({dag:ds(today()),oud}));
+    if(b){await zet({...a,date:b.date});await zet({...b,date:a.date})}else await zet(T.rustigeLoop(a));
+  }catch(e){note('Aanpassen is mislukt. Probeer het opnieuw.')}
+}
+async function ruilTerug(){
+  const g=geruild();if(!g)return;
+  try{for(const {id,...o} of g.oud)if(runs.some(x=>x.id===id))await db.doc('runs/'+id).set(o);localStorage.removeItem(RUIL);render()}catch(e){note('Terugzetten is mislukt. Probeer het opnieuw.')}
+}
+addEventListener('herstel',()=>{render();if(mode==='log'&&live)renderEx()});
 const itemsOf=x=>x.items||[{name:(x.parts||[]).join(', '),kcal:x.kcal,p:x.p,c:x.c,f:x.f}];
 // Een ingrediënt met src (waarden per 100 g) en amt rekent zijn macro's zelf uit.
 const linked=x=>!!x.src&&num(x.amt)>0;
@@ -824,7 +979,9 @@ function fail(e){if(timer){clearTimeout(timer);timer=null}note('Gegevens laden l
 
 function subRange(){
   if(!db)return;
-  uF&&uF();uW&&uW();
+  uF&&uF();uW&&uW();uK&&uK();
+  const ma=T.maandag(ds(cur));wweek=[];
+  uK=db.collection('workouts').where('date','>=',ma).where('date','<=',T.plus(ma,6)).onSnapshot(s=>{wweek=s.docs.map(d=>({...d.data(),id:d.id}));renderWeek();renderAdv()},fail);
   const a=ds(addD(cur,-6)),b=ds(cur);
   uF=db.collection('food').where('date','>=',a).where('date','<=',b).onSnapshot(s=>{food=s.docs.map(d=>({...d.data(),id:d.id}));loaded(s);render()},fail);
   uW=db.collection('workouts').where('date','>=',a).where('date','<=',b).onSnapshot(s=>{work=s.docs.map(d=>({...d.data(),id:d.id}));loaded(s);render()},fail);
@@ -834,7 +991,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 function open(id){
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
 function dismiss(){picking?pickDone():close()}
 function close(){window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
@@ -856,7 +1013,7 @@ function openFood(meal,item){
   $('ff').scrollTop=0;
   if(!item)setTimeout(()=>$(window.Voeding?'vq':'fname').focus(),50);
 }
-const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
+const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,...(e.vs?{vs:e.vs}:{}),sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
 function loadHist(){
   fillNames();
   if(!db)return Promise.resolve();
@@ -865,7 +1022,12 @@ function loadHist(){
 function renderTpls(){
   $('tpls').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-tpl="${esc(t.id)}">${esc(t.name)}</button></span>`).join('');
   $('tlist').innerHTML=tpls.map(t=>`<li class="tli"><button type="button" class="row" data-te="${esc(t.id)}"><span class="nm">${esc(t.name)}</span><b>›</b></button><button type="button" class="add" data-start="${esc(t.id)}">Start</button></li>`).join('')||'<li class="empty">Nog geen vaste trainingen</li>';
-  $('tstart').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-start="${esc(t.id)}">▶ ${esc(t.name)}</button></span>`).join('');
+  renderStart();
+}
+// Staat er vandaag een krachttraining gepland, dan staat die vooraan.
+function renderStart(){
+  const d=ds(cur),op=t=>plan.some(p=>p.date===d&&gelijk(p.name,t.name))&&!work.some(w=>w.date===d&&!w.live&&gelijk(w.name,t.name));
+  $('tstart').innerHTML=[...tpls].sort((a,b)=>op(b)-op(a)).map(t=>`<span class="fav${op(t)?' op':''}"><button type="button" data-start="${esc(t.id)}">▶ ${esc(t.name)}${op(t)?' · gepland':''}</button></span>`).join('');
 }
 function applyTpl(t){
   $('wtype').value=t.type||'Kracht';
@@ -918,12 +1080,12 @@ function prepWork(item){
 let live=null,saveT=null,finT=null,finOk=false;const skipDock=new Set();
 const wid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const priBtn=()=>$('wf').querySelector(':scope>.btns .pri');
-function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true}}
+function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,...(x.vs?{vs:x.vs}:{}),sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true,...(live.minder?{minder:true}:{})}}
 function saveLive(){clearTimeout(saveT);saveT=null;if(live&&db)db.doc('workouts/'+live.id).set(liveObj()).catch(e=>note('Opslaan mislukt ('+(e&&e.code||'fout')+').'))}
 function queueSave(){if(!live||live.fin)return;clearTimeout(saveT);saveT=setTimeout(saveLive,700)}
 function dock(title){const f=$('wf');$('livewrap').appendChild(f);f.classList.add('inline');f.hidden=false;$('wft').textContent=title||'Training';$('tplwrap').hidden=true;$('savetplw').hidden=true;$('wdel').hidden=false;$('flowb').hidden=false;$('wres').hidden=true;$('flowb').textContent=exs.some(x=>x.done||x.sets.some(s=>num(s.reps)||num(s.kg)))?'Verder in begeleide flow':'Start begeleide flow';const b=priBtn();b.type='button';b.textContent='Workout afronden'}
 function undock(){if(!live)return;if(saveT)saveLive();stopT();const f=$('wf');f.classList.remove('inline');f.hidden=true;$('flowb').hidden=true;clearTimeout(finT);const b=priBtn();b.type='submit';b.textContent='Opslaan';$('ov').appendChild(f);live=null;render()}
-function dockW(w){if(live)return;live={id:w.id,date:w.date,ts:w.ts||Date.now()};prepWork(w);dock(w.name||w.type);loadHist()}
+function dockW(w){if(live)return;live={id:w.id,date:w.date,ts:w.ts||Date.now(),minder:!!w.minder};prepWork(w);dock(w.name||w.type);loadHist()}
 function startTpl(t){if(live)undock();close();setTab('training');live={id:wid(),date:ds(cur),ts:Date.now()};prepWork(null);applyTpl(t);$('wtype').value=t.type||'Kracht';$('wname').value=t.name||'';dock(t.name);saveLive();Promise.resolve(loadHist()).then(()=>{if(live){renderEx();queueSave()}});scrollTo(0,0)}
 const fl={i:0,j:0,rest:false,end:0,dur:1,int:null};
 function openFlow(){if(!exs.length)return;const leeg=s=>!num(s.reps)&&!num(s.kg);fl.i=Math.max(0,exs.findIndex(e=>!e.done&&(!e.sets.length||e.sets.some(leeg))));fl.j=Math.max(0,exs[fl.i].sets.findIndex(leeg));fl.rest=false;$('flow').hidden=false;document.body.style.overflow='hidden';stopT();renderFlow()}
@@ -941,7 +1103,7 @@ function renderFlow(){
     flTick();
   }else{
     const chips=[e.muscle,e.equip].filter(Boolean);
-    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label><span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label></div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span></div><div class="flcard hist" id="flhist">${histHtml(e.name)}</div>`;
+    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label><span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label></div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span>${vsHtml(e,fl.i)}</div><div class="flcard hist" id="flhist">${histHtml(e.name)}</div>`;
     $('flmain').textContent='Set afronden';
   }
   $('flcount').innerHTML='oefening <b>'+(fl.i+1)+'</b> / '+exs.length;
@@ -977,6 +1139,19 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if(live&&t.closest('#wf'))setTimeout(queueSave);
   if(d.m)openAdd(d.m);
+  else if(d.vs!==undefined){neemVs(exs[+d.vs]);queueSave();renderEx();if(!$('flow').hidden)renderFlow()}
+  else if(d.vsal){exs.forEach(neemVs);queueSave();renderEx()}
+  else if(d.gist||d.am==='gist'){if(!t.disabled){t.disabled=true;save(()=>neemGist(d.gist||addTo)).finally(()=>{t.disabled=false})}}
+  else if(d.wgo){const x=addD(cur,+d.wgo),l=lastDay();go(x>l?l:x)}
+  else if(d.pln)planNieuw(d.pln);
+  else if(d.pli)planItem(d.soort,d.pli);
+  else if(d.plt){const x=tpls.find(y=>y.id===d.plt);if(x&&!t.disabled){t.disabled=true;save(()=>db.collection('plan').add({date:d.naar,name:x.name})).finally(()=>{t.disabled=false})}}
+  else if(d.wmv)verplaats(d.soort||'plan',d.wmv,d.naar);
+  else if(d.pldel)save(()=>db.doc('plan/'+d.pldel).delete());
+  else if(d.wkopie){const ma=T.maandag(ds(cur)),zo=T.plus(ma,6),l=plan.filter(p=>p.date>=ma&&p.date<=zo&&T.plus(p.date,7)>=ds(today())&&!plan.some(x=>x.date===T.plus(p.date,7)&&gelijk(x.name,p.name)));if(!t.disabled){t.disabled=true;save(async()=>{for(const p of l)await db.collection('plan').add({date:T.plus(p.date,7),name:p.name});go(toDay(T.plus(ma,7)))})}}
+  else if(d.minder){if(live){for(const x of exs)if(kanMinder(x)){x.sets.pop();delete x.vs}live.minder=true;queueSave();renderEx();renderAdv()}}
+  else if(d.ruil){if(!t.disabled){t.disabled=true;ruilLoop(d.ruil)}}
+  else if(d.ruilterug)ruilTerug();
   else if(d.am==='ing')openFood(addTo);
   else if(d.am==='mm')openMeals();
   else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x&&!t.disabled){t.disabled=true;save(()=>logMeal(x)).finally(()=>{t.disabled=false})}}
@@ -1044,7 +1219,7 @@ $('wf').addEventListener('submit',e=>{
   e.preventDefault();
   if(live&&!finOk)return;
   const id=live?live.id:edit&&edit.id;
-  const ex=(keepEmpty,tpl)=>exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!tpl&&!!x.done,sets:x.sets.map(s=>({reps:tpl?rng(s.reps)||rng(s.pr):num(s.reps)||num(s.pr),kg:num(s.kg)||num(s.pk),rest:num(s.rest)})).filter(s=>keepEmpty||s.reps||s.kg)})).filter(x=>x.name);
+  const ex=(keepEmpty,tpl)=>exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!tpl&&!!x.done,sets:x.sets.map(s=>({reps:tpl?rng(s.reps)||rng(s.pr):num(s.reps)||num(s.pr),kg:num(s.kg)||(x.vs&&leegEx(x)?0:num(s.pk)),rest:num(s.rest)})).filter(s=>keepEmpty||s.reps||s.kg)})).filter(x=>x.name);
   if(mode==='tpl'){
     const o={name:$('wname').value.trim(),type:$('wtype').value,exercises:ex(true,true),ts:edit&&edit.ts||Date.now()};
     if(!o.name){$('wname').focus();return}
@@ -1094,7 +1269,8 @@ render();
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};render()},fail);
   db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs()},fail);
   db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
-  db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls()},fail);
+  db.collection('plan').onSnapshot(s=>{plan=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
+  db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls();render()},fail);
   subRange();
 })();
 }

@@ -2,7 +2,7 @@
 // zodat de rest van de app ongewijzigd blijft. Daarnaast: back-up maken en terugzetten,
 // en nieuwe gegevens doorsturen naar een eigen Google Sheet (alleen als die gekoppeld is).
 {
-const COLS=['food','workouts','templates','favorites','products','settings','runs'];
+const COLS=['food','workouts','templates','favorites','products','settings','runs','plan'];
 const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const subs=new Set();
 const low=s=>String(s??'').trim().toLowerCase();
@@ -14,7 +14,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 let idb,sheet=null;
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
-const SHEETS=['food','workouts','settings','runs'];
+const SHEETS=['food','workouts','settings','runs','plan'];
 async function start(){
   const q=indexedDB.open('eten-training',1);
   q.onupgradeneeded=()=>{for(const n of ['docs','wacht','sync'])q.result.createObjectStore(n)};
@@ -137,7 +137,8 @@ async function flush(inPull){
   busy=false;status();
 }
 // Schema en maaltijden ophalen die in de Sheet zijn ingevuld.
-let readAt=0;
+let readAt=0,herstel=null;
+try{herstel=JSON.parse(localStorage.getItem('herstel'))}catch(e){}
 function group(list,key){
   const m=new Map();
   for(const r of Array.isArray(list)?list:[]){
@@ -160,6 +161,7 @@ async function pull(){
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
     hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
     if(!queue.size)problem='';
+    if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('herstel'))}
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
     if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=3;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
@@ -190,7 +192,7 @@ function toExercises(rows,old){
     .concat((old||[]).filter(e=>!e.sets?.length&&!g.some(x=>low(x.name)===low(e.name))));
 }
 async function merge(j,to){
-  const hasRuns=Array.isArray(j.runs);
+  const hasRuns=Array.isArray(j.runs),hasPlan=Array.isArray(j.plan);
   const full=Array.isArray(j.eten)&&Array.isArray(j.workouts)&&Array.isArray(j.sets);
   const quiet=[],send=[],here=new Set();let all=true,n=0;
   const wait=p=>queue.has(p)?!(all=false):false;
@@ -230,6 +232,13 @@ async function merge(j,to){
     const d={date:r[1],name:str(r[2]),kind:str(r[3]),km:num(r[4]),plan:str(r[5])},o=mem.runs.get(id);
     if(!o||Object.keys(d).some(k=>d[k]!==o[k]))quiet.push(['runs',id,d]);
   }
+  // Krachttrainingen op een dag, voor de weekplanning.
+  for(const r of hasPlan?j.plan:[]){
+    const id=str(r[0]),p='plan/'+id;here.add(p);
+    if(!r[1]||!str(r[2])||wait(p))continue;
+    const d={date:r[1],name:str(r[2])},o=mem.plan.get(id);
+    if(!o||o.date!==d.date||o.name!==d.name)quiet.push(['plan',id,d]);
+  }
   // Trainingen en maaltijden, op naam.
   const r1=x=>Math.round(x*10)/10;
   const plan=l=>(l||[]).map(e=>[str(e.name),str(e.muscle),str(e.equip),(e.sets||[]).map(s=>[rng(s.reps),num(s.kg),num(s.rest)||90])]);
@@ -266,16 +275,18 @@ async function merge(j,to){
   }
   // Weg uit de Sheet, terwijl het er bij de vorige keer nog stond: ook hier verwijderen.
   // Net gekoppeld: vul de Sheet aan met wat alleen op dit toestel staat.
-  for(const c of SHEETS)if(c==='runs'?hasRuns:full&&to.fresh)for(const [id,d] of mem[c]){
+  // Tabbladen die er later bij kwamen, worden ook bij een bestaande koppeling aangevuld.
+  const los={runs:hasRuns,plan:hasPlan};
+  for(const c of SHEETS)if(c in los?los[c]:full&&to.fresh)for(const [id,d] of mem[c]){
     const p=c+'/'+id;
-    if(!d.live&&!queue.has(p)&&!(c==='runs'&&seen.has(p))&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
+    if(!d.live&&!queue.has(p)&&!(c in los&&seen.has(p))&&(c==='settings'?!g:!here.has(p)))send.push([c,id,d]);
   }
   const lost={};
   for(const p of seen){
     if(here.has(p)||queue.has(p))continue;
     const [k,x]=split(p);
     if(k==='schema'||k==='maaltijd'){const f=byName(k,x);if(f)(lost[k]??=[]).push([k==='schema'?'templates':'favorites',f[0]])}
-    else if((k==='runs'?hasRuns:full)&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
+    else if((k in los?los[k]:full)&&mem[k]?.has(x)&&!mem[k].get(x).live)(lost[k]??=[]).push([k,x]);
   }
   for(const [k,l] of Object.entries(lost)){
     // Zoveel tegelijk, of een heel tabblad leeg, is eerder een vergissing.
@@ -333,7 +344,7 @@ const vraagSheet=async o=>{
   const x=await fetch(sheet.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:sheet.key,...o}),signal:AbortSignal.timeout(60000)});
   return x.json();
 };
-window.Opslag={dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf}),bewaar:delen=>vraagSheet({actie:'bewaar',delen})};
+window.Opslag={herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf}),bewaar:delen=>vraagSheet({actie:'bewaar',delen})};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
