@@ -89,7 +89,18 @@ async function stuur(){
   for(const d in mee)if(wacht[d]===mee[d])delete wacht[d];
   put(GEWICHT,JSON.stringify(wacht));
 }
+// Wanneer de cijfers voor het laatst zijn opgehaald, met de datum erbij als dat niet vandaag was.
+function tijd(){
+  $('dref').hidden=!eigen;$('dref').disabled=!!busy;
+  const o=garmin?.op&&new Date(garmin.op),nu=new Date();
+  $('dtijd').textContent=busy?'Ophalen…':!o?'':o.toDateString()===nu.toDateString()?o.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):o.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  $('dref').setAttribute('aria-label',(o?'Laatst bijgewerkt '+o.toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'})+'. ':'')+'Vernieuwen');
+}
+$('dref').onclick=()=>refresh();
 function render(){
+  tijd();
+  // Een kader dat niet in beeld is heeft geen maat, dan mislukken de grafieken.
+  if(!on)return;
   if(eigen)page=eigen;
   $('dset').hidden=$('doff').hidden=!!eigen||!link;
   if(eigen)delete $('dform').dataset.open;
@@ -126,7 +137,8 @@ async function eerst(){
   return'Bijgewerkt';
 }
 function refresh(){
-  return busy??=(async()=>{
+  if(busy)return busy;
+  busy=(async()=>{
     try{const t=await eerst();if(t)return t}
     catch(e){
       if(garmin||!link){
@@ -153,9 +165,10 @@ function refresh(){
       say((net?'Geen verbinding met je dashboard.':'Je dashboard is nu niet te laden.')+(page?' Je ziet de laatst opgehaalde versie.':''));
       return net?'Geen verbinding':'Laden mislukt';
     }
-  })().finally(()=>{busy=null});
+  })().finally(()=>{busy=null;tijd()});
+  tijd();return busy;
 }
-const maybe=()=>{if(on&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
+const maybe=()=>{if((on||Object.keys(wacht).length)&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
 addEventListener('message',async e=>{
   const f=frame?.contentWindow,d=e.data;if(!f||e.source!==f||!d)return;
   if(d.dash==='opslag'&&d.saved&&typeof d.saved==='object'){
@@ -167,6 +180,7 @@ addEventListener('message',async e=>{
 });
 // Gewicht invullen, wijzigen of verwijderen.
 const nl=n=>String(n).replace('.',','),dag=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+let gwT=0;$('gwopen').onclick=()=>openGewicht();
 const gwHint=t=>{$('gwmsg').textContent=t;$('gwmsg').hidden=!t};
 function kiesDag(d){
   const g=gewichten();
@@ -183,6 +197,7 @@ function openGewicht(){
 }
 async function zetGewicht(d,kg){
   wacht[d]=kg;put(GEWICHT,JSON.stringify(wacht));window.close();
+  $('gwtxt').textContent=kg===null?'Verwijderd':'Bewaard';clearTimeout(gwT);gwT=setTimeout(()=>{$('gwtxt').textContent='Gewicht'},2500);
   try{await bouw()}catch(e){}render();
   // Loopt er al een verversing, dan kan die dit gewicht net gemist hebben.
   if(busy)await busy;
@@ -219,5 +234,6 @@ $('doff').onclick=()=>{
   link=page=shown=null;for(const k of [LINK,PAGE])put(k,null);
   frame?.remove();frame=null;screen='';delete $('dform').dataset.open;say('');render();
 };
+maybe();
 window.Dashboard={async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
 }
