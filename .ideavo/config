@@ -1,0 +1,27 @@
+{
+  "systemSetup": [],
+  "templateName": "custom",
+  "projectDependencies": [],
+  "codeChecks": [],
+  "buildSteps": [],
+  "runStep": [
+    {
+      "name": "Run Dev Server",
+      "command": "python3 -m http.server 4000 --bind 0.0.0.0",
+      "port": 4000
+    }
+  ],
+  "deploySteps": [],
+  "cleanupFiles": [
+    ".env",
+    ".ideavo/config",
+    ".ideavo/template"
+  ],
+  "packageManager": "npm",
+  "envPaths": [
+    {
+      "name": "default",
+      "path": ".env"
+    }
+  ]
+}
