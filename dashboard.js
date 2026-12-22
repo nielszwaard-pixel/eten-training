@@ -1,10 +1,14 @@
-// Het 2027 dashboard als derde tab. De pagina staat ergens anders online en bevat persoonlijke gegevens.
-// Deze code is openbaar, dus het adres staat hier niet in: dat plak je één keer in de app en blijft op het toestel.
+// De tab Dashboard. De schermen staan in dashboard/scherm.html, de berekeningen in dashboard/gegevens.js.
+// Eten, workouts, doelen en hardloopschema komen uit de app, de Garmin-cijfers via het script van je eigen Sheet.
+// Deze code is openbaar: alles wat persoonlijk is blijft op het toestel en in de Sheet.
+// Zolang de Sheet nog een ouder script heeft, blijft de eerdere manier werken: een los dashboard via een link.
 {
 const $=i=>document.getElementById(i);
-const LINK='dashboard-link',PAGE='dashboard-pagina',STORE='dashboard-opslag',EVERY=5*60000;
+const LINK='dashboard-link',PAGE='dashboard-pagina',STORE='dashboard-opslag',GARMIN='dashboard-garmin',EVERY=5*60000;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+let garmin=null;try{garmin=JSON.parse(get(GARMIN))}catch(e){}
+let eigen=null,oud=false,geenSheet=false; // eigen: het ingebouwde dashboard, klaar om te tonen
 let link=get(LINK),page=get(PAGE),shown=null,screen='',checked=0,busy=null,on=false,frame=null;
 
 // Draait in de pagina zelf, vóór de eigen scripts. Het dashboard zit in een afgeschermd kader en kan dus niet
@@ -39,15 +43,50 @@ function saved(){
   let o={};try{o=JSON.parse(get(STORE))||{}}catch(e){}
   return o;
 }
+const tekst=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.text()};
+let scherm=null;
+async function laadScherm(){
+  if(scherm)return scherm;
+  const [h,b]=await Promise.all([tekst('dashboard/scherm.html'),fetch('jakarta.woff2').then(r=>r.blob())]);
+  // Het afgeschermde kader kan niet bij de bestanden van de app, dus het lettertype gaat erin mee.
+  const font=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
+  return scherm=h.replace('/*FONT*/',()=>'@font-face{font-family:"Plus Jakarta Sans";src:url('+font+') format("woff2");font-weight:400 800}');
+}
+let maakT='';
+async function bouw(){
+  if(!garmin)return;
+  const db=await window.claude.use('db'),lijst=async c=>(await db.collection(c).get()).docs.map(d=>({...d.data(),id:d.id}));
+  const [food,workouts,runs,goal,h]=await Promise.all([lijst('food'),lijst('workouts'),lijst('runs'),db.doc('settings/main').get(),laadScherm()]);
+  const d=window.Gegevens.maak({garmin,food,workouts,runs,goal:goal.data()||{}}),t=JSON.stringify({...d,pulled:''});
+  // Alleen opnieuw tekenen als er iets is veranderd. Zo blijf je op dezelfde plek in het scherm.
+  if(t===maakT)return;
+  maakT=t;eigen=h.replace('/*DATA*/',()=>JSON.stringify(d).replace(/</g,'\\u003c'));
+}
+// Haalt nieuwe Garmin-cijfers op. Meestal de laatste twee weken, één keer per week alles.
+async function haal(){
+  const vol=!garmin?.vol||Date.now()-garmin.vol>7*864e5||!garmin.van;
+  let j;try{j=await window.Opslag.dashboard(vol?'':window.Gegevens.add(window.Gegevens.ds(new Date()),-14))}catch(e){throw Error('net')}
+  geenSheet=!j;if(!j)return;
+  if(!j.dash&&garmin)throw Error('script');
+  oud=!j.dash;if(oud)return;
+  if(!j.ok)throw Error('script');
+  const nieuw=j.garmin?window.Gegevens.samen(vol?null:garmin,j):{...garmin,delen:j.delen};
+  garmin={...nieuw,garmin:j.garmin,op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
+  put(GARMIN,JSON.stringify(garmin));
+}
 function render(){
-  $('dform').hidden=!!link&&!$('dform').dataset.open;
-  $('doff').hidden=$('dset').hidden=!link;
+  if(eigen)page=eigen;
+  $('dset').hidden=$('doff').hidden=!!eigen||!link;
+  if(eigen)delete $('dform').dataset.open;
+  $('dform').hidden=!!eigen||(!!link&&!$('dform').dataset.open);
+  $('dhelp').textContent=geenSheet?'Koppel eerst je Google Sheet. Dat doe je bovenaan Eten, bij de knop met de schuifjes.':'Je Google Sheet heeft nog een ouder script. Zet daar het nieuwe script in, dan verschijnt je dashboard hier vanzelf. Tot die tijd kun je de link van je losse dashboard plakken.';
+  $('dhelp').hidden=!geenSheet&&!oud;
   if(page&&!frame){
     frame=document.createElement('iframe');frame.id='dframe';frame.title='2027 dashboard';frame.setAttribute('sandbox','allow-scripts');
     document.querySelector('.dash').append(frame);
   }
   if(frame)frame.hidden=!$('dform').hidden;
-  if(!page||page===shown)return;
+  if(!page||page===shown||frame.hidden)return;
   shown=page;
   const add='<script>('+inside+')('+js(saved())+','+js(screen)+')</'+'script>';
   // Via functies, want $ heeft in een vervangtekst een eigen betekenis.
@@ -62,9 +101,26 @@ async function load(url){
   if(!isDash(t))throw Error('pagina');
   return t;
 }
+async function eerst(){
+  if(!garmin)say('Dashboard ophalen…');
+  await haal();
+  if(oud||geenSheet)return'';
+  await bouw();checked=Date.now();render();
+  say(garmin.garmin?'':'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.');
+  return'Bijgewerkt';
+}
 function refresh(){
-  if(!link)return Promise.resolve('');
   return busy??=(async()=>{
+    try{const t=await eerst();if(t)return t}
+    catch(e){
+      if(garmin||!link){
+        checked=Date.now()-EVERY+60000;render();
+        say((e.message==='net'?'Geen verbinding met je Google Sheet.':'Je Garmin-cijfers zijn nu niet op te halen.')+(garmin?' Je ziet de laatst opgehaalde cijfers.':''));
+        return e.message==='net'?'Geen verbinding':'Ophalen mislukt';
+      }
+    }
+    render();
+    if(!link){checked=Date.now();say('');return''}
     const from=link;
     if(!page)say('Dashboard ophalen…');
     try{
@@ -79,8 +135,8 @@ function refresh(){
       const net=e.message==='net';
       say((net?'Geen verbinding met je dashboard.':'Je dashboard is nu niet te laden.')+(page?' Je ziet de laatst opgehaalde versie.':''));
       return net?'Geen verbinding':'Laden mislukt';
-    }finally{busy=null}
-  })();
+    }
+  })().finally(()=>{busy=null});
 }
 const maybe=()=>{if(on&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
 addEventListener('message',async e=>{
@@ -89,7 +145,7 @@ addEventListener('message',async e=>{
     // Elke dag heeft een eigen lijstje. Alleen de laatste blijven staan.
     put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
   }else if(d.dash==='scherm')screen=String(d.k);
-  else if(d.dash==='ververs'){const tekst=await refresh();f.postMessage({dash:'antwoord',tekst},'*')}
+  else if(d.dash==='ververs'){const tekst=await refresh();frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
 });
 document.addEventListener('visibilitychange',maybe);
 addEventListener('online',()=>{checked=0;maybe()});
@@ -107,8 +163,8 @@ $('dform').onsubmit=async e=>{
   b.disabled=false;
 };
 $('doff').onclick=()=>{
-  link=page=shown=null;for(const k of [LINK,PAGE,STORE])put(k,null);
+  link=page=shown=null;for(const k of [LINK,PAGE])put(k,null);
   frame?.remove();frame=null;screen='';delete $('dform').dataset.open;say('');render();
 };
-window.Dashboard={show(v){on=v;if(v){render();maybe()}}};
+window.Dashboard={async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
 }

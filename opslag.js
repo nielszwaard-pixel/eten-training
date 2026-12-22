@@ -327,6 +327,12 @@ document.addEventListener('visibilitychange',()=>{if(queue.size)flush();if(!docu
 // Op een computer blijft de app vaak open staan.
 addEventListener('focus',()=>pull());
 setInterval(()=>{if(!document.hidden)pull()},60000);
+// Voor het dashboard: Garmin-cijfers via hetzelfde script. Geeft null als er geen Sheet gekoppeld is.
+window.Opslag={async dashboard(vanaf){
+  await ready;if(!sheet)return null;
+  const x=await fetch(sheet.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:sheet.key,actie:'dashboard',vanaf}),signal:AbortSignal.timeout(60000)});
+  return x.json();
+}};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
