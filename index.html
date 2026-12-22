@@ -319,6 +319,15 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 .dagk b{display:block;font-size:16px}.dagk button[aria-pressed=true]{background:var(--wa);color:light-dark(#fff,#0d0f11);border-color:var(--wa)}
 .gist,.kkb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;width:100%;margin-top:10px;padding:8px 14px;border:2px dashed color-mix(in srgb,var(--acc) 45%,transparent);border-radius:14px;background:none;text-align:left;min-height:52px}
 .gist b,.kkb b{color:var(--acc);font-size:15px}.gist .mm,.kkb .mm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gist i,.kkb i{grid-row:1/span 2;grid-column:2;align-self:center;font-style:normal;font-weight:800}
+.blok{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;width:100%;min-height:128px;margin:10px 0;padding:16px;border:0;border-radius:24px;text-align:left;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 85%,#000),color-mix(in srgb,var(--acc) 35%,#0d0f11))}
+.blok svg{position:absolute;right:-10px;top:-14px;width:120px;height:120px;opacity:.16}
+.blok b{font-size:20px;font-weight:800;line-height:1.2}.blok span{font-size:13px;margin-top:4px;opacity:.92}
+.blok .in{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mli.mv{flex-wrap:wrap}.mli.mv .row{min-width:0;flex:1 0 calc(100% - 60px)}.mvb{flex:1 0 100%;align-self:flex-start;min-height:44px;padding:0 0 8px;border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;text-align:left}
+#ef.dagm #ename,#ef.dagm label[for=ename]{display:none}
+#ef.dagm>.btns:last-child{position:sticky;bottom:0;z-index:1;padding:10px 0;background:var(--card)}
+.eit.kort{display:flex;align-items:center;gap:8px;margin-top:0;padding:8px 0;border-radius:0;background:none;border-bottom:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
+.eit.kort>div{flex:1;min-width:0}.eit.kort b,.eit.kort .mm{display:block}.eit.kort input{width:76px;flex:none;text-align:right;font-weight:800}
 .mli{display:flex;align-items:center;gap:4px}
 .mli .row{flex:1}
 .mx{flex:none;background:none;border:0;min-width:44px;min-height:44px;color:var(--mut);font-size:15px;font-weight:700;padding:0 6px}
@@ -494,7 +503,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
     <p class="hint" id="etot"></p>
     <div id="evast"></div>
     <p class="hint" id="emsg" role="status" hidden></p>
-    <div class="btns"><button type="button" class="del" id="edelm">Verwijderen</button><button type="button" class="sec" id="eback">Terug</button><button class="pri">Opslaan</button></div>
+    <div class="btns"><button type="button" class="del" id="edelm">Verwijderen</button><button type="button" class="sec" id="eback">Terug</button><button class="pri" id="esave">Opslaan</button></div>
   </form>
 
   <form id="ff" class="sheet" hidden>
@@ -856,7 +865,7 @@ function render(){
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const kc=it.reduce((a,x)=>a+num(x.kcal),0),vast=vastBij(k,it);
     return `<section class="card"><div class="sh"><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':''}</span><button class="add" data-m="${k}">+ Toevoegen</button></div><ul class="list">${
-      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||(gist(k).length||vast.length?'':'<li class="empty">Nog niets gelogd</li>')
+      groepen(it).map(({b,l:[x],l})=>b?`<li>${blokHtml(b,l)}</li>`:`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||(gist(k).length||vast.length?'':'<li class="empty">Nog niets gelogd</li>')
     }</ul>${vast.length?vast.map(x=>vastHtml(k,x)).join(''):it.length?'':gistHtml(k)}</section>`;
   }).join('');
   renderRun();renderStrip();renderWeek();renderSpg();renderAdv();renderStart();
@@ -875,14 +884,30 @@ const isMeal=x=>!!x.isMeal;
 let addTo='ontbijt';
 const mealName=()=>MEALS.find(m=>m[0]===addTo)[1];
 const logged=()=>food.filter(x=>x.date===ds(cur)&&(x.meal||'snack')===addTo);
+// Een gelogde maaltijd is één blok. Elk ingrediënt blijft een eigen regel; het id zegt bij welk blok het hoort: "blok~<nummer>~<naam>~<volgnummer>".
+// Het id staat in de Sheet, dus een ander toestel ziet hetzelfde blok.
+const blokVan=x=>{const m=/^blok~([^~]+)~([^~]+)~\d+$/.exec(x.id||'');return m&&{key:m[1]+'~'+m[2],naam:m[2]}};
+const blokKey=naam=>Date.now().toString(36)+Math.random().toString(36).slice(2,5)+'~'+(String(naam||'').replace(/[~/\s]+/g,' ').trim()||'Maaltijd');
+const blokId=(key,n)=>'blok~'+key+'~'+n;
+// Zet een lijst om in blokken en losse producten, op volgorde.
+function groepen(l){
+  const uit=[],op={};
+  for(const x of l){const b=blokVan(x);if(b&&op[b.key])op[b.key].l.push(x);else{const g={b,l:[x]};if(b)op[b.key]=g;uit.push(g)}}
+  return uit;
+}
+const blokHtml=(b,l)=>`<button type="button" class="blok" data-blok="${esc(b.key)}" data-moment="${esc(l[0].meal||'snack')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7a2.500 2.500 0 0 0 5 0V3M9.500 3v18M17 21V3c-2 1-3 4-3 7s1 4 3 4"/></svg><b>${esc(b.naam)}</b>${l.length>1||l[0].name!==b.naam?`<span class="in">${esc(l.map(x=>x.name).join(', '))}</span>`:''}<span>${r(total(l,'kcal'))} kcal · E ${r(total(l,'p'))} · K ${r(total(l,'c'))} · V ${r(total(l,'f'))}</span></button>`;
 // Eten van de dag ervoor overnemen.
 const gist=k=>{const d=ds(addD(cur,-1));return food.filter(x=>x.date===d&&(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0))};
 const gistNaam=()=>ds(cur)===ds(today())?'gisteren':'de dag ervoor';
-const gistTxt=l=>l.map(x=>x.name).join(', ');
+const gistTxt=l=>groepen(l).map(g=>g.b?g.b.naam:g.l[0].name).join(', ');
 function gistHtml(k){const l=gist(k);return l.length?`<button type="button" class="gist" data-gist="${k}"><b>Neem over van ${gistNaam()}</b><span class="mm">${esc(gistTxt(l))}</span><i>${r(l.reduce((a,x)=>a+num(x.kcal),0))}</i></button>`:''}
 async function neemGist(k){
   const l=gist(k),ts=Date.now(),date=ds(cur);
-  for(const [i,{id,...x}] of l.entries())await db.collection('food').add({...x,date,ts:ts+i});
+  const nieuw={};
+  for(const [i,{id,...x}] of l.entries()){
+    const b=blokVan({id}),o={...x,date,ts:ts+i};
+    if(b)await db.doc('food/'+blokId(nieuw[b.key]??=blokKey(b.naam),i)).set(o);else await db.collection('food').add(o);
+  }
 }
 // Vaste maaltijden staan op hun dag klaar bij hun moment, tot je ze logt. Heb je op een eerdere dag iets anders gegeten, dan blijven ze weg.
 const kleinNaam=x=>String(x.name||'').trim().toLowerCase();
@@ -891,6 +916,7 @@ function vastBij(k,it){
   const er=new Set(it.map(kleinNaam));
   return favs.filter(x=>{
     if(!isMeal(x)||!Vast.geldt(x.vast,k,cur))return false;
+    if(it.some(y=>blokVan(y)&&kleinNaam({name:blokVan(y).naam})===kleinNaam({name:blokKey(x.name).split('~')[1]})))return false;
     // Staat minstens de helft van de ingrediënten er al, dan is de maaltijd gelogd en daarna misschien aangepast.
     const n=[...new Set(itemsOf(x).map(y=>kleinNaam(y)||kleinNaam(x)))];
     return n.filter(y=>er.has(y)).length*2<n.length;
@@ -917,7 +943,7 @@ function vastKeuze(el){
     teken();
   };
   teken();
-  return{zet(x){const n=Vast.net(x);v=n||{m:[],d:[]};teken()},lees:()=>Vast.net(v)};
+  return{zet(x){const n=Vast.net(x);v=n||{m:[],d:[]};teken()},aan(){if(!v.m.length){v={m:[addTo],d:[]};teken()}},lees:()=>Vast.net(v)};
 }
 const mVast=vastKeuze($('mvast')),eVast=vastKeuze($('evast'));
 function openAdd(m){
@@ -929,8 +955,8 @@ function mealMsg(t){$('mmsg').textContent=t;$('mmsg').hidden=!t}
 function openMeals(){$('mname').value='';mVast.zet(null);mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
 function renderMeals(){
   const list=favs.filter(isMeal).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-  $('mhint').textContent=list.length?'Tik op een maaltijd om de ingrediënten bij '+mealName().toLowerCase()+' te zetten. Daarna kun je ze daar los aanpassen.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of maak er zelf een met + Nieuwe maaltijd.';
-  $('mlist').innerHTML=list.map(x=>`<li class="mli"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span>${partsTxt(x)?'<span class="mm">'+esc(partsTxt(x))+'</span>':''}${Vast.tekst(x.vast)?'<span class="mm">Vast: '+esc(Vast.tekst(x.vast))+'</span>':''}<b>${r(x.kcal)}</b></button><button type="button" class="mx" data-med="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} bewerken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button></li>`).join('');
+  $('mhint').textContent=list.length?'Tik op een maaltijd om hem bij '+mealName().toLowerCase()+' te zetten. Daar open je hem om de ingrediënten aan te passen.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of maak er zelf een met + Nieuwe maaltijd.';
+  $('mlist').innerHTML=list.map(x=>`<li class="mli mv"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span>${partsTxt(x)?'<span class="mm">'+esc(partsTxt(x))+'</span>':''}<b>${r(x.kcal)}</b></button><button type="button" class="mx" data-med="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} bewerken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button><button type="button" class="mvb" data-mvast="${esc(x.id)}">${Vast.tekst(x.vast)?'Vast: '+esc(Vast.tekst(x.vast)):'Vastzetten op dagen'}</button></li>`).join('');
   const it=logged();
   $('msave').hidden=!it.length;
   $('mlabel').textContent='Bewaar wat nu bij '+mealName().toLowerCase()+' staat ('+it.length+(it.length===1?' product':' producten')+', '+r(it.reduce((a,x)=>a+num(x.kcal),0))+' kcal)';
@@ -1112,10 +1138,10 @@ const itemTxt=x=>x.name+(linked(x)?' '+dec(x.amt)+' '+unit(x):'');
 const cleanItem=x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),...(linked(x)?{src:x.src,amt:num(x.amt)}:{})});
 function calcItem(x){const n=num(x.amt)/100,r1=v=>Math.round(v*n*10)/10;x.kcal=Math.round(num(x.src.k)*n);x.p=r1(num(x.src.p));x.c=r1(num(x.src.c));x.f=r1(num(x.src.f))}
 const partsTxt=x=>itemsOf(x).map(itemTxt).filter(Boolean).join(', ');
-// Een maaltijd komt als losse ingrediënten bij de dag te staan, zodat elk ingrediënt apart is aan te passen.
+// Een maaltijd komt als één blok bij de dag te staan, met elk ingrediënt als eigen regel erin.
 async function logMeal(x,meal=addTo){
-  const ts=Date.now(),base={date:ds(cur),meal};
-  for(const [i,y] of itemsOf(x).map(cleanItem).entries())await db.collection('food').add({...base,...y,name:y.name||x.name,ts:ts+i});
+  const ts=Date.now(),base={date:ds(cur),meal},key=blokKey(x.name);
+  for(const [i,y] of itemsOf(x).map(cleanItem).entries())await db.doc('food/'+blokId(key,i)).set({...base,...y,name:y.name||x.name,ts:ts+i});
 }
 // Van een ander toestel komt alleen de hoeveelheid mee. De waarden per 100 g zijn daaruit terug te rekenen.
 function withSrc(x){
@@ -1127,18 +1153,47 @@ const total=(l,k)=>Math.round(l.reduce((a,x)=>a+num(x[k]),0)*10)/10;
 const mealDoc=(name,items,vast)=>({name,isMeal:true,kcal:total(items,'kcal'),p:total(items,'p'),c:total(items,'c'),f:total(items,'f'),items,...(vast?{vast}:{})});
 const nameTaken=(name,id)=>favs.some(x=>x.id!==id&&String(x.name).trim().toLowerCase()===name.toLowerCase());
 // Maaltijd bewerken
-let eid=null,eitems=[];
+let eid=null,eitems=[],eblok=null;
 const dec=v=>num(v)?String(num(v)).replace('.',','):'';
+function dagMaaltijd(b){
+  eblok=b;$('ef').classList.toggle('dagm',!!b);
+  $('esave').textContent=b?'Aanpassen':'Opslaan';$('evast').hidden=!!b&&!b.fav;
+}
 function openMeal(x){
+  dagMaaltijd(null);
   eid=x?x.id:null;eitems=x?itemsOf(x).map(i=>({...i})):[];
   $('eft').textContent=x?'Maaltijd bewerken':'Nieuwe maaltijd';$('ename').value=x?x.name:'';eVast.zet(x?.vast);
   $('edelm').hidden=!x;$('edelm').textContent='Verwijderen';$('emsg').hidden=true;
   renderItems();open('ef');$('ef').scrollTop=0;
 }
+// Een maaltijd op de dag openen. Aanpassen geldt alleen voor die dag, de bewaarde maaltijd blijft gelijk. Vastzetten hoort wel bij de bewaarde maaltijd.
+function openBlok(key,meal){
+  const l=food.filter(x=>x.date===ds(cur)&&(x.meal||'snack')===meal&&blokVan(x)?.key===key).sort((a,b)=>(a.ts||0)-(b.ts||0));
+  if(!l.length)return;
+  addTo=meal;const naam=blokVan(l[0]).naam,fav=favs.find(x=>isMeal(x)&&blokKey(x.name).split('~')[1]===naam);
+  dagMaaltijd({key,meal,date:ds(cur),oud:l,fav});
+  eid=null;eitems=l.map(x=>({...withSrc(x)}));
+  $('eft').textContent=naam;$('ename').value=naam;eVast.zet(fav?.vast);
+  $('edelm').hidden=false;$('edelm').textContent='Verwijderen';$('emsg').hidden=true;
+  renderItems();open('ef');$('ef').scrollTop=0;
+}
+async function bewaarBlok(items){
+  const b=eblok,over=new Set(eitems.map(x=>x.id)),zelfde=(x,y)=>JSON.stringify(cleanItem(x))===JSON.stringify(cleanItem(withSrc(y)));
+  let n=Math.max(...b.oud.map(x=>+x.id.split('~').pop())),ts=Math.max(...b.oud.map(x=>x.ts||0));
+  for(const x of eitems){
+    const c=cleanItem(x);
+    if(!x.id){if(items.some(y=>JSON.stringify(y)===JSON.stringify(c)))await db.doc('food/'+blokId(b.key,++n)).set({date:b.date,meal:b.meal,...c,name:c.name||b.fav?.name||'Ingrediënt',ts:++ts});continue}
+    const oud=b.oud.find(y=>y.id===x.id);
+    if(!zelfde(x,oud)){const {id,src,amt,...rest}=oud;await db.doc('food/'+id).set({...rest,...c,name:c.name||oud.name})}
+  }
+  for(const x of b.oud)if(!over.has(x.id))await db.doc('food/'+x.id).delete();
+  const v=eVast.lees();
+  if(b.fav&&JSON.stringify(v)!==JSON.stringify(Vast.net(b.fav.vast))){const {id,vast,...o}=b.fav;await db.doc('favorites/'+id).set({...o,...(v?{vast:v}:{})})}
+}
 function eTotal(){$('etot').textContent='Totaal: '+r(total(eitems,'kcal'))+' kcal · E '+r(total(eitems,'p'))+' · K '+r(total(eitems,'c'))+' · V '+r(total(eitems,'f'))}
 const macTxt=x=>r(x.kcal)+' kcal · E '+r(x.p)+' · K '+r(x.c)+' · V '+r(x.f);
 function renderItems(){
-  $('eitems').innerHTML=eitems.map((x,i)=>`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
+  $('eitems').innerHTML=eitems.map((x,i)=>eblok&&x.src?`<div class="eit kort"><div><b>${esc(x.name)}</b><span class="mm" id="emac${i}">${macTxt(x)}</span></div><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span class="mm">${unit(x)}</span><button type="button" class="mx" data-edel="${i}" aria-label="${esc(x.name)} weghalen">×</button></div>`:`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
     x.src?`<div class="iamt"><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span>${unit(x)}</span><span class="mm" id="emac${i}">${macTxt(x)}</span></div>`
     :`<div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div>`}</div>`).join('')||'<p class="hint">Zoek je ingrediënten op en vul de hoeveelheid in. De calorieën en macro’s worden vanzelf opgeteld.</p>';
   eTotal();
@@ -1151,10 +1206,11 @@ function setPick(v){picking=v;$('ff').classList.toggle('pick',v);$('vamtl').text
 $('eing').onclick=()=>{openFood('snack');setPick(true);$('fft').textContent='Ingrediënt voor je maaltijd';$('vq').focus()};
 function pickDone(x){window.Voeding?.stop();setPick(false);$('emsg').hidden=true;if(x){eitems.push(x);renderItems()}open('ef');if(x)$('eadd').scrollIntoView({block:'nearest'})}
 $('newmeal').onclick=()=>openMeal();
-$('eback').onclick=()=>openMeals();
+$('eback').onclick=()=>eblok?close():openMeals();
 const eMsg=t=>{$('emsg').textContent=t;$('emsg').hidden=false};
 $('edelm').onclick=async()=>{
   if($('edelm').textContent==='Verwijderen'){$('edelm').textContent='Zeker weten?';return}
+  if(eblok){const l=eblok.oud;save(async()=>{for(const x of l)await db.doc('food/'+x.id).delete()});return}
   try{await db.doc('favorites/'+eid).delete();openMeals()}catch(e){eMsg('Verwijderen is mislukt.')}
 };
 $('ef').addEventListener('submit',async e=>{
@@ -1163,6 +1219,7 @@ $('ef').addEventListener('submit',async e=>{
   if(!name){$('ename').focus();return}
   if(eitems.some(x=>x.src&&!num(x.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
   if(!items.length){eMsg('Voeg minstens één ingrediënt toe.');return}
+  if(eblok){if(!$('esave').disabled){$('esave').disabled=true;save(()=>bewaarBlok(items)).finally(()=>{$('esave').disabled=false})}return}
   if(nameTaken(name,eid)){eMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   try{const o=mealDoc(name,items,eVast.lees());if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);openMeals()}
   catch(x){eMsg('Bewaren is mislukt. Probeer het opnieuw.')}
@@ -1386,6 +1443,8 @@ document.addEventListener('click',e=>{
   if(live&&t.closest('#wf.inline .back')){undock();return}
   if(live&&t.closest('#wf')&&![d.hi,d.wu,d.mn,d.hs].some(x=>x!==undefined))setTimeout(queueSave);
   if(d.m)openAdd(d.m);
+  else if(d.blok)openBlok(d.blok,d.moment);
+  else if(d.mvast){const x=favs.find(y=>y.id===d.mvast);if(x){openMeal(x);eVast.aan();$('evast').scrollIntoView({block:'center'})}}
   else if(d.vs!==undefined){neemVs(exs[+d.vs]);queueSave();renderEx();if(!$('flow').hidden)renderFlow()}
   else if(d.wu!==undefined){exs[+d.wu].wo=!exs[+d.wu].wo;renderEx();if(!$('flow').hidden)renderFlow()}
   else if(d.hs!==undefined)openHalter(exs[+d.hs]);
