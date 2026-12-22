@@ -5,10 +5,12 @@ on:
     paths: ['ios/App/**', 'ios/project.yml', '.github/workflows/ios.yml']
 permissions:
   contents: write
-concurrency: ios
+concurrency:
+  group: ios
+  cancel-in-progress: true
 jobs:
   bouw:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 40
     defaults:
       run:
