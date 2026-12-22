@@ -26,8 +26,8 @@ final class WebViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let donker = UIColor(red: 0x15 / 255, green: 0x17 / 255, blue: 0x1a / 255, alpha: 1)
-        view.backgroundColor = donker
+        let achtergrond = UIColor(named: "Start")
+        view.backgroundColor = achtergrond
 
         let config = WKWebViewConfiguration()
         config.limitsNavigationsToAppBoundDomains = true
@@ -37,7 +37,7 @@ final class WebViewController: UIViewController {
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.isOpaque = false
-        web.backgroundColor = donker
+        web.backgroundColor = achtergrond
         web.navigationDelegate = self
         web.uiDelegate = self
         view.addSubview(web)
@@ -56,7 +56,7 @@ final class WebViewController: UIViewController {
     private func setUpOffline() {
         let tekst = UILabel()
         tekst.text = "De eerste keer is internet nodig.\nControleer je verbinding en probeer het opnieuw."
-        tekst.textColor = .white
+        tekst.textColor = .label
         tekst.numberOfLines = 0
         tekst.textAlignment = .center
         let knop = UIButton(configuration: .filled())
