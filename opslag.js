@@ -15,10 +15,31 @@ const wait=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>n
 let idb,sheet=null;
 const queue=new Map(); // pad -> stempel: wat nog naar de Sheet moet
 const SHEETS=['food','workouts','settings','runs','plan','products'];
-async function start(){
+let opening=null;
+const open=()=>opening??=(async()=>{
   const q=indexedDB.open('eten-training',1);
   q.onupgradeneeded=()=>{for(const n of ['docs','wacht','sync'])q.result.createObjectStore(n)};
-  idb=await wait(q);
+  const d=await wait(q);
+  d.onclose=()=>{if(idb===d)idb=null};
+  idb=d;
+})().finally(()=>{opening=null});
+// Schrijft in één transactie. iOS verbreekt de opslag soms als de app op de achtergrond staat: dan openen we hem opnieuw.
+async function tx(names,work){
+  for(let again=false;;again=true){
+    let d;
+    try{
+      if(!idb)await open();
+      d=idb;const t=d.transaction(names,'readwrite');
+      await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=t.onerror=()=>no(t.error||Error('opslag'));work(n=>t.objectStore(n))});
+      return;
+    }catch(e){
+      if(again||e?.name==='QuotaExceededError')throw e;
+      if(d&&idb===d){idb=null;d.close()}
+    }
+  }
+}
+async function start(){
+  await open();
   const st=idb.transaction('docs').objectStore('docs');
   const [keys,vals]=await Promise.all([wait(st.getAllKeys()),wait(st.getAll())]);
   keys.forEach((k,i)=>{const [c,id]=split(k);mem[c]?.set(id,vals[i])});
@@ -61,23 +82,18 @@ function payload(c,id){
   }
   return{rijen};
 }
-function write(list,fromSheet){
-  return new Promise((ok,no)=>{
-    const t=idb.transaction(['docs','wacht'],'readwrite'),st=t.objectStore('docs');
-    // Een workout die nog loopt gaat pas naar de Sheet als hij is afgerond.
-    const send=sheet&&!fromSheet?[...new Set(list.flatMap(paths))].map(p=>[p,uid()]):[];
-    for(const [c,id,d] of list)d?st.put(d,c+'/'+id):st.delete(c+'/'+id);
-    for(const [p,m] of send)t.objectStore('wacht').put(m,p);
-    t.oncomplete=()=>{
-      for(const [p,m] of send)queue.set(p,m);
-      if(send.length)later(2000);
-      for(const [c,id,d] of list)d?mem[c].set(id,d):mem[c].delete(id);
-      const hit=new Set(list.map(x=>x[0]));
-      for(const s of [...subs])if(hit.has(s.c))s.fire();
-      ok();
-    };
-    t.onabort=t.onerror=()=>no(t.error||Error('opslag'));
+async function write(list,fromSheet){
+  // Een workout die nog loopt gaat pas naar de Sheet als hij is afgerond.
+  const send=sheet&&!fromSheet?[...new Set(list.flatMap(paths))].map(p=>[p,uid()]):[];
+  await tx(['docs','wacht'],st=>{
+    for(const [c,id,d] of list)d?st('docs').put(d,c+'/'+id):st('docs').delete(c+'/'+id);
+    for(const [p,m] of send)st('wacht').put(m,p);
   });
+  for(const [p,m] of send)queue.set(p,m);
+  if(send.length)later(2000);
+  for(const [c,id,d] of list)d?mem[c].set(id,d):mem[c].delete(id);
+  const hit=new Set(list.map(x=>x[0]));
+  for(const s of [...subs])if(hit.has(s.c))s.fire();
 }
 function query(c,ops=[]){
   const run=()=>{
@@ -109,35 +125,83 @@ function doc(p){
     onSnapshot(h){const s={c,fire:()=>{if(subs.has(s))h(snap())}};subs.add(s);queueMicrotask(s.fire);return()=>subs.delete(s)}
   };
 }
+// Eén verzoek aan het script. Antwoordt Google met iets anders dan JSON, dan is het mislukt.
+const running=new Set();
+async function call(to,o,keepalive=false){
+  const stop=new AbortController(),r={stop,away:document.hidden},t=setTimeout(()=>stop.abort(),60000);
+  running.add(r);
+  try{
+    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,...o}),signal:stop.signal,keepalive});
+    return await x.json();
+  }finally{clearTimeout(t);running.delete(r)}
+}
+// iOS zet verzoeken stil als de app naar de achtergrond gaat. Komt er na terugkeer niets meer, dan breken we ze af.
+document.addEventListener('visibilitychange',()=>{
+  for(const r of running)if(document.hidden)r.away=true;else if(r.away)setTimeout(()=>{if(running.has(r))r.stop.abort()},10000);
+});
 // Doorsturen naar de Google Sheet. Lukt het niet, dan blijft het in de wachtrij staan.
 let sendT=null,busy=false,pulling=false,problem='',hint='';
-function later(ms){clearTimeout(sendT);sendT=setTimeout(flush,ms)}
+let tries=0,fails=0,failedAt=0,notBefore=0;
+const RETRY=[3,10,30,60,120,300];
+// Een afgebroken verzoek kan bij Google nog lopen. Een tweede verzoek zou de nieuwe regels dan nog niet zien en ze dubbel toevoegen.
+// Daarom wachten we tot het eerste klaar moet zijn, ook als de app intussen opnieuw is gestart.
+const SENT='sheet-verstuurd',RUNS=12000,LATEST=45000;
+const setSent=v=>{try{v?localStorage.setItem(SENT,v):localStorage.removeItem(SENT)}catch(e){}};
+const sentAt=()=>{let n=0;try{n=+localStorage.getItem(SENT)||0}catch(e){}return n>Date.now()?0:n};
+// Wat misschien al onderweg is: pad -> de verstuurde inhoud en tot wanneer die nog kan aankomen.
+// Is er intussen iets anders verstuurd, dan gaat dat daarna nog een keer, zodat de oude inhoud nooit het laatst komt.
+const unsure=new Map(),held=new Map();
+function later(ms){clearTimeout(sendT);sendT=setTimeout(flush,Math.max(ms,notBefore-Date.now(),sentAt()+RUNS-Date.now()))}
+// Terug in de app of weer internet: niet wachten op de volgende poging.
+function wake(){tries=0;notBefore=0}
 async function flush(inPull){
   // Nooit tegelijk ophalen en versturen: dan zou een oude stand een nieuwe wijziging terugdraaien.
   if(pulling&&inPull!==true){later(1500);return}
   if(!sheet||busy||!queue.size||!navigator.onLine){status();return}
+  if(Date.now()<Math.max(notBefore,sentAt()+RUNS)){later(0);status();return}
   busy=true;status();
-  const to=sheet;
+  const to=sheet;let part=[],texts=[],began=0;
   try{
     while(queue.size&&sheet===to){
-      const part=[...queue].slice(0,200);
+      part=[...queue].filter(([p,m])=>{const h=held.get(p);return!h||h.m!==m||Date.now()>=h.until}).slice(0,200);
+      if(!part.length){later(Math.min(...[...held.values()].map(h=>h.until))-Date.now());break}
       const items=part.map(([p])=>{const [c,id]=split(p);return{c,id,d:payload(c,id)}});
-      const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,items}),signal:AbortSignal.timeout(60000)});
-      const j=await x.json();
+      texts=items.map(x=>JSON.stringify(x.d));
+      // Met keepalive mag een klein verzoek doorlopen als je de app verlaat. Lukt dat niet, dan daarna zonder.
+      began=Date.now();setSent(began);
+      const j=await call(to,{items},!tries&&texts.join('').length<20000);
+      began=0;setSent(0);
       if(!j.ok)throw Error(j.fout||'onbekend');
       if(sheet!==to)break;
-      const t=idb.transaction(['wacht','sync'],'readwrite');
-      // Is iets tijdens het versturen opnieuw gewijzigd, dan blijft het staan.
-      for(const [p,m] of part)if(queue.get(p)===m){queue.delete(p);t.objectStore('wacht').delete(p)}
-      to.last=Date.now();t.objectStore('sync').put(to,'sheet');
-      await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
+      const done=[];
+      part.forEach(([p,m],i)=>{
+        const u=unsure.get(p);
+        if(u&&Date.now()<u.until&&u.text!==texts[i]){held.set(p,{m,until:u.until});return}
+        unsure.delete(p);held.delete(p);
+        // Is iets tijdens het versturen opnieuw gewijzigd, dan blijft het staan.
+        if(queue.get(p)===m)done.push(p);
+      });
+      to.last=Date.now();
+      await tx(['wacht','sync'],st=>{for(const p of done)st('wacht').delete(p);st('sync').put(to,'sheet')});
+      part.forEach(([p,m])=>{if(done.includes(p)&&queue.get(p)===m)queue.delete(p)});
     }
-    problem='';
-  }catch(e){problem=e.message==='sleutel'?'De koppelcode klopt niet.':/^kolom /.test(e.message)?'In je Sheet ontbreekt '+e.message+'. Zet die kolomnaam terug.':'Versturen lukt nu niet. De app probeert het later opnieuw.';later(5*60000)}
+    problem='';tries=fails=failedAt=0;
+  }catch(e){
+    if(began&&sheet===to)part.forEach(([p],i)=>{
+      const u=unsure.get(p);
+      unsure.set(p,{text:u&&Date.now()<u.until&&u.text!==texts[i]?null:texts[i],until:began+LATEST});
+    });
+    const fixed=e.message==='sleutel'?'De koppelcode klopt niet.':/^kolom /.test(e.message)?'In je Sheet ontbreekt '+e.message+'. Zet die kolomnaam terug.':'';
+    failedAt||=Date.now();fails++;
+    // Een korte hapering lost zichzelf op. Pas als het een tijdje mislukt, is het een melding waard.
+    problem=fixed||(fails>2&&Date.now()-failedAt>=120000?'Je Sheet is al even niet bereikbaar. De app blijft het proberen.':'');
+    notBefore=Date.now()+(fixed?300:RETRY[Math.min(tries++,RETRY.length-1)])*1000;
+    later(0);
+  }
   busy=false;status();
 }
 // Schema en maaltijden ophalen die in de Sheet zijn ingevuld.
-let readAt=0,herstel=null;
+let readAt=0,readFails=0,herstel=null;
 try{herstel=JSON.parse(localStorage.getItem('herstel'))}catch(e){}
 function group(list,key){
   const m=new Map();
@@ -155,8 +219,8 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const x=await fetch(to.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:to.key,actie:'lees',stand:to.v===4&&to.stand||''}),signal:AbortSignal.timeout(60000)});
-    const j=await x.json();
+    const j=await call(to,{actie:'lees',stand:to.v===4&&to.stand||''});
+    readFails=0;
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
     hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
@@ -164,8 +228,12 @@ async function pull(){
     if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('herstel'))}
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=4;const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet')}
-  }catch(e){}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=4;await tx('sync',st=>st('sync').put(to,'sheet'))}
+  }catch(e){
+    // Snel nog een paar keer proberen, daarna weer gewoon elke minuut.
+    const s=[3,10,30][readFails++];
+    if(s)setTimeout(()=>{if(!document.hidden){readAt=0;pull()}},s*1000);
+  }
   finally{pulling=false;status();if(queue.size)later(500)}
 }
 // Neemt wijzigingen uit de Sheet over. Wat in de app nog op versturen wacht, gaat altijd voor.
@@ -304,8 +372,7 @@ async function merge(j,to){
   }
   if(quiet.length)await write(quiet,true);
   to.seen=full?[...here]:[];if(full)to.fresh=false;
-  const t=idb.transaction('sync','readwrite');t.objectStore('sync').put(to,'sheet');
-  await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
+  await tx('sync',st=>st('sync').put(to,'sheet'));
   if(send.length)await write(send);
   return full&&all&&!send.length;
 }
@@ -316,14 +383,13 @@ function parseLink(s){
 }
 async function connect(link){
   await ready;
-  const t=idb.transaction(['wacht','sync'],'readwrite');
-  t.objectStore('wacht').clear();queue.clear();problem='';hint='';
-  if(link){
-    t.objectStore('sync').put(link,'sheet');
+  queue.clear();unsure.clear();held.clear();problem='';hint='';wake();fails=failedAt=readFails=0;
+  await tx(['wacht','sync'],st=>{
+    st('wacht').clear();
     // Niets klaarzetten: wat al in de Sheet staat gaat voor. merge() stuurt daarna wat daar nog ontbreekt.
-  }else t.objectStore('sync').delete('sheet');
+    link?st('sync').put(link,'sheet'):st('sync').delete('sheet');
+  });
   sheet=link;
-  await new Promise((ok,no)=>{t.oncomplete=ok;t.onabort=()=>no(t.error)});
   status();readAt=0;if(link){later(0);pull()}
 }
 function status(){
@@ -335,23 +401,35 @@ function status(){
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
     :pulling&&sheet.fresh?'Bezig met ophalen…'
-    :n?'Nog te versturen: '+n+'. Dat gebeurt zodra je internet hebt.'
+    :n?'Nog te versturen: '+n+(navigator.onLine?'. De app probeert het vanzelf opnieuw.':'. Dat gebeurt zodra je internet hebt.')
     :'Gekoppeld. Alles is verstuurd'+(sheet.last?', voor het laatst op '+new Date(sheet.last).toLocaleString('nl-NL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'')+'.'+(hint?' '+hint:'');
 }
 const ready=start();
-ready.then(()=>{later(1500);pull()},()=>{});
-addEventListener('online',()=>later(500));
-document.addEventListener('visibilitychange',()=>{if(queue.size)flush();if(!document.hidden)pull()});
+ready.then(()=>{
+  // Vlak voor het afsluiten verstuurd zonder antwoord: niet meer bekend wat erin stond, dus alles telt als onzeker.
+  const t=sentAt();if(Date.now()<t+LATEST)for(const p of queue.keys())unsure.set(p,{text:null,until:t+LATEST});
+  later(1500);pull();
+},()=>{});
+addEventListener('online',()=>{wake();later(500);readFails=0;pull()});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){wake();readFails=0;pull()}
+  // Ophalen verstuurt eerst zelf wat er nog wacht.
+  if(queue.size&&!pulling)flush();
+});
 // Op een computer blijft de app vaak open staan.
 addEventListener('focus',()=>pull());
 setInterval(()=>{if(!document.hidden)pull()},60000);
 // Voor het dashboard: Garmin-cijfers via hetzelfde script. Geeft null als er geen Sheet gekoppeld is.
-const vraagSheet=async o=>{
+// Een hapering, bijvoorbeeld net na het openen van de app, wordt na een paar seconden opnieuw geprobeerd.
+const vraagSheet=async(o,again)=>{
   await ready;if(!sheet)return null;
-  const x=await fetch(sheet.url,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sleutel:sheet.key,...o}),signal:AbortSignal.timeout(60000)});
-  return x.json();
+  for(const s of [...again,0]){
+    try{return await call(sheet,o)}catch(e){if(!s||!navigator.onLine)throw e}
+    await new Promise(ok=>setTimeout(ok,s*1000));
+    if(!sheet)return null;
+  }
 };
-window.Opslag={herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf}),bewaar:delen=>vraagSheet({actie:'bewaar',delen})};
+window.Opslag={herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf},[2,6]),bewaar:delen=>vraagSheet({actie:'bewaar',delen},[RUNS/1000])};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
