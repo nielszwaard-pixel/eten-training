@@ -74,8 +74,10 @@ async function haal(){
   if(!j.dash&&garmin)throw Error('script');
   oud=!j.dash;if(oud)return;
   if(!j.ok)throw Error('script');
+  // De eerste keer met Body Battery en stress: meteen alles ophalen, zodat de grafieken gevuld zijn.
+  if(j.garmin&&j.lijf&&!garmin?.lijf&&!vol){garmin.vol=0;return haal()}
   const nieuw=j.garmin?window.Gegevens.samen(vol?null:garmin,j):{...garmin,delen:j.delen};
-  garmin={...nieuw,garmin:j.garmin,direct:j.direct||'',op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
+  garmin={...nieuw,garmin:j.garmin,direct:j.direct||'',lijf:j.lijf?{...garmin?.lijf,...j.lijf}:garmin?.lijf,fit:j.fit||garmin?.fit,op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
   put(GARMIN,JSON.stringify(garmin));
 }
 // Het script vervangt het hele onderdeel. Daarom eerst de nieuwste stand uit de Sheet (haal), dan pas aanvullen.

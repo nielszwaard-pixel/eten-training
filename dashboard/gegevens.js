@@ -80,13 +80,15 @@ function schema(runs,p,today){
 function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
   const today=ds(now),delen=garmin.delen||{},P=delen.profiel||{};
   const days=[...Array(365)].map((_,i)=>add(today,i-364));
-  const ser={hrv:{},rhr:{},sleep_h:{},sleep_score:{},ctl:{},atl:{}},steps=[],weight=[],vo2=[];
+  const ser={hrv:{},rhr:{},sleep_h:{},sleep_score:{},ctl:{},atl:{},bb_hoog:{},bb_laag:{},stress:{}},steps=[],weight=[],vo2=[];
   for(const [d,hrv,rhr,sl,sc,st,kg,vo,ctl,atl] of garmin.wel||[]){
     if(d>today)continue;
     if(hrv)ser.hrv[d]=Math.round(hrv);if(rhr)ser.rhr[d]=Math.round(rhr);if(sl)ser.sleep_h[d]=rond(sl/3600,2);if(sc)ser.sleep_score[d]=Math.round(sc);
     if(ctl!=null)ser.ctl[d]=rond(ctl,1);if(atl!=null)ser.atl[d]=rond(atl,1);
     if(st!=null)steps.push([d,st]);if(kg)weight.push([d,rond(kg,1)]);if(vo)vo2.push([d,rond(vo)]);
   }
+  for(const [d,[hoog,laag,,stress]] of Object.entries(garmin.lijf||{}))if(d<=today){if(hoog!=null)ser.bb_hoog[d]=hoog;if(laag!=null)ser.bb_laag[d]=laag;if(stress!=null)ser.stress[d]=stress}
+  const vd=garmin.lijf?.[today];
   // Een zelf ingevuld gewicht gaat voor dat van Garmin op dezelfde dag.
   const zelf=Object.entries(delen.gewicht||{}).filter(([d,kg])=>d<=today&&num(kg)>0);
   for(const [d,kg] of zelf){const i=weight.findIndex(x=>x[0]===d);if(i>=0)weight.splice(i,1);weight.push([d,rond(num(kg),1)])}
@@ -103,6 +105,7 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     history_from:eerst,pulled:new Date(garmin.op||now).toISOString().slice(0,16)+'Z',today,device:garmin.toestel||'Garmin',
     daily:{days,...Object.fromEntries(Object.keys(ser).map(k=>[k,days.map(d=>ser[k][d]??null)]))},
     steps:steps.sort((x,y)=>x[0]<y[0]?-1:1).slice(-90),weight:weight.sort((x,y)=>x[0]<y[0]?-1:1),vo2:vo2.sort((x,y)=>x[0]<y[0]?-1:1).slice(-60),
+    body:garmin.lijf?{hoog:vd?.[0]??null,laag:vd?.[1]??null,nu:vd?.[2]??null,stress:vd?.[3]??null,piek:vd?.[4]??null,tijd:vd?.[5]||''}:null,fit:garmin.fit||null,
     direct:garmin.direct==='ok',weight_own:zelf.map(x=>x[0]),
     acts,readiness:herstel(today,ser),garmin_readiness:delen.readiness&&delen.readiness.date===today&&delen.readiness.score!=null?delen.readiness:null,state:{ctl:c,tsb:c!=null&&a!=null?Math.round(c-a):0,ctl_min:ctl.length?Math.min(...ctl):null,ctl_max:ctl.length?Math.max(...ctl):null},
     nutrition:{target_kcal:num(goal.goal)||2000,protein_min:num(goal.p),carbs_g:num(goal.c),fat_floor_g:num(goal.f),math:'De doelen die je in de app hebt ingesteld.'},
