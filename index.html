@@ -657,7 +657,11 @@ function histHtml(name){
 }
 // Voorstel volgens progressive overload. Alleen tijdens een training, niet in een schema en niet bij een afgeronde workout.
 const T=window.Training;
-const herstel=()=>{let h=window.Opslag?.herstel?.();if(!h||h.date!==ds(today()))try{h=JSON.parse(localStorage.getItem('dashboard-garmin'))?.delen?.readiness||h}catch(e){}return h};
+function herstel(){
+  let h=window.Opslag?.herstel?.(),d=null;try{d=JSON.parse(localStorage.getItem('dashboard-garmin'))?.delen?.readiness}catch(e){}
+  if(d?.date&&!(h?.date>=d.date))h=d;
+  return T.kiesHerstel(h,()=>window.Dashboard?.herstel(),ds(today()),new Date().getHours());
+}
 const moe=()=>/laag|slecht/.test(T.niveau(herstel(),ds(today())));
 const leegEx=e=>!e.done&&!e.sets.some(s=>num(s.reps)||num(s.kg));
 const kanVs=e=>mode==='log'&&(live?!live.fin:!edit)&&!e.done&&!e.vs&&e.name.trim();
@@ -980,7 +984,7 @@ async function verplaats(c,id,d){
   if(x.date===d){close();return}
   const {id:_,...o}=x;try{await db.doc(c+'/'+id).set({...o,date:d});close()}catch(e){plMsg('Verplaatsen is mislukt. Probeer het opnieuw.');note('Verplaatsen is mislukt. Probeer het opnieuw.')}
 }
-// Advies bij een lage Training Readiness: minder sets, of een zware loop ruilen voor een rustige. Alleen voor vandaag.
+// Advies bij een lage herstelscore: minder sets, of een zware loop ruilen voor een rustige. Alleen voor vandaag.
 const RUIL='loop-geruild';
 const geruild=()=>{try{const g=JSON.parse(localStorage.getItem(RUIL));return g&&g.dag===ds(today())?g:null}catch(e){return null}};
 function renderAdv(){
@@ -994,7 +998,7 @@ function renderAdv(){
     if(!p.length&&!g)p.push(n==='slecht'?'<p>Neem rust, of beweeg alleen heel rustig.</p>':'<p>Doe het vandaag rustig aan.</p>');
   }
   if(g&&!gelopen)p.push('<p>Je loop van vandaag is aangepast.</p><button type="button" data-ruilterug="1">Zet terug</button>');
-  el.innerHTML=(n==='laag'||n==='slecht'?`<h2>Je herstel is ${n==='slecht'?'erg ':''}laag</h2><p class="mm">Training Readiness ${r(h.score)}${h.time?', om '+esc(h.time):''}</p>`:'')+p.join('');
+  el.innerHTML=(n==='laag'||n==='slecht'?`<h2>Je herstel is ${n==='slecht'?'erg ':''}laag</h2><p class="mm">${h.eigen?'Eigen herstelscore':'Training Readiness'} ${r(h.score)}${h.time?', om '+esc(h.time):''}${h.eigen?'. Garmin heeft vandaag nog geen score.':''}</p>`:'')+p.join('');
   el.hidden=!p.length;
 }
 const kanMinder=e=>!e.done&&e.sets.length>2&&!num(e.sets[e.sets.length-1].reps)&&!num(e.sets[e.sets.length-1].kg);
@@ -1011,6 +1015,7 @@ async function ruilTerug(){
   try{for(const {id,...o} of g.oud)if(runs.some(x=>x.id===id))await db.doc('runs/'+id).set(o);localStorage.removeItem(RUIL);render()}catch(e){note('Terugzetten is mislukt. Probeer het opnieuw.')}
 }
 addEventListener('herstel',()=>{render();if(mode==='log'&&live)renderEx()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db)renderAdv()});
 const itemsOf=x=>x.items||[{name:(x.parts||[]).join(', '),kcal:x.kcal,p:x.p,c:x.c,f:x.f}];
 // Een ingrediënt met src (waarden per 100 g) en amt rekent zijn macro's zelf uit.
 const linked=x=>!!x.src&&num(x.amt)>0;

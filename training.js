@@ -122,8 +122,16 @@ function betereDag(p,kracht,runs,vandaag){
   }
   return l.sort((a,b)=>a[0]-b[0])[0]?.[1]||null;
 }
+// Welke herstelscore telt: Garmins Training Readiness van vandaag, anders de eigen score uit het dashboard.
+// Kwam Garmin gisteren of eergisteren nog binnen, dan wacht het advies tot 9 uur. Zo verandert het niet meteen weer.
+function kiesHerstel(garmin,eigen,vandaag,uur){
+  if(garmin?.date===vandaag&&num(garmin.score)>0)return garmin;
+  if(garmin?.date&&dagen(garmin.date,vandaag)<=2&&uur<9)return null;
+  const e=eigen();return e?.date===vandaag?{...e,eigen:true}:null;
+}
 // Garmin noemt een Training Readiness onder 50 laag en onder 25 slecht.
-const niveau=(h,vandaag)=>!h||h.date!==vandaag||!(num(h.score)>0)?'':h.score<25?'slecht':h.score<50?'laag':'goed';
+// De eigen score is strenger verdeeld: 50 is een gewone dag. Tussen 20 en 35 gaf Garmin op dezelfde dagen geen laag herstel, onder 20 de helft van de keren.
+const niveau=(h,vandaag)=>!h||h.date!==vandaag||!(num(h.score)>0)?'':h.eigen?(h.score<20?'laag':'goed'):h.score<25?'slecht':h.score<50?'laag':'goed';
 // Een rustige loop later in dezelfde week om mee te ruilen, zolang de zware loop dan niet naast een andere zware loop valt.
 function ruilMet(run,runs){
   const zo=plus(maandag(run.date),6);
@@ -132,6 +140,6 @@ function ruilMet(run,runs){
 }
 const rustigeLoop=run=>{const km=Math.max(3,Math.round(num(run.km)*.7)||6);return{...run,name:'Rustige loop',kind:'Rustig',km,plan:km+' km rustig, in plaats van '+run.name}};
 
-root.Training={voorstel,opwarm,isHulp,loopNaam,stap,hoger,bereik,kort,beenTraining,zwaar,botsing,betereDag,niveau,ruilMet,rustigeLoop,plus,maandag,dagen};
+root.Training={voorstel,opwarm,isHulp,loopNaam,stap,hoger,bereik,kort,beenTraining,zwaar,botsing,betereDag,kiesHerstel,niveau,ruilMet,rustigeLoop,plus,maandag,dagen};
 if(typeof module!=='undefined')module.exports=root.Training;
 })(typeof window!=='undefined'?window:globalThis);
