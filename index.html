@@ -536,6 +536,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 
   <form id="ff" class="sheet" hidden>
     <h2 id="fft">Eten toevoegen</h2>
+    <div class="wtop vtop"><button type="button" class="ib back" id="vselx" aria-label="Terug">‹</button><h2 id="vtit"></h2><button type="button" class="ib" id="vedit" aria-label="Product aanpassen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19zM14.500 6l3.500 3.500"/></svg></button></div>
     <label for="vq">Zoek een product of typ de barcode</label>
     <div class="vrow"><input type="text" id="vq" placeholder="Bijv. magere kwark" autocomplete="off" enterkeyhint="search"><button type="button" class="vscan" id="vscan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg>Scan</button></div>
     <div id="vcam" class="vcam" hidden><video id="vvid" muted playsinline></video><i></i><button type="button" id="vcamx">Stop camera</button></div>
@@ -546,27 +547,36 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <button type="button" class="vlink" id="vmine" hidden>Mijn producten</button>
     <button type="button" class="vlink" id="vown" hidden>Staat het er niet bij? Zelf toevoegen</button>
     <div id="vnew" class="vbox" hidden>
-      <div class="vhead"><p><span id="vnt">Nieuw product</span>, waarden per 100 g of ml<small id="vcodew"></small></p><button type="button" class="vx" id="vnx" aria-label="Nieuw product sluiten">×</button></div>
+      <div class="vhead"><p><span id="vnt">Nieuw product</span><small id="vcodew"></small></p><button type="button" class="vx" id="vnx" aria-label="Nieuw product sluiten">×</button></div>
       <input type="hidden" id="vcode">
       <label for="vnn">Naam</label><input type="text" id="vnn" autocomplete="off">
-      <div class="g4">
-        <div><label for="vnk">Kcal</label><input type="text" inputmode="decimal" id="vnk"></div>
-        <div><label for="vnp">Eiwit g</label><input type="text" inputmode="decimal" id="vnp"></div>
-        <div><label for="vnc">Koolh. g</label><input type="text" inputmode="decimal" id="vnc"></div>
-        <div><label for="vnf">Vet g</label><input type="text" inputmode="decimal" id="vnf"></div>
+      <h3 id="vnper">Waarden per 100 g of ml</h3>
+      <div class="vlijst">
+        <div><label for="vnk">Energie</label><input type="text" inputmode="decimal" id="vnk" autocomplete="off"><span>kcal</span></div>
+        <div><label for="vnc">Koolhydraten</label><input type="text" inputmode="decimal" id="vnc" autocomplete="off"><span>g</span></div>
+        <div><label for="vnp">Eiwitten</label><input type="text" inputmode="decimal" id="vnp" autocomplete="off"><span>g</span></div>
+        <div><label for="vnf">Vetten</label><input type="text" inputmode="decimal" id="vnf" autocomplete="off"><span>g</span></div>
       </div>
-      <label for="vns">Eén portie in gram (mag leeg)</label><input type="text" inputmode="decimal" id="vns">
+      <h3>Mag leeg blijven</h3>
+      <div class="vlijst">
+        <div><label for="vnvv">Verzadigd vet</label><input type="text" inputmode="decimal" id="vnvv" autocomplete="off"><span>g</span></div>
+        <div><label for="vnsu">Suikers</label><input type="text" inputmode="decimal" id="vnsu" autocomplete="off"><span>g</span></div>
+        <div><label for="vnvz">Vezels</label><input type="text" inputmode="decimal" id="vnvz" autocomplete="off"><span>g</span></div>
+        <div><label for="vnzt">Zout</label><input type="text" inputmode="decimal" id="vnzt" autocomplete="off"><span>g</span></div>
+        <div><label for="vns">Eén portie</label><input type="text" inputmode="decimal" id="vns" autocomplete="off"><span>g</span></div>
+      </div>
       <div class="btns"><button type="button" class="del" id="vndel" hidden>Verwijderen</button><button type="button" class="pri" id="vnok">Product bewaren en gebruiken</button></div>
     </div>
-    <div id="vsel" class="vbox" hidden>
-      <div class="vhead"><p id="vname"></p><button type="button" class="vx" id="vselx" aria-label="Product loslaten">×</button></div>
-      <label for="vamt" id="vamtl">Hoeveel heb je gegeten?</label>
-      <div class="vamt"><input type="text" inputmode="decimal" id="vamt" autocomplete="off"><span id="vunit">g</span><span id="vchips" class="vamt" style="margin:0"></span></div>
-      <button type="button" class="vlink" id="vedit" hidden>Product aanpassen of verwijderen</button>
+    <div id="vsel" hidden>
+      <p id="vname"></p>
+      <div id="vmac" class="card"></div>
+      <div class="card">
+        <div class="vamt"><label for="vamt">Hoeveelheid</label><input type="text" inputmode="decimal" id="vamt" autocomplete="off"><span id="vunit">gram</span></div>
+        <div id="vchips"></div>
+      </div>
+      <div id="vextw"><h3>Overige voedingswaarden</h3><div id="vextra" class="card vlijst"></div></div>
     </div>
     <div id="favwrap"><label>Favorieten</label><div id="favs" class="favs"></div></div>
-    <label for="fmeal" class="nopick">Maaltijd</label>
-    <select id="fmeal" class="nopick"><option value="ontbijt">Ontbijt</option><option value="lunch">Lunch</option><option value="diner">Diner</option><option value="snack">Tussendoortje 1</option><option value="snack2">Tussendoortje 2</option><option value="snack3">Tussendoortje 3</option></select>
     <label for="fname" id="fnamel">Wat heb je gegeten?</label>
     <input type="text" id="fname" placeholder="Bijv. 2 boterhammen met kaas" autocomplete="off" required>
     <div class="g4">
@@ -575,8 +585,8 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
       <div><label for="fc">Koolh. g</label><input type="text" inputmode="decimal" id="fc"></div>
       <div><label for="ffat">Vet g</label><input type="text" inputmode="decimal" id="ffat"></div>
     </div>
-    <label class="chk nopick"><input type="checkbox" id="ffav"> Bewaren als favoriet</label>
-    <div class="btns"><button type="button" class="del" id="fdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri" id="fsave">Opslaan</button></div>
+    <label class="chk nopick" id="ffavl"><input type="checkbox" id="ffav"> Bewaren als favoriet</label>
+    <div class="btns"><button type="button" class="del" id="fdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1" id="fann">Annuleren</button><button class="pri" id="fsave">Opslaan</button></div>
   </form>
 
   <form id="wf" class="sheet" hidden>
@@ -1253,17 +1263,18 @@ async function bewaarBlok(items){
   const v=eVast.lees();
   if(b.fav&&JSON.stringify(v)!==JSON.stringify(Vast.net(b.fav.vast))){const {id,vast,...o}=b.fav;await db.doc('favorites/'+id).set({...o,...(v?{vast:v}:{})})}
 }
-// Eén los product helemaal openen, bijvoorbeeld om het naar een ander moment te zetten. Wat je al had aangepast wordt eerst bewaard.
+// Eén ingrediënt helemaal openen. Wat je al had aangepast wordt eerst bewaard. Daarna kom je terug in het blok.
+let terugBlok=null;
 async function openLos(x){
   if(eitems.some(y=>y.src&&!num(y.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
-  const {date,meal}=eblok;
+  const {date,meal,key}=eblok;
   await save(()=>bewaarBlok(eitems.map(cleanItem)));
-  const nu=food.find(y=>y.id===x.id&&y.date===date);if(nu)openFood(meal,nu);
+  const nu=food.find(y=>y.id===x.id&&y.date===date);if(nu){openFood(meal,nu);terugBlok={key,meal}}
 }
 function eTotal(){$('etot').textContent='Totaal: '+r(total(eitems,'kcal'))+' kcal · E '+r(total(eitems,'p'))+' · K '+r(total(eitems,'c'))+' · V '+r(total(eitems,'f'))}
 const macTxt=x=>r(x.kcal)+' kcal · E '+r(x.p)+' · K '+r(x.c)+' · V '+r(x.f);
 function renderItems(){
-  $('eitems').innerHTML=eitems.map((x,i)=>eblok&&x.src?`<div class="eit kort"><div>${eblok.key||!x.id?'':`<button type="button" class="nmb" data-elos="${i}" aria-label="${esc(x.name)} openen">`}<b>${esc(x.name)}</b><span class="mm" id="emac${i}">${macTxt(x)}</span>${eblok.key||!x.id?'':'</button>'}</div><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span class="mm">${unit(x)}</span><button type="button" class="mx" data-edel="${i}" aria-label="${esc(x.name)} weghalen">×</button></div>`:`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
+  $('eitems').innerHTML=eitems.map((x,i)=>eblok&&x.src?`<div class="eit kort"><div>${!x.id?'':`<button type="button" class="nmb" data-elos="${i}" aria-label="${esc(x.name)} openen">`}<b>${esc(x.name)}</b><span class="mm" id="emac${i}">${macTxt(x)}</span>${!x.id?'':'</button>'}</div><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span class="mm">${unit(x)}</span><button type="button" class="mx" data-edel="${i}" aria-label="${esc(x.name)} weghalen">×</button></div>`:`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
     x.src?`<div class="iamt"><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span>${unit(x)}</span><span class="mm" id="emac${i}">${macTxt(x)}</span></div>`
     :`<div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div>`}</div>`).join('')||'<p class="hint">Zoek je ingrediënten op en vul de hoeveelheid in. De calorieën en macro’s worden vanzelf opgeteld.</p>';
   eTotal();
@@ -1272,7 +1283,7 @@ $('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').s
 $('eadd').onclick=()=>{eitems.push({name:''});renderItems();$('eitems').querySelector(`[data-ei="${eitems.length-1}.name"]`).focus()};
 // Ingrediënt zoeken voor een maaltijd: hetzelfde zoekscherm als bij eten toevoegen, maar het resultaat gaat naar de maaltijd.
 let picking=false;
-function setPick(v){picking=v;$('ff').classList.toggle('pick',v);$('vamtl').textContent=v?'Hoeveelheid':'Hoeveel heb je gegeten?';$('fnamel').textContent=v?'Naam':'Wat heb je gegeten?';$('fsave').textContent=v?'Toevoegen aan maaltijd':'Opslaan'}
+function setPick(v){picking=v;$('ff').classList.toggle('pick',v);$('fnamel').textContent=v?'Naam':'Wat heb je gegeten?';if(v)$('fsave').textContent='Toevoegen aan maaltijd'}
 $('eing').onclick=()=>{openFood('snack');setPick(true);$('fft').textContent='Ingrediënt voor je maaltijd';$('vq').focus()};
 function pickDone(x){window.Voeding?.stop();setPick(false);$('emsg').hidden=true;if(x){eitems.push(x);renderItems()}open('ef');if(x)$('eadd').scrollIntoView({block:'nearest'})}
 $('newmeal').onclick=()=>openMeal();
@@ -1321,13 +1332,16 @@ function open(id){
   $('ov').hidden=false;
   for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl','kk','hs'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
 }
-function dismiss(){picking?pickDone():close()}
-function close(){Vegen.weg(true);window.Voeding?.stop();$('ov').hidden=true;edit=null;if(!live)stopT()}
+function dismiss(){if(picking){pickDone();return}const b=terugBlok;close();if(b)openBlok(b.key,b.meal)}
+function close(){Vegen.weg(true);window.Voeding?.stop();$('ov').hidden=true;edit=terugBlok=null;if(!live)stopT()}
 
+// Het moment staat vast: dat van de + waarop je tikte, of waar het eten al staat.
+let moment='snack';
 function openFood(meal,item){
-  setPick(false);edit=item||null;
+  setPick(false);edit=item||null;terugBlok=null;
+  moment=item?item.meal||'snack':meal;
   $('fft').textContent=item?'Eten bewerken':'Ingrediënt toevoegen';
-  $('fmeal').value=item?item.meal||'snack':meal;
+  $('fsave').textContent=item?'Ingrediënt aanpassen':'Toevoegen aan '+MEALS.find(m=>m[0]===moment)[1].toLowerCase();
   $('fname').value=item?item.name||'':'';
   $('fkcal').value=item?r(item.kcal):'';
   $('fp').value=item&&item.p?item.p:'';
@@ -1336,7 +1350,7 @@ function openFood(meal,item){
   $('ffav').checked=false;
   $('fdel').hidden=!item;
   renderFavs();
-  window.Voeding?.open(withSrc(item));
+  window.Voeding?.open(withSrc(item),item&&dismiss);
   open('ff');
   $('ff').scrollTop=0;
   if(!item)setTimeout(()=>$(window.Voeding?'vq':'fname').focus(),50);
@@ -1510,7 +1524,7 @@ function openSet(){
 
 async function save(fn){
   if(!db){note('Opslaan kan niet: de opslag is niet beschikbaar.');return}
-  try{await fn();close()}catch(e){if(live)live.fin=false;note('Opslaan mislukt ('+(e&&e.code||'fout')+'). Probeer het opnieuw.')}
+  try{await fn();close();return true}catch(e){if(live)live.fin=false;note('Opslaan mislukt ('+(e&&e.code||'fout')+'). Probeer het opnieuw.')}
 }
 
 document.addEventListener('click',e=>{
@@ -1595,14 +1609,15 @@ setTab(location.hash.slice(1));
 
 $('ff').addEventListener('submit',e=>{
   e.preventDefault();
-  const o={date:edit?edit.date:ds(cur),meal:$('fmeal').value,name:$('fname').value.trim(),kcal:num($('fkcal').value),p:num($('fp').value),c:num($('fc').value),f:num($('ffat').value),ts:edit&&edit.ts||Date.now(),...(window.Voeding?.meta()||{})};
+  const o={date:edit?edit.date:ds(cur),meal:moment,name:$('fname').value.trim(),kcal:num($('fkcal').value),p:num($('fp').value),c:num($('fc').value),f:num($('ffat').value),ts:edit&&edit.ts||Date.now(),...(window.Voeding?.meta()||{})};
   if(!o.name)return;
+  if(o.src&&!o.amt){$('vamt').focus();return}
   if(picking){pickDone(cleanItem(o));return}
-  const fav=$('ffav').checked,id=edit&&edit.id;
+  const fav=$('ffav').checked,id=edit&&edit.id,b=terugBlok;
   save(async()=>{
     if(id)await db.doc('food/'+id).set(o);else await db.collection('food').add(o);
     if(fav&&!favs.some(x=>String(x.name).toLowerCase()===o.name.toLowerCase()))await db.collection('favorites').add({name:o.name,kcal:o.kcal,p:o.p,c:o.c,f:o.f,...(o.src?{src:o.src,amt:o.amt}:{})});
-  });
+  }).then(goed=>{if(goed&&b)openBlok(b.key,b.meal)});
 });
 // Naar links vegen verwijdert. In het blok en in een workout gaat het om de regel op het scherm, op de dag om wat is opgeslagen.
 function veegWeg(c,l,naam){
@@ -1642,7 +1657,7 @@ Vegen.start(t=>{
   mag:k=>k<0||cur<lastDay(),
   ga:k=>go(addD(cur,k)),
 });
-$('fdel').onclick=()=>{const id=edit&&edit.id;if(id)save(()=>db.doc('food/'+id).delete())};
+$('fdel').onclick=()=>{const id=edit&&edit.id,b=terugBlok;if(id)save(()=>db.doc('food/'+id).delete()).then(goed=>{if(goed&&b)openBlok(b.key,b.meal)})};
 
 $('wf').addEventListener('submit',e=>{
   e.preventDefault();
