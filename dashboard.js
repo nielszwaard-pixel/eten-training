@@ -134,7 +134,7 @@ async function eerst(){
   await stuur();
   await bouw();checked=Date.now();render();
   say(!garmin.garmin?'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.':
-    garmin.direct==='sleutel'?'Je Garmin-sleutel werkt niet (meer). Maak een nieuwe op connect.garmin.com en zet die bij GARMIN in het script van je Sheet. Je slaapfases komen tot die tijd rond 11:11 binnen.':'');
+    garmin.direct==='sleutel'?'Je Garmin-sleutel werkt niet (meer). Maak een nieuwe op connect.garmin.com en zet die bij GARMIN in het script van je Sheet. Tot die tijd ontbreken de slaapfases van nieuwe nachten.':'');
   return'Bijgewerkt';
 }
 function refresh(){
