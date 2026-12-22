@@ -658,7 +658,7 @@ const toDay=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
 let cur=today();
 let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true};
 // Tot je eigen doel uit de opslag is gelezen, tonen we een streepje. De beginwaarde lijkt anders op een gereset doel.
-let doelOk=false,doelWacht=false;
+let doelOk=false,doelGelezen=false,doelWacht=false;
 let uF=null,uW=null,uK=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
 const META={squat:['Benen','Barbell'],bankdrukken:['Borst','Barbell'],'bench press':['Borst','Barbell'],'incline dumbbell press':['Bovenkant borst','Dumbbell'],'converging chest press':['Borst','Krachtapp. – plate loaded'],deadlift:['Rug','Barbell'],'overhead press':['Schouders','Barbell'],'roeien met halter':['Rug','Dumbbell'],'pull-ups':['Rug','Lichaamsgewicht'],'lat pulldown':['Rug','Kabel'],lunges:['Benen','Dumbbell'],'leg press':['Benen','Machine'],'romanian deadlift':['Hamstrings','Barbell'],'hip thrust':['Billen','Barbell'],'biceps curl':['Biceps','Dumbbell'],'triceps pushdown':['Triceps','Kabel'],dips:['Triceps','Lichaamsgewicht'],'schouderpress dumbbell':['Schouders','Dumbbell'],'leg curl':['Hamstrings','Machine'],'leg extension':['Benen','Machine'],kuitheffen:['Kuiten','Machine'],plank:['Core','Lichaamsgewicht']};
 const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Cardio'];
@@ -1479,8 +1479,8 @@ const DOEL={goal:'sgoal',p:'sp',c:'sc',f:'sfat'};
 let doelWas={};
 function openSet(){
   // Nog niet geladen: open het scherm zodra dat wel zo is. Anders bewaar je de beginwaarden over je eigen doel heen.
-  if(!doelOk){doelWacht=true;return}
-  for(const k in DOEL)doelWas[k]=$(DOEL[k]).value=String(r(cfg[k]));
+  if(!doelGelezen){doelWacht=true;return}
+  for(const k in DOEL)doelWas[k]=$(DOEL[k]).value=doelOk?String(r(cfg[k])):'';
   doelWas.addBurn=$('sburn').checked=!!cfg.addBurn;
   open('sf');
 }
@@ -1682,7 +1682,12 @@ render();
   if(!db){note('De opslag is niet beschikbaar. Sluit de app en open hem opnieuw.');return}
   timer=setTimeout(()=>note('Je gegevens zijn nog niet bereikbaar. Even geduld…'),10000);
   window.Voeding?.setDb(db);
-  db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};doelOk=true;render();if(doelWacht){doelWacht=false;openSet()}},fail);
+  // Staat er geen doel op dit toestel terwijl de Sheet gekoppeld is, dan komt het daarvandaan. Tot die tijd een streepje, geen 2000.
+  const zoekDoel=async()=>{if(!await window.Opslag.gekoppeld()||await window.Opslag.bij()||!await window.Opslag.gekoppeld()){doelOk=true;render()}};
+  db.doc('settings/main').onSnapshot(s=>{
+    if(s.exists){cfg={...cfg,...s.data()};doelOk=true}else if(!doelOk)zoekDoel();
+    doelGelezen=true;render();if(doelWacht){doelWacht=false;openSet()}
+  },fail);
   db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs();render()},fail);
   db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
   db.collection('plan').onSnapshot(s=>{plan=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail);

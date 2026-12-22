@@ -221,7 +221,7 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const j=await call(to,{actie:'lees',stand:to.v===6&&to.stand||''});
+    const j=await call(to,{actie:'lees',stand:to.v===6&&mem.settings.has('main')&&to.stand||''});
     readFails=0;
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
