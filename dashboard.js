@@ -4,10 +4,13 @@
 // Zolang de Sheet nog een ouder script heeft, blijft de eerdere manier werken: een los dashboard via een link.
 {
 const $=i=>document.getElementById(i);
-const LINK='dashboard-link',PAGE='dashboard-pagina',STORE='dashboard-opslag',GARMIN='dashboard-garmin',EVERY=5*60000;
+const LINK='dashboard-link',PAGE='dashboard-pagina',STORE='dashboard-opslag',GARMIN='dashboard-garmin',GEWICHT='dashboard-gewicht',EVERY=5*60000;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 let garmin=null;try{garmin=JSON.parse(get(GARMIN))}catch(e){}
+// Zelf ingevuld gewicht dat nog naar de Sheet moet: datum met kg, of null om te verwijderen.
+let wacht={};try{wacht=JSON.parse(get(GEWICHT))||{}}catch(e){}
+const gewichten=()=>Object.fromEntries(Object.entries({...garmin?.delen?.gewicht,...wacht}).filter(x=>x[1]!=null));
 let eigen=null,oud=false,geenSheet=false; // eigen: het ingebouwde dashboard, klaar om te tonen
 let link=get(LINK),page=get(PAGE),shown=null,screen='',checked=0,busy=null,on=false,frame=null;
 
@@ -32,6 +35,7 @@ function inside(saved,screen){
       e.preventDefault();document.getElementById('nav-'+a.getAttribute('href').slice(1))?.click();
     });
     let btn=null;
+    window.gewicht=()=>send({dash:'gewicht'});
     window.manualCheck=b=>{btn=b;b.textContent='Kijken…';send({dash:'ververs'})};
     addEventListener('message',e=>{if(e.source===parent&&btn&&e.data?.dash==='antwoord')btn.textContent=e.data.tekst});
   });
@@ -57,7 +61,7 @@ async function bouw(){
   if(!garmin)return;
   const db=await window.claude.use('db'),lijst=async c=>(await db.collection(c).get()).docs.map(d=>({...d.data(),id:d.id}));
   const [food,workouts,runs,goal,h]=await Promise.all([lijst('food'),lijst('workouts'),lijst('runs'),db.doc('settings/main').get(),laadScherm()]);
-  const d=window.Gegevens.maak({garmin,food,workouts,runs,goal:goal.data()||{}}),t=JSON.stringify({...d,pulled:''});
+  const d=window.Gegevens.maak({garmin:{...garmin,delen:{...garmin.delen,gewicht:gewichten()}},food,workouts,runs,goal:goal.data()||{}}),t=JSON.stringify({...d,pulled:''});
   // Alleen opnieuw tekenen als er iets is veranderd. Zo blijf je op dezelfde plek in het scherm.
   if(t===maakT)return;
   maakT=t;eigen=h.replace('/*DATA*/',()=>JSON.stringify(d).replace(/</g,'\\u003c'));
@@ -73,6 +77,17 @@ async function haal(){
   const nieuw=j.garmin?window.Gegevens.samen(vol?null:garmin,j):{...garmin,delen:j.delen};
   garmin={...nieuw,garmin:j.garmin,op:Date.now(),vol:j.garmin&&vol?Date.now():garmin?.vol||0};
   put(GARMIN,JSON.stringify(garmin));
+}
+// Het script vervangt het hele onderdeel. Daarom eerst de nieuwste stand uit de Sheet (haal), dan pas aanvullen.
+async function stuur(){
+  const mee={...wacht};if(!Object.keys(mee).length)return;
+  if(!garmin?.delen)throw Error('gewicht');
+  const nieuw=Object.fromEntries(Object.entries({...garmin.delen.gewicht,...mee}).filter(x=>x[1]!=null).sort(([a],[b])=>a<b?-1:1));
+  let j;try{j=await window.Opslag.bewaar({gewicht:nieuw})}catch(e){}
+  if(!j?.ok||!j.dash)throw Error('gewicht');
+  garmin.delen.gewicht=nieuw;put(GARMIN,JSON.stringify(garmin));
+  for(const d in mee)if(wacht[d]===mee[d])delete wacht[d];
+  put(GEWICHT,JSON.stringify(wacht));
 }
 function render(){
   if(eigen)page=eigen;
@@ -105,6 +120,7 @@ async function eerst(){
   if(!garmin)say('Dashboard ophalen…');
   await haal();
   if(oud||geenSheet)return'';
+  await stuur();
   await bouw();checked=Date.now();render();
   say(garmin.garmin?'':'Je Garmin-cijfers ontbreken nog: in het script van je Sheet staat geen sleutel van intervals.icu.');
   return'Bijgewerkt';
@@ -114,8 +130,9 @@ function refresh(){
     try{const t=await eerst();if(t)return t}
     catch(e){
       if(garmin||!link){
-        checked=Date.now()-EVERY+60000;render();
-        say((e.message==='net'?'Geen verbinding met je Google Sheet.':'Je Garmin-cijfers zijn nu niet op te halen.')+(garmin?' Je ziet de laatst opgehaalde cijfers.':''));
+        checked=Date.now()-EVERY+60000;try{await bouw()}catch(x){}render();
+        if(e.message==='gewicht'){say('Je gewicht staat op dit toestel, maar nog niet in je Sheet. De app probeert het vanzelf opnieuw.');return'Nog niet in je Sheet'}
+        say((e.message==='net'?'Geen verbinding met je Google Sheet.':'Je Garmin-cijfers zijn nu niet op te halen.')+(garmin?' Je ziet de laatst opgehaalde cijfers.':'')+(Object.keys(wacht).length?' Je gewicht is op dit toestel bewaard en gaat later naar je Sheet.':''));
         return e.message==='net'?'Geen verbinding':'Ophalen mislukt';
       }
     }
@@ -144,8 +161,44 @@ addEventListener('message',async e=>{
   if(d.dash==='opslag'&&d.saved&&typeof d.saved==='object'){
     // Elke dag heeft een eigen lijstje. Alleen de laatste blijven staan.
     put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
-  }else if(d.dash==='scherm')screen=String(d.k);
+  }else if(d.dash==='gewicht')openGewicht();
+  else if(d.dash==='scherm')screen=String(d.k);
   else if(d.dash==='ververs'){const tekst=await refresh();frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
+});
+// Gewicht invullen, wijzigen of verwijderen.
+const nl=n=>String(n).replace('.',','),dag=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const gwHint=t=>{$('gwmsg').textContent=t;$('gwmsg').hidden=!t};
+function kiesDag(d){
+  const g=gewichten();
+  $('gwdate').value=d;$('gwkg').value=g[d]?nl(g[d]):'';$('gwdel').hidden=!g[d];$('gwdel').textContent='Verwijderen';gwHint('');
+}
+function openGewicht(){
+  const t=window.Gegevens.ds(new Date());
+  $('gwdate').max=t;kiesDag(t);
+  $('gwlist').replaceChildren(...Object.entries(gewichten()).sort(([a],[b])=>a<b?1:-1).slice(0,5).map(([d,kg])=>{
+    const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('span');
+    b.type='button';b.className='row';n.className='nm';n.textContent=nl(kg)+' kg';m.className='mm';m.textContent=dag(d);b.append(n,m);b.onclick=()=>kiesDag(d);li.append(b);return li;
+  }));
+  window.open('gw');$('gwkg').focus();
+}
+async function zetGewicht(d,kg){
+  wacht[d]=kg;put(GEWICHT,JSON.stringify(wacht));window.close();
+  try{await bouw()}catch(e){}render();
+  // Loopt er al een verversing, dan kan die dit gewicht net gemist hebben.
+  if(busy)await busy;
+  await refresh();
+}
+$('gwdate').onchange=()=>{if($('gwdate').value){const v=$('gwkg').value,g=gewichten()[$('gwdate').value];kiesDag($('gwdate').value);if(!g)$('gwkg').value=v}};
+$('gwdel').onclick=()=>{
+  if($('gwdel').textContent==='Verwijderen'){$('gwdel').textContent='Zeker weten?';return}
+  zetGewicht($('gwdate').value,null);
+};
+$('gw').addEventListener('submit',e=>{
+  e.preventDefault();
+  const d=$('gwdate').value,t=$('gwkg').value.trim().replace(',','.'),kg=Math.round(t*10)/10;
+  if(!/^\d+(\.\d+)?$/.test(t)||kg<30||kg>300){gwHint('Vul je gewicht in kg in, bijvoorbeeld 80,5.');$('gwkg').focus();return}
+  if(!d||d>window.Gegevens.ds(new Date())){gwHint('Kies vandaag of een eerdere dag.');return}
+  zetGewicht(d,kg);
 });
 document.addEventListener('visibilitychange',maybe);
 addEventListener('online',()=>{checked=0;maybe()});
