@@ -288,7 +288,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 .toast b{display:block;font-size:16px}
 .vbalk{position:fixed;z-index:30;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:608px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 16px;border-radius:16px;background:var(--top);color:#f4f3ef;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .vbalk[hidden]{display:none}.vbalk span{flex:1;min-width:0;overflow-wrap:anywhere}.vbalk button{flex:none;min-height:44px;padding:0 10px;border:0;background:none;color:#ff8a66;font-weight:800;font-size:14px}
-#meals .row,.blok,.eit,.dkk[data-wi],.dkk[data-plan],.exh{touch-action:pan-y}
+.top,main>.card,#meals,#wlist,.blok,.eit,.dkk[data-wi],.dkk[data-plan],.exh{touch-action:pan-y}
 .vga{position:absolute;display:flex;align-items:center;justify-content:flex-end;padding:0 18px;background:#e5383b;color:#fff;font-weight:800;font-size:14px}.vga span{opacity:.65}.vga.ver span{opacity:1}
 .vgt{position:relative;z-index:1}.row.vgt,.eit.vgt,.exh.vgt{background:var(--card)}
 .spg summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}.spg summary::-webkit-details-marker{display:none}
@@ -1606,6 +1606,11 @@ Vegen.start(t=>{
   }
   else if(el.matches('.eit')){const l=eitems,i=[...$('eitems').querySelectorAll('.eit')].indexOf(el);veegRegel(l,i,l[i].name,()=>eitems===l,renderItems)}
   else{const l=exs,i=+el.querySelector('[data-en]').dataset.en,nu=()=>{renderEx();if(live)queueSave()};veegRegel(l,i,l[i].name.trim()||'Oefening',()=>exs===l,nu)}
+},{
+  // Alleen op het dagscherm van Eten en Training, niet als er een scherm of workout open staat.
+  vlak:t=>t.closest('.top,main')&&$('ov').hidden&&$('flow').hidden&&!live&&document.querySelector('main'),
+  mag:k=>k<0||cur<lastDay(),
+  ga:k=>go(addD(cur,k)),
 });
 $('fdel').onclick=()=>{const id=edit&&edit.id;if(id)save(()=>db.doc('food/'+id).delete())};
 
