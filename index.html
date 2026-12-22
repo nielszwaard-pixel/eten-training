@@ -147,10 +147,11 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 #wf .cell input::placeholder{color:var(--mut);opacity:.75}
 #wf.inline{background:none;padding:0;max-height:none;overflow:visible;border-radius:0;max-width:none;margin:0 0 12px}
 #wf.inline .back,#wf.inline>.btns .sec{display:none}
-#wf.inline>.btns{bottom:calc(70px + env(safe-area-inset-bottom));margin:14px 0 0;padding:10px 0}
+#wf.inline>.btns{position:static;margin:14px 0 0;padding:10px 0}
 #wf.inline>.btns .pri{background:var(--card);border:2px solid var(--wa);color:var(--wa)}
-#wf>.btns .flowb{background:var(--wa);color:#fff;border-radius:999px;flex:1}
-#wf.inline .tmr{bottom:calc(140px + env(safe-area-inset-bottom))}
+#wf .flowb{display:block;width:100%;min-height:48px;border:0;background:var(--wa);color:#fff;border-radius:999px;font-weight:700;margin:0 0 6px}
+#wf .flowb[hidden]{display:none}
+#wf.inline .tmr{bottom:calc(84px + env(safe-area-inset-bottom))}
 .flow{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column}
 .flh{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line)}
 .flh h2{flex:1;text-align:center;color:var(--wa);font-size:17px;margin:0}
@@ -185,7 +186,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 .chips span{background:light-dark(#15171a,#2c3035);color:#f4f3ef;border-radius:999px;padding:6px 14px;font-size:14px}
 #wsum h3{font-size:19px;margin:14px 0 8px;font-weight:800}
 .addx{display:block;width:100%;margin-top:14px;min-height:52px;border:2px dashed color-mix(in srgb,var(--wa) 60%,transparent);border-radius:20px;background:none;color:var(--wa);font-weight:700;font-size:16px}
-#wf>.btns{position:sticky;bottom:0;z-index:3;background:var(--bg);margin:14px -16px -28px;padding:10px 16px 20px}
+#wf>.btns{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:3;background:var(--bg);margin:14px -16px calc(-28px - env(safe-area-inset-bottom));padding:10px 16px calc(16px + env(safe-area-inset-bottom))}
 #wf>.btns .pri{background:var(--wa);border-radius:999px}
 #wf>.btns .sec{background:var(--card);border:2px solid var(--wa);color:var(--wa);border-radius:999px}
 .tmr{position:sticky;bottom:84px;margin-top:14px;display:flex;align-items:center;gap:8px;background:var(--top);color:#f4f3ef;border-radius:999px;padding:6px 6px 6px 18px;z-index:2}
@@ -372,6 +373,8 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 
   <form id="wf" class="sheet" hidden>
     <div class="wtop"><button type="button" class="ib back" data-close="1" aria-label="Terug">‹</button><h2 id="wft">Workout toevoegen</h2><div class="pill"><button type="button" class="ib" id="tbtn" aria-pressed="false" aria-label="Rusttimer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4M12 2v3"/></svg></button></div></div>
+    <button type="button" class="flowb" id="flowb" hidden>Start begeleide flow</button>
+    <button type="button" class="flowb" id="wres" hidden>Verder met deze workout</button>
     <div id="tplwrap" hidden><label>Kies een vaste training</label><div id="tpls" class="favs"></div></div>
     <label for="wtype">Soort</label>
     <select id="wtype"><option>Kracht</option><option>Hardlopen</option><option>Fietsen</option><option>Wandelen</option><option>Zwemmen</option><option>Overig</option></select>
@@ -391,7 +394,7 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
     <div id="wnotew"><label for="wnote">Notitie</label>
     <input type="text" id="wnote" placeholder="Bijv. voelde sterk, knie iets gevoelig" autocomplete="off"></div>
     <label class="chk" id="savetplw"><input type="checkbox" id="savetpl"> Ook opslaan als vaste training</label>
-    <div class="btns"><button type="button" class="del" id="wdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button type="button" class="flowb" id="flowb" hidden>Start begeleide flow</button><button class="pri">Opslaan</button></div>
+    <div class="btns"><button type="button" class="del" id="wdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1">Annuleren</button><button class="pri">Opslaan</button></div>
     <div id="tmr" class="tmr" hidden><span>Rust</span><b id="tmrt">1:30</b><button type="button" data-tadd="1">+15s</button><button type="button" data-tstop="1">Stop</button></div>
   </form>
 
@@ -537,7 +540,7 @@ $('flmain').onclick=()=>{
   const e=exs[fl.i],s=e&&e.sets[fl.j];if(!s)return;
   if(!s.reps&&s.pr)s.reps=String(num(s.pr));if(!s.kg&&s.pk)s.kg=s.pk;
   const lastSet=fl.j>=e.sets.length-1;if(lastSet)e.done=true;queueSave();
-  if(lastSet&&fl.i>=exs.length-1){closeFlow();note('Lekker bezig, alle oefeningen zijn af! Tik op Workout afronden om je training op te slaan.');return}
+  if(lastSet&&fl.i>=exs.length-1){closeFlow();note('Dat was de laatste oefening! Tik onderaan op Workout afronden om je training op te slaan.');priBtn().scrollIntoView({block:'center'});return}
   fl.rest=true;fl.dur=(num(s.rest)||90)*1000;fl.end=Date.now()+fl.dur;clearInterval(fl.int);fl.int=setInterval(flTick,250);renderFlow();
 };
 $('flback').onclick=()=>{if(fl.rest){clearInterval(fl.int);fl.int=null;fl.rest=false}else if(fl.j>0)fl.j--;else if(fl.i>0){fl.i--;fl.j=Math.max(0,exs[fl.i].sets.length-1)}else{closeFlow();return}renderFlow()};
@@ -583,9 +586,9 @@ function render(){
   renderRun();
   $('wk').textContent=tw.length?r(burned)+' kcal':'';
   const mins=tw.reduce((a,x)=>a+num(x.min),0);
-  $('tstats').innerHTML=[[tw.length,tw.length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  $('tstats').innerHTML=[[tw.filter(x=>!x.live).length,tw.filter(x=>!x.live).length===1?'workout':'workouts'],[r(mins),'minuten'],[r(burned),'kcal verbrand']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   if(!live&&db&&$('ov').hidden&&document.body.dataset.tab==='training'){const lw=tw.find(x=>x.live&&!skipDock.has(x.id));if(lw)setTimeout(()=>dockW(lw))}
-  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}" aria-label="Workout afgerond: ${esc(x.name||x.type)}"><span class="nm okw">${ICON.check}Workout afgerond</span>${tw.length>1?'<span class="mm">'+esc(x.name||x.type)+'</span>':''}</button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
+  $('wlist').innerHTML=tw.filter(x=>!live||x.id!==live.id).sort((a,b)=>(a.ts||0)-(b.ts||0)).map(x=>`<li><button class="row" data-wi="${esc(x.id)}" aria-label="${x.live?'Verder met':'Workout afgerond:'} ${esc(x.name||x.type)}"><span class="nm okw">${x.live?'▶ Verder met '+esc(x.name||x.type):ICON.check+'Workout afgerond'}</span>${tw.length>1&&!x.live?'<span class="mm">'+esc(x.name||x.type)+'</span>':''}</button></li>`).join('')||'<li class="empty">Geen workout op deze dag</li>';
   const days=[...Array(7)].map((_,i)=>addD(cur,i-6));
   const vals=days.map(x=>{const s=ds(x);return food.filter(f=>f.date===s).reduce((a,f)=>a+num(f.kcal),0)});
   const max=Math.max(num(cfg.goal)*1.25,...vals,1);
@@ -784,7 +787,26 @@ function applyTpl(t){
   exs=(t.exercises||[]).map(e=>{const l=lastFor(e.name),m=e.muscle||e.equip?null:metaFor(e.name);return{name:e.name||'',muscle:e.muscle||(m?m[0]:''),equip:e.equip||(m?m[1]:''),note:e.note||'',done:false,sets:(e.sets||[]).map((s,j)=>{const ls=l&&l.e.sets&&l.e.sets[j],kg=num(s.kg);return{reps:'',kg:'',pr:rng(s.reps)?String(rng(s.reps)):'',pk:kg?String(kg):'',rest:String(num(s.rest)||num(ls&&ls.rest)||90)}})}});
   renderEx();
 }
-function openWork(item){if(live)undock();prepWork(item);open('wf')}
+function openWork(item){
+  if(item&&item.live){close();skipDock.delete(item.id);if(live&&live.id!==item.id)undock();dockW(item);return}
+  if(live)undock();prepWork(item);$('wres').hidden=!(item&&(item.exercises||[]).length);open('wf');
+}
+// Een afgeronde workout weer openen. Oefeningen zonder kg die niet zijn afgevinkt, waren nog niet gedaan: die herhalingen worden weer het doel.
+$('wres').onclick=()=>{
+  const w=edit;if(!w)return;
+  for(const x of exs)if(!x.done&&x.sets.every(s=>!num(s.kg)))for(const s of x.sets){s.pr=s.reps||s.pr;s.reps=''}
+  skipDock.delete(w.id);live={id:w.id,date:w.date,ts:w.ts||Date.now()};
+  close();edit=w;dock(w.name||w.type);renderEx();saveLive();scrollTo(0,0);
+};
+// Afronden gebeurt alleen met de knop onder de laatste oefening, en vraagt het na als er nog oefeningen open staan.
+$('wf').querySelector(':scope>.btns .pri').addEventListener('click',()=>{
+  if(!live||live.fin)return;
+  const b=priBtn(),n=exs.filter(x=>x.name.trim()&&!x.done&&!x.sets.some(s=>num(s.reps)||num(s.kg))).length;
+  if(n&&!b.dataset.ask){b.dataset.ask=1;b.textContent='Nog '+n+(n===1?' oefening':' oefeningen')+' open. Toch afronden?';clearTimeout(finT);finT=setTimeout(()=>{delete b.dataset.ask;if(live)b.textContent='Workout afronden'},6000);return}
+  clearTimeout(finT);delete b.dataset.ask;finOk=true;$('wf').requestSubmit();finOk=false;
+});
+const keepLive=()=>{if(live&&!live.fin)saveLive()};
+addEventListener('pagehide',keepLive);
 function prepWork(item){
   mode='log';
   edit=item||null;
@@ -803,18 +825,18 @@ function prepWork(item){
   exs=copyEx(item&&item.exercises);
   renderTpls();renderEx();loadHist();
 }
-let live=null,saveT=null;const skipDock=new Set();
+let live=null,saveT=null,finT=null,finOk=false;const skipDock=new Set();
 const wid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const priBtn=()=>$('wf').querySelector(':scope>.btns .pri');
 function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true}}
 function saveLive(){clearTimeout(saveT);saveT=null;if(live&&db)db.doc('workouts/'+live.id).set(liveObj()).catch(e=>note('Opslaan mislukt ('+(e&&e.code||'fout')+').'))}
 function queueSave(){if(!live||live.fin)return;clearTimeout(saveT);saveT=setTimeout(saveLive,700)}
-function dock(title){const f=$('wf');$('livewrap').appendChild(f);f.classList.add('inline');f.hidden=false;$('wft').textContent=title||'Training';$('tplwrap').hidden=true;$('savetplw').hidden=true;$('wdel').hidden=false;$('flowb').hidden=false;priBtn().textContent='Workout afronden'}
-function undock(){if(!live)return;if(saveT)saveLive();stopT();const f=$('wf');f.classList.remove('inline');f.hidden=true;$('flowb').hidden=true;priBtn().textContent='Opslaan';$('ov').appendChild(f);live=null;render()}
+function dock(title){const f=$('wf');$('livewrap').appendChild(f);f.classList.add('inline');f.hidden=false;$('wft').textContent=title||'Training';$('tplwrap').hidden=true;$('savetplw').hidden=true;$('wdel').hidden=false;$('flowb').hidden=false;$('wres').hidden=true;$('flowb').textContent=exs.some(x=>x.done||x.sets.some(s=>num(s.reps)||num(s.kg)))?'Verder in begeleide flow':'Start begeleide flow';const b=priBtn();b.type='button';b.textContent='Workout afronden'}
+function undock(){if(!live)return;if(saveT)saveLive();stopT();const f=$('wf');f.classList.remove('inline');f.hidden=true;$('flowb').hidden=true;clearTimeout(finT);const b=priBtn();b.type='submit';b.textContent='Opslaan';$('ov').appendChild(f);live=null;render()}
 function dockW(w){if(live)return;live={id:w.id,date:w.date,ts:w.ts||Date.now()};prepWork(w);dock(w.name||w.type);loadHist()}
 function startTpl(t){if(live)undock();close();setTab('training');live={id:wid(),date:ds(cur),ts:Date.now()};prepWork(null);applyTpl(t);$('wtype').value=t.type||'Kracht';$('wname').value=t.name||'';dock(t.name);saveLive();Promise.resolve(loadHist()).then(()=>{if(live){renderEx();queueSave()}});scrollTo(0,0)}
 const fl={i:0,j:0,rest:false,end:0,dur:1,int:null};
-function openFlow(){if(!exs.length)return;fl.i=Math.max(0,exs.findIndex(e=>!e.done));fl.j=0;fl.rest=false;$('flow').hidden=false;document.body.style.overflow='hidden';stopT();renderFlow()}
+function openFlow(){if(!exs.length)return;const leeg=s=>!num(s.reps)&&!num(s.kg);fl.i=Math.max(0,exs.findIndex(e=>!e.done&&(!e.sets.length||e.sets.some(leeg))));fl.j=Math.max(0,exs[fl.i].sets.findIndex(leeg));fl.rest=false;$('flow').hidden=false;document.body.style.overflow='hidden';stopT();renderFlow()}
 function closeFlow(){clearInterval(fl.int);fl.int=null;$('flow').hidden=true;document.body.style.overflow='';renderEx();if(saveT)saveLive()}
 function flTick(){const left=Math.max(0,fl.end-Date.now()),s=Math.ceil(left/1000),b=$('fltime'),a=$('flarc');if(b)b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(a)a.setAttribute('stroke-dashoffset',339.29*(1-left/fl.dur));if(!left&&fl.int){clearInterval(fl.int);fl.int=null;try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}flNext()}}
 function flNext(){clearInterval(fl.int);fl.int=null;const e=exs[fl.i];if(!e||fl.j>=e.sets.length-1){fl.i++;fl.j=0}else fl.j++;fl.rest=false;if(fl.i>=exs.length){closeFlow();return}renderFlow()}
@@ -911,8 +933,8 @@ function setTab(t){
   if(location.hash!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}
   scrollTo(0,0);
 }
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
-addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){setTab(b.dataset.tab);render()}});
+addEventListener('hashchange',()=>{setTab(location.hash.slice(1));render()});
 setTab(location.hash.slice(1));
 
 $('ff').addEventListener('submit',e=>{
@@ -930,6 +952,7 @@ $('fdel').onclick=()=>{const id=edit&&edit.id;if(id)save(()=>db.doc('food/'+id).
 
 $('wf').addEventListener('submit',e=>{
   e.preventDefault();
+  if(live&&!finOk)return;
   const id=live?live.id:edit&&edit.id;
   const ex=(keepEmpty,tpl)=>exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!tpl&&!!x.done,sets:x.sets.map(s=>({reps:tpl?rng(s.reps)||rng(s.pr):num(s.reps)||num(s.pr),kg:num(s.kg)||num(s.pk),rest:num(s.rest)})).filter(s=>keepEmpty||s.reps||s.kg)})).filter(x=>x.name);
   if(mode==='tpl'){
@@ -966,7 +989,7 @@ const newDay=()=>{
   const follow=ds(cur)===seen;seen=t;
   if(follow)go(today());else render();
 };
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)newDay()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepLive();else newDay()});
 addEventListener('pageshow',newDay);
 setInterval(newDay,20000);
 render();
