@@ -292,6 +292,28 @@ $('doff').onclick=()=>{
   link=page=shown=null;for(const k of [LINK,PAGE])put(k,null);
   frame?.remove();frame=null;screen='';delete $('dform').dataset.open;say('');render();
 };
+// De eigen herstelscore van vandaag, voor het advies bij Training als Garmins score ontbreekt.
+// De eerste volledige score van de dag blijft staan, anders verandert het advies na elke training.
+const HERSTEL='herstel-eigen';let bekeken='',gevraagd=0;
+function herstel(){
+  const d=vandaag();let h=null;try{h=JSON.parse(get(HERSTEL))}catch(e){}
+  if(h?.date===d)return h;
+  if(!garmin?.garmin)return null;
+  if(bekeken!==d+garmin.op){
+    bekeken=d+garmin.op;
+    const r=window.Gegevens.maak({garmin}).readiness;
+    if(r.score!=null&&r.inputs.some(x=>x.k==='Slaap')){
+      h={date:d,time:new Date(garmin.op).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),score:Math.max(1,r.score)};
+      put(HERSTEL,JSON.stringify(h));return h;
+    }
+  }
+  // Nog geen cijfers van vandaag: hooguit elk kwartier ophalen, ook als het dashboard niet open is.
+  if(!document.hidden&&navigator.onLine&&Date.now()-gevraagd>15*60000){
+    gevraagd=Date.now();
+    refresh().then(()=>{if(garmin?.delen?.readiness?.date===vandaag()||herstel())dispatchEvent(new Event('herstel'))});
+  }
+  return null;
+}
 maybe();
-window.Dashboard={gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
+window.Dashboard={herstel,gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
 }
