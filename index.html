@@ -295,6 +295,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 .spb i{height:100%;background:var(--wa)}.spb i+i{opacity:.35}
 .spb::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink)}
 .schk{display:flex;flex-wrap:wrap;gap:8px}.schk button{min-width:60px;min-height:44px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-weight:700}
+.vkm{margin-bottom:12px}.vkd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 5px}.vkd button{min-width:0;padding:0}.vkd [data-vkd="0"]{grid-column:span 3}.vkd [data-vkd="1"]{grid-column:1}.vkm button{padding:0 14px}
 .schk button[aria-pressed=true]{background:var(--wa);color:light-dark(#fff,#0d0f11);border-color:var(--wa)}
 @media(prefers-reduced-motion:reduce){.spg summary i{transition:none}}
 .wadv{background:var(--card);border-left:5px solid var(--c);border-radius:14px;padding:14px 16px;margin-bottom:12px}
@@ -457,6 +458,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
     <div id="msave" hidden>
       <label for="mname" id="mlabel"></label>
       <input type="text" id="mname" placeholder="Naam, bijv. Kwarkbowl" autocomplete="off">
+      <div id="mvast"></div>
       <p id="mmsg" class="hint" role="status" hidden></p>
       <div class="btns"><button class="pri">Bewaren als maaltijd</button></div>
     </div>
@@ -490,6 +492,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
     <div id="eitems"></div>
     <div class="btns eadds"><button type="button" class="pri" id="eing">+ Ingrediënt zoeken</button><button type="button" class="sec" id="eadd">Zelf invullen</button></div>
     <p class="hint" id="etot"></p>
+    <div id="evast"></div>
     <p class="hint" id="emsg" role="status" hidden></p>
     <div class="btns"><button type="button" class="del" id="edelm">Verwijderen</button><button type="button" class="sec" id="eback">Terug</button><button class="pri">Opslaan</button></div>
   </form>
@@ -606,6 +609,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
   </form>
 </div>
 
+<script src="vast.js"></script>
 <script src="opslag.js"></script>
 <script src="voeding/voeding.js"></script>
 <script src="training.js"></script>
@@ -849,10 +853,10 @@ function render(){
   }).join('');
   $('meals').innerHTML=MEALS.map(([k,l])=>{
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
-    const kc=it.reduce((a,x)=>a+num(x.kcal),0);
+    const kc=it.reduce((a,x)=>a+num(x.kcal),0),vast=vastBij(k,it);
     return `<section class="card"><div class="sh"><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':''}</span><button class="add" data-m="${k}">+ Toevoegen</button></div><ul class="list">${
-      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||(gist(k).length?'':'<li class="empty">Nog niets gelogd</li>')
-    }</ul>${it.length?'':gistHtml(k)}</section>`;
+      it.map(x=>`<li><button class="row" data-f="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">${num(x.amt)?dec(x.amt)+' '+(x.src?.ml?'ml':'g')+' · ':''}E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span><b>${r(x.kcal)}</b></button></li>`).join('')||(gist(k).length||vast.length?'':'<li class="empty">Nog niets gelogd</li>')
+    }</ul>${vast.length?vast.map(x=>vastHtml(k,x)).join(''):it.length?'':gistHtml(k)}</section>`;
   }).join('');
   renderRun();renderStrip();renderWeek();renderSpg();renderAdv();renderStart();
   renderDag();
@@ -879,17 +883,53 @@ async function neemGist(k){
   const l=gist(k),ts=Date.now(),date=ds(cur);
   for(const [i,{id,...x}] of l.entries())await db.collection('food').add({...x,date,ts:ts+i});
 }
+// Vaste maaltijden staan op hun dag klaar bij hun moment, tot je ze logt. Heb je op een eerdere dag iets anders gegeten, dan blijven ze weg.
+const kleinNaam=x=>String(x.name||'').trim().toLowerCase();
+function vastBij(k,it){
+  if(it.length&&ds(cur)<ds(today()))return [];
+  const er=new Set(it.map(kleinNaam));
+  return favs.filter(x=>{
+    if(!isMeal(x)||!Vast.geldt(x.vast,k,cur))return false;
+    // Staat minstens de helft van de ingrediënten er al, dan is de maaltijd gelogd en daarna misschien aangepast.
+    const n=[...new Set(itemsOf(x).map(y=>kleinNaam(y)||kleinNaam(x)))];
+    return n.filter(y=>er.has(y)).length*2<n.length;
+  }).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+}
+const vastHtml=(k,x)=>`<button type="button" class="gist" data-vast="${esc(x.id)}" data-moment="${k}"><b>Log ${esc(x.name)}</b><span class="mm">${esc(partsTxt(x))}</span><i>${r(x.kcal)}</i></button>`;
+// Keuze om een maaltijd vast te zetten, bij het bewaren en bij het bewerken. Zonder gekozen dag geldt het elke dag.
+function vastKeuze(el){
+  let v={m:[],d:[]};
+  const knop=(soort,w,t)=>`<button type="button" data-${soort}="${w}">${t}</button>`;
+  el.innerHTML=`<label class="chk"><input type="checkbox"> Vastzetten op een moment</label><div hidden><div class="schk vkm" role="group" aria-label="Momenten">${MEALS.map(([k,l])=>knop('vkm',k,l)).join('')}</div><div class="schk vkd" role="group" aria-label="Dagen">${knop('vkd',0,'Elke dag')+Vast.DAGEN.map((x,i)=>knop('vkd',i+1,x)).join('')}</div><p class="hint" role="status"></p></div>`;
+  const aan=el.querySelector('input'),meer=aan.closest('label').nextElementSibling;
+  const teken=()=>{
+    aan.checked=!!v.m.length;meer.hidden=!v.m.length;
+    for(const b of el.querySelectorAll('button')){const {vkm:m,vkd:d}=b.dataset;b.setAttribute('aria-pressed',String(m?v.m.includes(m):+d?v.d.includes(+d):!v.d.length))}
+    meer.querySelector('p').textContent=v.m.length?'Staat klaar bij '+Vast.tekst(v)+'. Je logt hem met één tik.':'';
+  };
+  const wissel=(l,x)=>l.includes(x)?l.filter(y=>y!==x):[...l,x];
+  aan.onchange=()=>{v={m:aan.checked?[addTo]:[],d:[]};teken()};
+  meer.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.vkm)v.m=wissel(v.m,b.dataset.vkm);else v.d=+b.dataset.vkd?wissel(v.d,+b.dataset.vkd):[];
+    if(v.d.length===7)v.d=[];
+    teken();
+  };
+  teken();
+  return{zet(x){const n=Vast.net(x);v=n||{m:[],d:[]};teken()},lees:()=>Vast.net(v)};
+}
+const mVast=vastKeuze($('mvast')),eVast=vastKeuze($('evast'));
 function openAdd(m){
   addTo=m;$('amt').textContent=mealName()+' toevoegen';
   const l=gist(m);$('amgist').hidden=!l.length;$('amgt').textContent='Overnemen van '+gistNaam();$('amgs').textContent=gistTxt(l);
   open('am');
 }
 function mealMsg(t){$('mmsg').textContent=t;$('mmsg').hidden=!t}
-function openMeals(){$('mname').value='';mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
+function openMeals(){$('mname').value='';mVast.zet(null);mealMsg('');renderMeals();open('mf');$('mf').scrollTop=0}
 function renderMeals(){
   const list=favs.filter(isMeal).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   $('mhint').textContent=list.length?'Tik op een maaltijd om de ingrediënten bij '+mealName().toLowerCase()+' te zetten. Daarna kun je ze daar los aanpassen.':'Je hebt nog geen maaltijden. Voeg eerst je ingrediënten toe, dan kun je ze hier samen bewaren. Of maak er zelf een met + Nieuwe maaltijd.';
-  $('mlist').innerHTML=list.map(x=>`<li class="mli"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span>${partsTxt(x)?'<span class="mm">'+esc(partsTxt(x))+'</span>':''}<b>${r(x.kcal)}</b></button><button type="button" class="mx" data-med="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} bewerken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button></li>`).join('');
+  $('mlist').innerHTML=list.map(x=>`<li class="mli"><button type="button" class="row" data-ml="${esc(x.id)}"><span class="nm">${esc(x.name)}</span><span class="mm">E ${r(x.p)} · K ${r(x.c)} · V ${r(x.f)}</span>${partsTxt(x)?'<span class="mm">'+esc(partsTxt(x))+'</span>':''}${Vast.tekst(x.vast)?'<span class="mm">Vast: '+esc(Vast.tekst(x.vast))+'</span>':''}<b>${r(x.kcal)}</b></button><button type="button" class="mx" data-med="${esc(x.id)}" aria-label="Maaltijd ${esc(x.name)} bewerken"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></button></li>`).join('');
   const it=logged();
   $('msave').hidden=!it.length;
   $('mlabel').textContent='Bewaar wat nu bij '+mealName().toLowerCase()+' staat ('+it.length+(it.length===1?' product':' producten')+', '+r(it.reduce((a,x)=>a+num(x.kcal),0))+' kcal)';
@@ -902,8 +942,8 @@ $('mf').addEventListener('submit',async e=>{
   if(!name){$('mname').focus();return}
   if(nameTaken(name)){mealMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   try{
-    await db.collection('favorites').add(mealDoc(name,it.map(withSrc).map(cleanItem)));
-    $('mname').value='';mealMsg('“'+name+'” is bewaard.');
+    await db.collection('favorites').add(mealDoc(name,it.map(withSrc).map(cleanItem),mVast.lees()));
+    $('mname').value='';mVast.zet(null);mealMsg('“'+name+'” is bewaard.');
   }catch(x){mealMsg('Bewaren is mislukt. Probeer het opnieuw.')}
 });
 // Hardloopschema
@@ -1063,8 +1103,8 @@ const cleanItem=x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),
 function calcItem(x){const n=num(x.amt)/100,r1=v=>Math.round(v*n*10)/10;x.kcal=Math.round(num(x.src.k)*n);x.p=r1(num(x.src.p));x.c=r1(num(x.src.c));x.f=r1(num(x.src.f))}
 const partsTxt=x=>itemsOf(x).map(itemTxt).filter(Boolean).join(', ');
 // Een maaltijd komt als losse ingrediënten bij de dag te staan, zodat elk ingrediënt apart is aan te passen.
-async function logMeal(x){
-  const ts=Date.now(),base={date:ds(cur),meal:addTo};
+async function logMeal(x,meal=addTo){
+  const ts=Date.now(),base={date:ds(cur),meal};
   for(const [i,y] of itemsOf(x).map(cleanItem).entries())await db.collection('food').add({...base,...y,name:y.name||x.name,ts:ts+i});
 }
 // Van een ander toestel komt alleen de hoeveelheid mee. De waarden per 100 g zijn daaruit terug te rekenen.
@@ -1074,14 +1114,14 @@ function withSrc(x){
   return{...x,src:{code:'',name:x.name,brand:'',k:q(x.kcal),p:q(x.p),c:q(x.c),f:q(x.f),s:0,sl:'',ml:false}};
 }
 const total=(l,k)=>Math.round(l.reduce((a,x)=>a+num(x[k]),0)*10)/10;
-const mealDoc=(name,items)=>({name,isMeal:true,kcal:total(items,'kcal'),p:total(items,'p'),c:total(items,'c'),f:total(items,'f'),items});
+const mealDoc=(name,items,vast)=>({name,isMeal:true,kcal:total(items,'kcal'),p:total(items,'p'),c:total(items,'c'),f:total(items,'f'),items,...(vast?{vast}:{})});
 const nameTaken=(name,id)=>favs.some(x=>x.id!==id&&String(x.name).trim().toLowerCase()===name.toLowerCase());
 // Maaltijd bewerken
 let eid=null,eitems=[];
 const dec=v=>num(v)?String(num(v)).replace('.',','):'';
 function openMeal(x){
   eid=x?x.id:null;eitems=x?itemsOf(x).map(i=>({...i})):[];
-  $('eft').textContent=x?'Maaltijd bewerken':'Nieuwe maaltijd';$('ename').value=x?x.name:'';
+  $('eft').textContent=x?'Maaltijd bewerken':'Nieuwe maaltijd';$('ename').value=x?x.name:'';eVast.zet(x?.vast);
   $('edelm').hidden=!x;$('edelm').textContent='Verwijderen';$('emsg').hidden=true;
   renderItems();open('ef');$('ef').scrollTop=0;
 }
@@ -1114,7 +1154,7 @@ $('ef').addEventListener('submit',async e=>{
   if(eitems.some(x=>x.src&&!num(x.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
   if(!items.length){eMsg('Voeg minstens één ingrediënt toe.');return}
   if(nameTaken(name,eid)){eMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
-  try{const o=mealDoc(name,items);if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);openMeals()}
+  try{const o=mealDoc(name,items,eVast.lees());if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);openMeals()}
   catch(x){eMsg('Bewaren is mislukt. Probeer het opnieuw.')}
 });
 function renderFavs(){
@@ -1355,6 +1395,7 @@ document.addEventListener('click',e=>{
   else if(d.am==='ing')openFood(addTo);
   else if(d.am==='mm')openMeals();
   else if(d.ml){const x=favs.find(f=>f.id===d.ml);if(x&&!t.disabled){t.disabled=true;save(()=>logMeal(x)).finally(()=>{t.disabled=false})}}
+  else if(d.vast){const x=favs.find(f=>f.id===d.vast);if(x&&!t.disabled){t.disabled=true;save(()=>logMeal(x,d.moment)).finally(()=>{t.disabled=false})}}
   else if(d.runs)openRuns();
   else if(d.run)openRun(runs.find(x=>x.id===d.run));
   else if(d.runopen){runOpen=runOpen===d.runopen?'':d.runopen;renderRun()}
@@ -1472,7 +1513,7 @@ render();
   timer=setTimeout(()=>note('Je gegevens zijn nog niet bereikbaar. Even geduld…'),10000);
   window.Voeding?.setDb(db);
   db.doc('settings/main').onSnapshot(s=>{if(s.exists)cfg={...cfg,...s.data()};render()},fail);
-  db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs()},fail);
+  db.collection('favorites').onSnapshot(s=>{favs=s.docs.map(d=>({...d.data(),id:d.id}));renderFavs();render()},fail);
   db.collection('runs').onSnapshot(s=>{runs=s.docs.map(d=>({...d.data(),id:d.id}));render();if(!$('rl').hidden&&!$('ov').hidden)openRuns()},fail);
   db.collection('plan').onSnapshot(s=>{plan=s.docs.map(d=>({...d.data(),id:d.id}));render()},fail);
   db.collection('templates').onSnapshot(s=>{tpls=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderTpls();render();if(!$('kk').hidden)renderKk()},fail);

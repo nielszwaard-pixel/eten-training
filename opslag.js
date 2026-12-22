@@ -73,7 +73,7 @@ function payload(c,id){
   if(c==='food'){const d=mem.food.get(id);return d?{...d,meal:String(d.meal||'snack').replace(/^snack(\d)$/,'snack $1')}:null}
   if(c!=='schema'&&c!=='maaltijd')return mem[c].get(id)||null;
   const d=byName(c,id)?.[1];if(!d)return null;
-  if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)])};
+  if(c==='maaltijd')return{rijen:mealItems(d).map(x=>[d.name,itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)]).concat(Vast.net(d.vast)?[[d.name,Vast.regel(d.vast),'','','','']]:[])};
   const rijen=[];
   for(const e of d.exercises||[]){
     const l=(e.sets?.length?e.sets:[{}]).map(s=>[rng(s.reps)||'',num(s.kg)||'',num(s.rest)||90]),head=[d.name,str(e.name),str(e.muscle),str(e.equip)];
@@ -219,7 +219,7 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const j=await call(to,{actie:'lees',stand:to.v===4&&to.stand||''});
+    const j=await call(to,{actie:'lees',stand:to.v===5&&to.stand||''});
     readFails=0;
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
@@ -228,7 +228,7 @@ async function pull(){
     if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('herstel'))}
     if(j.gelijk||!j.schema)return;
     const all=await merge(j,to);
-    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=4;await tx('sync',st=>st('sync').put(to,'sheet'))}
+    if(all&&j.stand&&sheet===to){to.stand=j.stand;to.v=5;await tx('sync',st=>st('sync').put(to,'sheet'))}
   }catch(e){
     // Snel nog een paar keer proberen, daarna weer gewoon elke minuut.
     const s=[3,10,30][readFails++];
@@ -334,13 +334,14 @@ async function merge(j,to){
   }
   for(const {name,rows} of group(j.maaltijden,'maaltijd')){
     const key='maaltijd/'+low(name);here.add(key);
-    const raw=rows.map(r=>({name:str(r.onderdeel),kcal:num(r.kcal),p:num(r.eiwit),c:num(r.koolhydraten),f:num(r.vet)})),flat=l=>l.map(x=>[itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)]);
-    if(wait(key))continue;
+    const vast=rows.map(r=>Vast.lees(r.onderdeel)).find(Boolean);
+    const raw=rows.filter(r=>!Vast.isRegel(r.onderdeel)).map(r=>({name:str(r.onderdeel),kcal:num(r.kcal),p:num(r.eiwit),c:num(r.koolhydraten),f:num(r.vet)})),flat=l=>l.map(x=>[itemName(x),num(x.kcal),num(x.p),num(x.c),num(x.f)]);
+    if(!raw.length||wait(key))continue;
     const [id,o]=byName('maaltijd',low(name))||[uid()];
     const items=raw.map(x=>readItem(x,o?mealItems(o):[]));
-    if(o&&o.name===name&&near(flat(items),flat(mealItems(o))))continue;
+    if(o&&o.name===name&&near(flat(items),flat(mealItems(o)))&&Vast.tekst(vast)===Vast.tekst(o.vast))continue;
     const sum=k=>r1(items.reduce((a,x)=>a+x[k],0));
-    quiet.push(['favorites',id,{name,isMeal:true,kcal:sum('kcal'),p:sum('p'),c:sum('c'),f:sum('f'),items}]);
+    quiet.push(['favorites',id,{name,isMeal:true,kcal:sum('kcal'),p:sum('p'),c:sum('c'),f:sum('f'),items,...(vast?{vast}:{})}]);
   }
   // Alleen in de app: hoort ook in de Sheet, tenzij het daar net is weggehaald.
   const seen=new Set(to.seen);
