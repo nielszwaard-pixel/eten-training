@@ -332,7 +332,6 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 .blok{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;width:100%;min-height:76px;margin:8px 0 0;padding:12px 16px;border:0;border-radius:16px;text-align:left;background:color-mix(in srgb,var(--ring) 11%,var(--card))}
 .blok svg{position:absolute;right:-8px;top:-6px;width:88px;height:88px;color:var(--ring);opacity:.16}
 .blok b{font-size:16px;font-weight:700;line-height:1.3}.blok span{font-size:13px;margin-top:2px;color:var(--mut)}
-#meals section+section{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 #meals .list{margin:0}
 .mom{display:flex;flex-wrap:nowrap;align-items:center;gap:12px;min-height:52px}.mom h2{font-size:17px;font-weight:700;line-height:1.3}.mom .k{display:block;font-size:13px}.mom>div{flex:1}
 .mic{position:relative;flex:none;width:48px;height:48px;display:grid;place-items:center;color:var(--acc)}
@@ -393,7 +392,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <main>
   <button type="button" id="upd" class="note" hidden>Er is een nieuwe versie. Tik om te vernieuwen.</button>
   <p id="note" class="note" hidden></p>
-  <div id="meals" class="card eat"></div>
+  <div id="meals" class="eat"></div>
   <section id="wadv" class="wadv trn" hidden></section>
   <div id="livewrap" class="trn"></div>
   <div id="wlist" class="trn"></div>
@@ -894,7 +893,7 @@ function render(){
     const it=tf.filter(x=>(x.meal||'snack')===k).sort((a,b)=>(a.ts||0)-(b.ts||0));
     const kc=it.reduce((a,x)=>a+num(x.kcal),0),vast=vastBij(k,it);
     const deel=Math.min(1,kc/Math.max(1,num(cfg.goal)));
-    return `<section><div class="sh mom"><span class="mic"><svg class="mr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${kc?`<circle class="v" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${deel*100} 100"/>`:''}</svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MICO[k]||MICO.snack}</svg></span><div><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':'Nog niets gelogd'}</span></div><button class="plus" data-m="${k}" aria-label="Toevoegen aan ${l}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i></button></div><ul class="list">${
+    return `<section class="card"><div class="sh mom"><span class="mic"><svg class="mr" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${kc?`<circle class="v" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${deel*100} 100"/>`:''}</svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MICO[k]||MICO.snack}</svg></span><div><h2>${l}</h2><span class="k">${it.length?r(kc)+' kcal':'Nog niets gelogd'}</span></div><button class="plus" data-m="${k}" aria-label="Toevoegen aan ${l}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i></button></div><ul class="list">${
 dagBlokken(k,it)
     }</ul>${vast.length?vast.map(x=>vastHtml(k,x)).join(''):it.length?'':gistHtml(k)}</section>`;
   }).join('');
