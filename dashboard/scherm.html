@@ -261,7 +261,12 @@ const weekActs=actsIn(weekStart,TODAY);
 const weeks=n=>{const out=[];let m=monday(TODAY);for(let k=n-1;k>=0;k--){const s=addD(m,-7*k),e=addD(s,6);const xs=actsIn(s,e);out.push({s,e,xs,min:xs.reduce((a,x)=>a+x.min,0)})}return out};
 const race=DATA.races.find(x=>x.date>=TODAY)||null;const daysToRace=race&&daysBetween(TODAY,race.date);const goalT=race&&race.goal_s?race.goal.replace(/^(\d+:\d\d):00$/,'$1'):'';
 const lastRun=A.find(x=>x.sport=='run'&&x.km);
-const rd=DATA.readiness;const stepsNow=(DATA.steps.find(x=>x[0]==TODAY)||[])[1];
+const rd=DATA.readiness;
+// Garmins eigen score is het hoofdcijfer, de eigen berekening staat ernaast en vult in als Garmin er nog niet is.
+const gr=DATA.garmin_readiness;const hoofd=gr?gr.score:rd.score,oordeel=gr?gr.level:rd.verdict;
+const ownRows=()=>rd.inputs.map(i=>`<div class="row" data-tip="${esc('<b>'+i.k+'</b><br>'+nf(i.v,i.u=='u'?1:0)+' '+i.u+(i.base!=null?' · basislijn '+nf(i.base,i.u=='u'?1:0):'')+'<br>z-score '+nf(i.z,2)+' · weegt '+i.w+'%')}"><span class="l">${esc(i.k)}</span><span class="bar"><i style="--w:${Math.min(1,Math.max(.04,(i.z+2)/4))};background:${i.z>=0?css('--ok'):css('--warn')}"></i></span><span class="v">${i.z>=0?'+':''}${nf(i.z,1)}</span></div>`).join('');
+const garminRows=()=>`<div class="rows">${[['Slaap',gr.sleep],['Hersteltijd',gr.recovery],['HRV-status',gr.hrv],['Belasting',gr.load],['Slaap, laatste dagen',gr.sleep_history],['Stress, laatste dagen',gr.stress]].filter(x=>x[1]!=null).map(([l,v])=>`<div class="row" data-tip="${esc('<b>'+l+'</b><br>'+v+' van 100')}"><span class="l">${l}</span><span class="bar"><i style="--w:${v/100};background:${v>=50?css('--ok'):css('--warn')}"></i></span><span class="v">${v}%</span></div>`).join('')}</div>`;
+const stepsNow=(DATA.steps.find(x=>x[0]==TODAY)||[])[1];
 const sleepLast=D.sleep_h[idx[TODAY]];
 const sleep28=med(last(D.sleep_h,28));
 const hrv60=rd.base.hrv, rhr60=rd.base.rhr;
@@ -300,10 +305,10 @@ R.today=()=>{
   const prev=weeks(9).slice(0,8);const avg8=avg(prev.map(w=>w.min));
   const lw=A[0];if(!lw)return head('Nog geen trainingen gevonden.','',[]);
   const z=lw.z||[];const zt=z.reduce((a,b)=>a+b,0);
-  const has=rd.score!=null;const verdict=has&&{go_hard:['Klaar om hard te gaan','ok'],normal:['Normaal','ok'],easy:['Rustig aan','warn'],rest:['Rust','bad']}[rd.verdict];
-  return head(!has?'Goedemorgen.':({go_hard:'Herstel is top.',normal:'Herstel is op koers.',easy:'Doe vandaag rustig aan.',rest:'Je lijf vraagt om rust.'})[rd.verdict]||'Je herstel vandaag.',has?'Readiness is '+rd.score+'.':'Je horloge heeft nog geen herstelcijfers van vandaag.',[[nf(D.hrv[idx[TODAY]])+' ms','HRV'],[nf(D.rhr[idx[TODAY]])+' bpm','rusthartslag'],[nf(sleepLast,1)+' u','slaap']])+
+  const has=hoofd!=null;const verdict=has&&{PRIME:['Uitstekend','ok'],HIGH:['Hoog','ok'],MODERATE:['Gemiddeld','ok'],LOW:['Laag','warn'],POOR:['Slecht','bad'],go_hard:['Klaar om hard te gaan','ok'],normal:['Normaal','ok'],easy:['Rustig aan','warn'],rest:['Rust','bad']}[oordeel]||['','ok'];
+  return head(!has?'Goedemorgen.':({PRIME:'Herstel is top.',HIGH:'Je herstel is goed.',MODERATE:'Je herstel is redelijk.',LOW:'Doe vandaag rustig aan.',POOR:'Je lijf vraagt om rust.',go_hard:'Herstel is top.',normal:'Herstel is op koers.',easy:'Doe vandaag rustig aan.',rest:'Je lijf vraagt om rust.'})[oordeel]||'Je herstel vandaag.',has?'Readiness is '+hoofd+'.':'Je horloge heeft nog geen herstelcijfers van vandaag.',[[nf(D.hrv[idx[TODAY]])+' ms','HRV'],[nf(D.rhr[idx[TODAY]])+' bpm','rusthartslag'],[nf(sleepLast,1)+' u','slaap']])+
   `<div class="grid">`+
-  (!has?'':card({t:'Readiness',pill:verdict[0],pc:verdict[1],big:rd.score,unit:'/ 100',cls:'r2',body:`<div class="ch" id="c-ring" style="min-height:150px"></div><div class="rows">${rd.inputs.map(i=>`<div class="row" data-tip="${esc('<b>'+i.k+'</b><br>'+nf(i.v,i.u=='u'?1:0)+' '+i.u+(i.base!=null?' · basislijn '+nf(i.base,i.u=='u'?1:0):'')+'<br>z-score '+nf(i.z,2)+' · weegt '+i.w+'%')}"><span class="l">${esc(i.k)}</span><span class="bar"><i style="--w:${Math.min(1,Math.max(.04,(i.z+2)/4))};background:${i.z>=0?css('--ok'):css('--warn')}"></i></span><span class="v">${i.z>=0?'+':''}${nf(i.z,1)}</span></div>`).join('')}</div><div class="note">Berekend uit je eigen basislijn van 60 dagen. Rond de 50 is normaal voor jou.</div>`,src:'Berekend in de app · '+GD}))+
+  (!has?'':card({t:gr?'Training Readiness':'Readiness, eigen berekening',pill:verdict[0],pc:verdict[1],big:hoofd,unit:'/ 100',cls:'r2',body:`<div class="ch" id="c-ring" style="min-height:150px"></div>${gr?garminRows()+(rd.score==null?'':`<div class="sub" style="margin-top:16px"><b>Eigen berekening: ${rd.score}</b> / 100</div>`):''}${rd.score==null?'':`<div class="rows">${ownRows()}</div><div class="note">${gr?'Dit tweede cijfer vergelijkt vandaag':'Garmins score van vandaag is nog niet binnen. Dit cijfer vergelijkt vandaag'} met je eigen basislijn van 60 dagen. Rond de 50 is normaal voor jou.</div>`}`,src:gr?`Garmins score van ${gr.time} · `+GD:'Berekend in de app · '+GD}))+
   (!race?'':card({t:'Race countdown',pill:race.name.replace(/^NN /,''),big:daysToRace,unit:'dagen',body:`<div class="sub">${fdl(race.date)} ${race.date.slice(0,4)}${goalT?` · doel ${goalT} · ${pace(race.goal_s/race.dist_km)} /km`:''}</div><div class="ch" style="min-height:70px" id="c-cd"></div>`,src:'Jouw doel'}))+
   card({t:'Volgende run',pill:nextS?(nextS.d==TODAY?'vandaag':fdl(nextS.d)):'klaar',big:nextS?nextS.km:null,dec:1,unit:'km',body:nextS?`<div class="sub"><b>${esc(nextS.n)}</b></div><p class="empty" style="margin-top:6px">${esc(nextS.desc)}</p><div class="sub"><a href="#plan" style="color:var(--acc)">Bekijk je plankalender</a></div>`:'<p class="empty">Schema klaar.</p>',src:PL.source})+
   card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} sessie${weekActs.length==1?'':'s'} sinds maandag</div><div class="ch" id="c-week"></div>`,src:G})+
@@ -318,7 +323,7 @@ R.today=()=>{
 };
 R.today.after=()=>{
   if(!A.length)return;
-  if(rd.score!=null)ring($('#c-ring'),rd.score,100,css('--acc'),'<b>Readiness</b><br>'+rd.score+' van 100 · '+fdl(rd.date));
+  if(hoofd!=null)ring($('#c-ring'),hoofd,100,css('--acc'),'<b>Readiness</b><br>'+hoofd+' van 100 · '+fdl(TODAY));
   const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
   const sports=[...new Set(A.map(x=>x.sport))];
   barChart($('#c-week'),{labels:wkDays,stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wkDays.map(d=>actsIn(d,d).filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)),fmt:v=>Math.round(v)+' min'})).filter(st=>st.vals.some(v=>v)),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>Math.round(v)+' min',zeroMark:true,max:60});
