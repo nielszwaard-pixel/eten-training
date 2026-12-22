@@ -188,7 +188,7 @@ function lineChart(el,o){
   mount(el,anim=>{
     const W=el.clientWidth,H=el.clientHeight||160,P={l:34,r:8,t:8,b:20};
     const n=o.labels.length;const all=o.series.flatMap(s=>s.vals).filter(v=>v!=null).concat(o.extra||[]);
-    let lo=Math.min(...all),hi=Math.max(...all);if(o.min!=null)lo=Math.min(lo,o.min);if(o.max!=null)hi=Math.max(hi,o.max);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;if(o.zero)lo=0;
+    let lo=Math.min(...all),hi=Math.max(...all);if(o.min!=null)lo=Math.min(lo,o.min);if(o.max!=null)hi=Math.max(hi,o.max);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;if(o.zero)lo=0;if(o.vast)[lo,hi]=o.vast;
     const x=i=>P.l+(W-P.l-P.r)*(n<2?0.5:i/(n-1)),y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));
     let s=`<svg class="lc" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
     for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
@@ -298,6 +298,16 @@ const protHist=[...Array(7)].map((_,i)=>addD(TODAY,i-6)).map(d=>[d,Math.round(su
 const loggedDays=protHist.filter(x=>x[1]>0).length;
 const macroRows=()=>[['Eiwit',T.protein_g,NN.protein_min,'g'],['Koolhydraten',T.carbs_g,NN.carbs_g,'g'],['Vet',T.fat_g,NN.fat_floor_g,'g']].map(([l,v,g,u])=>`<div class="row" data-tip="${esc('<b>'+l+'</b><br>'+v+' van '+g+' '+u)}"><span class="l">${l}</span><span class="bar"><i style="--w:${Math.min(1,v/g)};background:${css('--acc')}"></i></span><span class="v">${v} / ${g} ${u}</span></div>`).join('');
 const kcalPill=()=>T.kcal==0?['Nog niets gelogd','warn']:T.kcal>NN.target_kcal?[nf(T.kcal-NN.target_kcal)+' kcal boven doel','warn']:['Binnen doel','ok'];
+const B=DATA.body,FIT=DATA.fit;
+const stressNL=v=>v<=25?'Rustig':v<=50?'Laag':v<=75?'Gemiddeld':'Hoog';
+const stand=B&&B.tijd?' · stand van '+B.tijd:'';
+const bbCard=cls=>!B?'':card({t:'Body Battery',pill:B.nu==null?'nog niet binnen':B.hoog==null?'':'vandaag '+B.laag+' tot '+B.hoog,big:B.nu,unit:'/ 100',cls,body:`<div class="ch" id="c-bb" style="min-height:150px"></div><div class="lg"><span><i style="background:${css('--acc2')}"></i>Hoogste</span><span><i style="background:${css('--acc')}"></i>Laagste</span></div>`,src:GS+stand});
+const stCard=cls=>!B?'':card({t:'Stress',pill:B.stress==null?'nog niet binnen':stressNL(B.stress),pc:B.stress==null?'':B.stress<=50?'ok':'warn',big:B.stress,unit:'gem. vandaag',cls,body:`<div class="ch" id="c-stress" style="min-height:150px"></div><div class="note">Tot 25 is rust, 26 tot 50 laag, 51 tot 75 gemiddeld, daarboven hoog.</div>`,src:GS+stand});
+const lijfCharts=n=>{
+  if(!B)return;const l=last(D.days,n),gem=avg(last(D.stress,n).filter(v=>v!=null));
+  if(last(D.bb_hoog,n).some(v=>v!=null))lineChart($('#c-bb'),{labels:l,series:[{name:'Hoogste',vals:last(D.bb_hoog,n),color:css('--acc2')},{name:'Laagste',vals:last(D.bb_laag,n),color:css('--acc')}],vast:[0,100],ticks:n>14?5:3});
+  if(last(D.stress,n).some(v=>v!=null))lineChart($('#c-stress'),{labels:l,series:[{name:'Gemiddelde stress',vals:last(D.stress,n),color:css('--acc')}],refs:gem?[{v:gem,label:'gem. '+Math.round(gem)}]:[],ticks:n>14?5:3});
+};
 const R={};
 R.today=()=>{
   const tz=lastRun;const wkMin=weekActs.reduce((a,x)=>a+x.min,0);
@@ -317,12 +327,14 @@ R.today=()=>{
   card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),pc:'ok',big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`${wNow?'<div class="ch" id="c-w"></div>':'<p class="empty">Nog geen gewicht bekend.</p>'}<button class="btn" type="button" onclick="gewicht()" style="margin-top:12px">Gewicht invullen</button>`,src:!wNow?'':(DATA.weight_own.includes(wNow[0])?'Zelf ingevuld':'Via intervals.icu')+', laatste weging '+fd(wNow[0])})+
   (!DATA.profile.checklist.length?'':card({t:'Dagelijkse checklist',pill:'',cls:'r2',body:`<div id="cl"></div><div class="note">${esc(DATA.profile.bedtekst||'')} Morgen begint een nieuw lijstje.</div>`,src:'Jouw dagelijkse regels'}))+
   card({t:'Slaap vannacht',pill:sleepLast==null?'nog niet binnen':sleepLast>=8?'Doel gehaald':'Onder 8 u',pc:sleepLast>=8?'ok':'warn',big:sleepLast,dec:1,unit:'uur',body:`<div class="sub">Slaapscore ${D.sleep_score[idx[TODAY]]??'-'} · mediaan 28 nachten ${nf(sleep28,1)} u</div>${sg(TODAY)?`<div class="note" style="margin-top:4px">${tNL(sg(TODAY).start)} tot ${tNL(sg(TODAY).end)} · diep ${hm(sg(TODAY).deep/60)} · REM ${hm(sg(TODAY).rem/60)} · wakker ${hm(sg(TODAY).awake/60)}</div>`:''}<div class="ch" id="c-s7"></div>`,src:DATA.sleep_g?GS:G})+
+  bbCard('')+stCard('')+
   card({t:'Stappen vandaag',pill:stepsNow==null?'nog niet binnen':'loopt nog op',big:stepsNow,unit:'/ 10.000',body:`<div class="ch" id="c-st7"></div>`,src:G})+
   card({t:'Voeding vandaag',pill:kcalPill()[0],pc:kcalPill()[1],big:T.kcal,unit:'/ '+nf(NN.target_kcal)+' kcal',body:`<div class="rows">${macroRows()}</div>`,src:'Jouw doel · '+T.src})+
   `</div>`;
 };
 R.today.after=()=>{
   if(!A.length)return;
+  lijfCharts(14);
   if(hoofd!=null)ring($('#c-ring'),hoofd,100,css('--acc'),'<b>Readiness</b><br>'+hoofd+' van 100 · '+fdl(TODAY));
   const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
   const sports=[...new Set(A.map(x=>x.sport))];
@@ -395,6 +407,8 @@ R.health=()=>{
    card({t:'Zuurstof (SpO2)',pill:'nachtgemiddelde',big:n.spo2,unit:'%',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.spo2).filter(x=>x)),1)} %</div>`,src:GS})+
    card({t:'HRV tijdens slaap',pill:'Garmin',big:n.hrv,unit:'ms',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.hrv).filter(x=>x)))} ms</div>`,src:GS})+
    card({t:'Diepe slaap + REM',pill:'28 nachten',big:avg(hv.map(x=>(x.deep+x.rem)/60)),unit:'min gem.',body:`<div class="sub">laatste nacht ${hm((n.deep+n.rem)/60)}</div>`,src:GS})})()+
+  bbCard('c2')+stCard('c2')+
+  (!FIT?'':card({t:'Fitnessleeftijd',pill:FIT.echt==null?'':FIT.nu<FIT.echt?nf(FIT.echt-FIT.nu,1)+' jaar jonger':FIT.nu>FIT.echt?nf(FIT.nu-FIT.echt,1)+' jaar ouder':'gelijk',pc:FIT.echt==null||FIT.nu<=FIT.echt?'ok':'warn',big:FIT.nu,dec:1,unit:'jaar',cls:'c2',body:`<div class="sub">${[FIT.echt==null?'':'Je bent '+FIT.echt,FIT.vorige==null?'':'vorige stand '+nf(FIT.vorige,1),FIT.haalbaar==null?'':'haalbaar volgens Garmin '+nf(FIT.haalbaar,1)].filter(Boolean).join(' · ')}</div>`,src:GS+(FIT.op?' · '+fd(FIT.op):'')}))+
   card({t:'HRV tegen je basislijn',pill:hrv==null?'nog niet binnen':hrv>=hrv60?'Boven basislijn':'Onder basislijn',pc:hrv>=hrv60?'ok':'warn',big:hrv,unit:'ms RMSSD',cls:'c2',body:`<div class="ch" id="c-hrv"></div>`,src:G})+
   card({t:'Rusthartslag tegen je basislijn',pill:rhr==null?'nog niet binnen':rhr<=rhr60?'Onder basislijn':'Boven basislijn',pc:rhr<=rhr60?'ok':'warn',big:rhr,unit:'bpm',cls:'c2',body:`<div class="ch" id="c-rhr"></div>`,src:G})+
   card({t:'Stappen, 30 dagen',pill:'doel 10.000',big:DATA.steps.length?Math.round(avg(last(DATA.steps,30).map(x=>x[1]))):null,unit:'gem. per dag',cls:'c2',body:`<div class="ch" id="c-st"></div>`,src:G})+
@@ -402,7 +416,7 @@ R.health=()=>{
   `</div>`;
 };
 R.health.after=()=>{
-  const d90=last(D.days,90);
+  const d90=last(D.days,90);lijfCharts(90);
   lineChart($('#c-sl'),{labels:d90,series:[{name:'Slaap',vals:last(D.sleep_h,90),color:css('--acc2'),fmt:v=>nf(v,1)+' u'}],refs:[{v:8,label:'doel 8 u',c:css('--acc')}],dec:0});
   if(DATA.sleep_g&&$('#c-stg')){const nd=Object.keys(DATA.sleep_g).slice(-14);barChart($('#c-stg'),{labels:nd,stacks:STG.map(s=>({name:s[1],color:s[2],vals:nd.map(d=>sg(d)[s[0]]/3600)})),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>hm(v*60),maxLabels:7});}
   const d7=last(D.days,7);
