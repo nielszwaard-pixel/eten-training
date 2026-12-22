@@ -3,3 +3,5 @@ ios/dd
 ios/uit
 ios/Payload
 ios/App/Info.plist
+.ideavo/project
+*.log
