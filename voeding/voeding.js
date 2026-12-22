@@ -1,5 +1,7 @@
 // Voedingsdatabase voor het formulier "Eten toevoegen".
-// basis.csv: gewone producten met gemiddelde waarden. producten.csv: Open Food Facts (ODbL), producten verkocht in Nederland.
+// basis.csv: gewone producten met cijfers uit NEVO-online (RIVM, CC BY 4.0). Zonder NEVO-code: een geschat gemiddelde. producten.csv: Open Food Facts (ODbL), producten verkocht in Nederland.
+// Beide lijsten hebben achteraan per 100 g: vezels, suiker, verzadigd vet en zout. Leeg betekent onbekend, niet nul.
+// Een barcode die niet in de lijst staat, wordt live opgezocht bij Open Food Facts.
 // index.html roept aan: Voeding.open(item), Voeding.meta(), Voeding.stop() en Voeding.setDb(db).
 {
 const $=i=>document.getElementById(i);
@@ -8,6 +10,10 @@ const r1=n=>Math.round(n*10)/10;
 const nl=n=>String(r1(n)).replace('.',',');
 const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+
+const EXTRA=[['vz','vezels'],['su','suiker'],['vv','verzadigd vet'],['zt','zout']];
+const extra=v=>Object.fromEntries(EXTRA.map(([k],i)=>[k,v[i]]).filter(([,x])=>x!=null&&x!=='').map(([k,x])=>[k,+x]));
+const known=o=>Object.fromEntries(EXTRA.filter(([k])=>o[k]!=null).map(([k])=>[k,o[k]]));
 
 let all=[],byCode=new Map(),own=[],loading=null,ready=false,failed=false;
 // ownId: het gekozen eigen product. edit: het eigen product dat in het formulier openstaat, met de hoeveelheid van dat moment.
@@ -21,9 +27,9 @@ function load(){
   return loading||(loading=(async()=>{
     failed=false;
     try{
-      const basis=rows(await get('voeding/basis.csv')).map(x=>mk({name:x[0],brand:'',k:+x[2],p:+x[3],c:+x[4],f:+x[5],s:+x[6]||0,sl:x[7],ml:!!x[8],basis:true},x[1]));
+      const basis=rows(await get('voeding/basis.csv')).map(x=>mk({name:x[0],brand:'',k:+x[2],p:+x[3],c:+x[4],f:+x[5],s:+x[6]||0,sl:x[7],ml:!!x[8],...extra(x.slice(9)),nevo:x[13]||'',basis:true},x[1]));
       all=basis;search();
-      const prod=rows(await get('voeding/producten.csv')).map(x=>mk({code:x[0],name:x[1],brand:x[2],k:+x[3],p:+x[4],c:+x[5],f:+x[6],s:+x[7]||0,ml:!!x[8]},/^albert heijn/i.test(x[2])?'ah':''));
+      const prod=rows(await get('voeding/producten.csv')).map(x=>mk({code:x[0],name:x[1],brand:x[2],k:+x[3],p:+x[4],c:+x[5],f:+x[6],s:+x[7]||0,ml:!!x[8],...extra(x.slice(9))},/^albert heijn/i.test(x[2])?'ah':''));
       for(const o of prod)byCode.set(o.code,o);
       all=basis.concat(prod);ready=true;search();
     }catch(e){failed=true;loading=null;search()}
@@ -33,6 +39,33 @@ function load(){
 function byBarcode(c){
   const v=[c,c.padStart(13,'0'),c.replace(/^0+/,''),c.replace(/^0+/,'').padStart(8,'0'),c.replace(/^0+/,'').padStart(12,'0')];
   return own.find(o=>o.code&&v.includes(o.code))||v.map(x=>byCode.get(x)).find(Boolean)||null;
+}
+
+// Live opzoeken. Alleen de barcode gaat naar Open Food Facts. Gevonden producten blijven op dit toestel bewaard.
+const OFF='https://world.openfoodfacts.org/api/v2/product/',KEEP='voeding-online';
+const kept=()=>{try{return JSON.parse(localStorage.getItem(KEEP))||{}}catch(e){return{}}};
+function keep(o){try{const k=kept();delete k[o.code];k[o.code]=o;localStorage.setItem(KEEP,JSON.stringify(Object.fromEntries(Object.entries(k).slice(-300))))}catch(e){}}
+// Geeft {o} bij een bruikbaar product, {name} als alleen de naam bekend is en {} als het niet bestaat. Gooit een fout zonder verbinding.
+async function online(c){
+  const old=kept()[c];if(old)return{o:mk(old)};
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);
+  try{
+    const x=await fetch(OFF+c+'.json?fields=code,product_name,product_name_nl,brands,quantity,serving_size,serving_quantity,nutriments',{signal:ac.signal});
+    if(x.status===404)return{};
+    if(!x.ok)throw Error('off '+x.status);
+    const p=(await x.json()).product;if(!p)return{};
+    const u=p.nutriments||{},g=k=>{const v=u[k+'_100g'];return v==null||v===''||!isFinite(v)?null:+v};
+    const name=String(p.product_name_nl||p.product_name||'').trim().slice(0,70);
+    let brand=String(p.brands||'').split(',')[0].trim().slice(0,28);if(name.toLowerCase().includes(brand.toLowerCase()))brand='';
+    const kj=g('energy'),k=g('energy-kcal')??(kj==null?null:kj/4.184),pr=g('proteins'),ca=g('carbohydrates'),fa=g('fat');
+    // Dezelfde controle als bij het maken van producten.csv: onmogelijke waarden niet overnemen.
+    if(!name||[k,pr,ca,fa].some(v=>v==null||v<0)||k>905||pr+ca+fa>102)return{name};
+    const top={su:ca,vv:fa,vz:100,zt:100},ex={vz:g('fiber'),su:g('sugars'),vv:g('saturated-fat'),zt:g('salt')};
+    for(const i in ex)if(ex[i]==null||ex[i]<0||ex[i]>top[i]+.1)delete ex[i];else ex[i]=Math.round(ex[i]*100)/100;
+    const sv=num(p.serving_quantity);
+    const o={code:c,name,brand,k:Math.round(k),p:r1(pr),c:r1(ca),f:r1(fa),s:sv>=1&&sv<=1000?sv:0,ml:/\d\s*(ml|cl|l|liter)\b/i.test((p.quantity||'')+' '+(p.serving_size||'')),...ex};
+    keep(o);return{o:mk({...o})};
+  }finally{clearTimeout(t)}
 }
 
 function match(q){
@@ -62,9 +95,10 @@ function match(q){
 }
 
 function msg(t){$('vmsg').textContent=t||'';$('vmsg').hidden=!t}
-function clearRes(){mineOpen=false;found=[];$('vres').replaceChildren();$('vres').hidden=true;$('vown').hidden=true;$('vmine').hidden=true}
+function clearRes(){asked++;mineOpen=false;found=[];$('vres').replaceChildren();$('vres').hidden=true;$('vown').hidden=true;$('vmine').hidden=true}
 function offerMine(){$('vmine').hidden=!own.length||!!sel||!$('vnew').hidden||!!$('vq').value.trim();$('vmine').textContent='Mijn producten ('+own.length+')'}
 function search(){
+  asked++; // een lopende online zoekvraag vervalt
   const q=$('vq').value.trim();
   // Is de lijst Mijn producten open, dan mag het laden van de database die niet sluiten.
   if(!q&&mineOpen)return;
@@ -78,24 +112,30 @@ function show(l){
   found=l;$('vmine').hidden=true;
   $('vres').replaceChildren(...found.map((o,i)=>{
     const li=el('li'),b=el('button');b.type='button';b.dataset.vpick=i;
-    b.append(el('b',o.name),el('small',[o.own?'Eigen product':o.brand||(o.basis?'Gemiddelde waarde':'Merk onbekend'),'E '+nl(o.p)+' · K '+nl(o.c)+' · V '+nl(o.f)].join(' · ')));
+    b.append(el('b',o.name),el('small',[o.own?'Eigen product':o.brand||(o.nevo?'NEVO':o.basis?'Gemiddelde waarde':'Merk onbekend'),'E '+nl(o.p)+' · K '+nl(o.c)+' · V '+nl(o.f)].join(' · ')));
     const k=el('span',Math.round(o.k));k.append(el('small','kcal/100 '+(o.ml?'ml':'g')));b.append(k);li.append(b);return li;
   }));
   $('vres').hidden=!found.length;$('vres').scrollTop=0;
 }
-function barcode(c){
-  clearRes();
+let asked=0;
+async function barcode(c){
+  clearRes();const me=++asked;
   if(!ready&&!failed){msg('Producten laden…');load().then(()=>{if(ready)barcode(c)});return}
   const o=byBarcode(c);
   if(o){msg('');pick(o);return}
   if(failed){msg('De producten laden lukt niet. Controleer je verbinding en probeer het opnieuw.');return}
+  msg('Barcode online opzoeken…');
+  let h=null;try{h=await online(c)}catch(e){}
+  if(me!==asked)return;
+  if(h?.o){byCode.set(c,h.o);msg('');pick(h.o);return}
   ownForm(c);
-  msg('Barcode '+c+' staat nog niet in de database. Vul één keer het etiket in, daarna herkent de app dit product.');
+  if(h?.name)$('vnn').value=h.name;
+  msg((h?.name?'Van dit product zijn geen bruikbare voedingswaarden bekend.':h?'Barcode '+c+' staat ook online niet in de database.':'Online opzoeken lukt nu niet.')+' Vul één keer het etiket in, daarna herkent de app dit product.');
 }
 
 function pick(o,amt){
-  ownId=o.own?o.id:'';
-  sel={code:o.code||'',name:o.name,brand:o.brand||'',k:o.k,p:o.p,c:o.c,f:o.f,s:o.s||0,sl:o.sl||'',ml:!!o.ml};
+  asked++;ownId=o.own?o.id:'';
+  sel={code:o.code||'',name:o.name,brand:o.brand||'',k:o.k,p:o.p,c:o.c,f:o.f,s:o.s||0,sl:o.sl||'',ml:!!o.ml,...known(o)};
   clearRes();msg('');$('vnew').hidden=true;$('vq').value='';
   $('vamt').value=nl(amt||sel.s||100);
   $('fname').value=(sel.brand?sel.brand+' ':'')+sel.name;
@@ -107,6 +147,7 @@ function drawSel(){
   const u=sel.ml?'ml':'g';
   const p=$('vname');p.textContent=(sel.brand?sel.brand+' ':'')+sel.name;
   p.append(el('small','Per 100 '+u+': '+Math.round(sel.k)+' kcal · E '+nl(sel.p)+' · K '+nl(sel.c)+' · V '+nl(sel.f)));
+  const x=el('small');x.id='vextra';p.append(x);
   $('vunit').textContent=u;
   const chips=sel.s?[[sel.s,'1 '+(sel.sl||'portie')],[sel.s*2,'2×']]:[];
   if(sel.s!==100)chips.push([100,'100 '+u]);
@@ -117,6 +158,13 @@ function calc(){
   const x=num($('vamt').value)/100;
   $('fkcal').value=Math.round(sel.k*x);
   for(const [id,k] of[['fp','p'],['fc','c'],['ffat','f']])$(id).value=nl(sel[k]*x);
+  showExtra();
+}
+// Alleen wat bekend is, omgerekend naar de gekozen hoeveelheid.
+function showExtra(){
+  const e=$('vextra');if(!e||!sel)return;
+  const a=num($('vamt').value),t=EXTRA.filter(([k])=>sel[k]!=null).map(([k,l])=>l+' '+nl(sel[k]*a/100)+' g');
+  e.textContent=t.length?'In '+nl(a)+' '+(sel.ml?'ml':'g')+': '+t.join(' · '):'';
 }
 
 function ownForm(code,o){
@@ -194,7 +242,7 @@ async function fromPhoto(file){
   }catch(e){msg('De foto lezen lukt niet. Typ de cijfers onder de barcode in het zoekveld.')}
   finally{if(u)URL.revokeObjectURL(u)}
 }
-function stop(){scanNo++;clearTimeout(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const v=$('vvid');v.srcObject=null;$('vcam').hidden=true}
+function stop(){asked++;scanNo++;clearTimeout(scanT);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;const v=$('vvid');v.srcObject=null;$('vcam').hidden=true}
 async function scan(){
   if(stream){stop();return}
   load();msg('');clearRes();
@@ -256,7 +304,7 @@ window.Voeding={
     stop();clearTimeout(timer);$('vq').value='';clearRes();msg('');$('vnew').hidden=true;edit=null;ownId='';
     sel=item&&item.src?{...item.src}:null;
     if(sel)$('vamt').value=nl(item.amt||100);
-    drawSel();offerMine();
+    drawSel();showExtra();offerMine();
   },
   meta(){return sel?{src:{...sel},amt:num($('vamt').value)}:{}},
   stop
