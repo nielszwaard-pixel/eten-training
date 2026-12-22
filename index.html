@@ -161,6 +161,20 @@ input[type=text],input[type=date],textarea,select{width:100%;font-size:16px;min-
 .flbody{flex:1;overflow:auto;padding:16px;max-width:640px;width:100%;margin:0 auto}
 .flcard{background:var(--card);border-radius:24px;padding:16px}
 .flcard>p{margin:10px 0 0}
+.hist h3{font-size:19px;margin:0 0 8px}
+.flcard.hist{margin-top:14px}
+.ex .hist{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.hd{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.hist h3+.hd{border-top:0;padding-top:0}
+.hdt{flex:none;width:40px;display:flex;flex-direction:column;color:var(--mut);font-size:14px;line-height:1.25}
+.hdt b{color:var(--ink);font-size:22px;font-weight:800}
+.hist ol{flex:1;list-style:none;margin:0;padding:0}
+.hist li{display:flex;gap:16px;padding:8px 14px;border-radius:8px;font-size:16px}
+.hist li:nth-child(odd){background:var(--bg)}
+.hist li span{min-width:44px}
+.hist li b{color:var(--wa);font-weight:600}
+.hist li i{color:var(--mut);font-style:normal;font-weight:400}
+.hleeg{color:var(--mut);margin:0;font-size:15px}
 .flrow{display:flex;align-items:center;gap:8px;margin-top:12px}
 .flin{flex:1;display:flex;align-items:center;background:var(--bg);border-radius:999px;padding:0 16px;margin:0}
 .flow .flin input{flex:1;width:100%;border:0;background:none;font-size:22px;font-weight:800;min-height:56px;padding:0}
@@ -479,7 +493,23 @@ function lastFor(name){
   }
   return null;
 }
-function prevTxt(name){const l=lastFor(name);return l?'Vorige keer ('+fmtD(l.date)+'): '+setsTxt(l.e.sets):''}
+function histFor(name){
+  const n=String(name||'').trim().toLowerCase(),r=[];if(!n)return r;
+  for(const w of hist){
+    if(w.live||(edit&&w.id===edit.id)||(live&&w.id===live.id))continue;
+    const sets=(w.exercises||[]).filter(x=>String(x.name).trim().toLowerCase()===n).flatMap(x=>x.sets||[]).filter(x=>num(x.reps)||num(x.kg));
+    if(sets.length)r.push({date:w.date,sets});
+    if(r.length===10)break;
+  }
+  return r;
+}
+function histHtml(name){
+  const nl=n=>String(n).replace('.',','),jr=ds(new Date()).slice(0,4);
+  return '<h3>Geschiedenis</h3>'+(histFor(name).map(h=>{
+    const [y,m,d]=h.date.split('-').map(Number),mnd=new Date(y,m-1,d).toLocaleDateString('nl-NL',{month:'short'}).replace('.','');
+    return `<div class="hd"><div class="hdt"><span>${mnd}</span><b>${d}</b>${String(y)!==jr?'<span>'+y+'</span>':''}</div><ol>${h.sets.map((x,j)=>`<li><span>Set ${j+1}</span><b>${nl(num(x.reps))||'–'}${num(x.kg)?' <i>x</i> '+nl(num(x.kg))+' kg':' <i>herhalingen</i>'}</b></li>`).join('')}</ol></div>`;
+  }).join('')||'<p class="hleeg">Nog geen eerdere keer. Rond je deze workout af, dan zie je hem hier de volgende keer.</p>');
+}
 function metaFor(name){
   const k=String(name||'').trim().toLowerCase();if(!k)return null;
   if(META[k])return META[k];
@@ -490,13 +520,13 @@ function renderEx(){
   $('exs').innerHTML=exs.map((e,i)=>{
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const sub=e.muscle||e.equip?(e.muscle?'<em>'+esc(e.muscle)+'</em>':'')+(e.muscle&&e.equip?' · ':'')+esc(e.equip):'<em>Spiergroep kiezen</em>';
-    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#3a3f45'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Vorige keer tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
+    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#3a3f45'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
       e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div><div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
-    }${e.sp?`<p class="prev">${esc(prevTxt(e.name)||'Nog geen eerdere keer gevonden.')}</p>`:''}${
+    }${
       e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
     }<div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
       e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>x</span></label><label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label><label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
-    }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div></div>`;
+    }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
   }).join('');
   if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el)el.focus()}
   $('plhint').hidden=!exs.some(e=>e.sets.some(s=>s.pr||s.pk));
@@ -777,7 +807,7 @@ const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip
 function loadHist(){
   fillNames();
   if(!db)return Promise.resolve();
-  return db.collection('workouts').orderBy('date','desc').limit(300).get().then(s=>{hist=s.docs.map(d=>({...d.data(),id:d.id}));fillNames();updPrev()}).catch(()=>{});
+  return db.collection('workouts').orderBy('date','desc').limit(300).get().then(s=>{hist=s.docs.map(d=>({...d.data(),id:d.id}));fillNames();updPrev();const h=$('flhist');if(h&&exs[fl.i])h.innerHTML=histHtml(exs[fl.i].name)}).catch(()=>{});
 }
 function renderTpls(){
   $('tpls').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-tpl="${esc(t.id)}">${esc(t.name)}</button></span>`).join('');
@@ -857,8 +887,8 @@ function renderFlow(){
     $('flmain').textContent=lastSet?'Naar volgende oefening':'Rust overslaan';
     flTick();
   }else{
-    const chips=[e.muscle,e.equip].filter(Boolean),pv=prevTxt(e.name);
-    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}${pv?'<p class="prev">'+esc(pv)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label><span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label></div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span></div>`;
+    const chips=[e.muscle,e.equip].filter(Boolean);
+    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label><span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label></div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span></div><div class="flcard hist" id="flhist">${histHtml(e.name)}</div>`;
     $('flmain').textContent='Set afronden';
   }
   $('flcount').innerHTML='oefening <b>'+(fl.i+1)+'</b> / '+exs.length;
