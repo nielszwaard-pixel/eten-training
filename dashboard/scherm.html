@@ -8,11 +8,11 @@
 <style>
 /*FONT*/
 :root{color-scheme:light dark;
---bg:light-dark(#F5F3EF,#121314);--card:light-dark(#FFFFFF,#1D1E20);--line:light-dark(#E2DFD8,#34363A);
---ink:light-dark(#161616,#F2F0EC);--mute:light-dark(#6B6A66,#A3A19C);--faint:light-dark(#EEEBE5,#2A2B2E);
---acc:light-dark(#A8521F,#E07A3C);--acc2:light-dark(#0091A8,#22C3D6);
+--bg:light-dark(#f4f7fb,#0e131a);--card:light-dark(#ffffff,#19212b);--line:light-dark(#e6ebf2,#2b3643);
+--ink:light-dark(#2b3646,#edf2f8);--mute:light-dark(#627084,#9dabbd);--faint:light-dark(#e8eef6,#2b3643);
+--acc:light-dark(#1569d6,#6fb4ff);--acc2:light-dark(#1f3f77,#b9d6f5);
 --ok:light-dark(#2F8F4E,#4CC46F);--warn:light-dark(#B97A0E,#E2A93B);--bad:light-dark(#C0392B,#F06A5B);
---gray:light-dark(#CFCAC1,#4A4C50);
+--opacc:light-dark(#ffffff,#0e131a);--gray:light-dark(#c5d0de,#46566a);
 --shadow:0 6px 18px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.05)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -20,11 +20,11 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit}
 .rail{position:fixed;inset:0 auto 0 0;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;background:var(--card);border-right:1px solid var(--line);z-index:20}
-.badge{width:40px;height:40px;border-radius:13px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px;letter-spacing:.02em}
+.badge{width:40px;height:40px;border-radius:13px;background:var(--acc);color:var(--opacc);display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px;letter-spacing:.02em}
 .nav{position:relative;width:44px;height:40px;border:0;border-radius:999px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
 .nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .nav:hover{color:var(--ink);background:var(--faint)}
-.nav.on{background:var(--acc);color:#fff}
+.nav.on{background:var(--acc);color:var(--opacc)}
 .nav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .nav .tip{position:absolute;left:52px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
 .nav:hover .tip,.nav:focus-visible .tip{opacity:1}
@@ -105,7 +105,7 @@ select{max-width:100%;height:42px;border-radius:999px;border:1px solid var(--lin
 .wk div{border-radius:10px;background:var(--faint);padding:7px 6px;font-size:11px;color:var(--mute);text-align:center}
 .wk div b{display:block;color:var(--ink);font-size:13px}
 .wk div.now{outline:2px solid var(--acc);outline-offset:-2px}
-.wk div.race{background:var(--acc);color:#fff}.wk div.race b{color:#fff}
+.wk div.race{background:var(--acc);color:var(--opacc)}.wk div.race b{color:var(--opacc)}
 .tl{position:relative;height:84px;margin:18px 4px 6px}
 .tl .ax{position:absolute;left:0;right:0;top:40px;height:2px;background:var(--line)}
 .tl .seg{position:absolute;top:34px;height:14px;border-radius:999px}
@@ -159,7 +159,7 @@ const pulledNL=()=>{const d=new Date(DATA.pulled.replace('Z',':00Z'));return d.t
 const G=DATA.device+' via intervals.icu';
 const GS=DATA.device+' (Garmin Connect)';
 const SGK=DATA.sleep_g_keys||[];const sg=d=>{const v=(DATA.sleep_g||{})[d];if(!v)return null;const o={};SGK.forEach((k,i)=>o[k]=v[i]);return o};
-const STG=[['deep','Diep','#0091A8'],['light','Licht','#9FD3DC'],['rem','REM','#A8521F'],['awake','Wakker','#D9D4CB']];
+const STG=[['deep','Diep','#1f4f9c'],['light','Licht','#a9cdf5'],['rem','REM','#3f93ee'],['awake','Wakker','#D9D4CB']];
 const tNL=ms=>new Date(ms).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Amsterdam'});
 const stageBar=n=>{const tot=STG.reduce((a,s)=>a+(n[s[0]]||0),0);return `<div style="display:flex;height:22px;border-radius:6px;overflow:hidden;margin:10px 0 12px">${STG.map(s=>`<i data-tip="${esc('<b>'+s[1]+'</b><br>'+hm(n[s[0]]/60)+' · '+nf(n[s[0]]/tot*100)+'%')}" style="display:block;width:${n[s[0]]/tot*100}%;background:${s[2]}"></i>`).join('')}</div><div class="rows">${STG.map(s=>`<div class="row"><span class="dot" style="background:${s[2]}"></span><span class="l" style="flex:1">${s[1]}</span><span class="v">${hm(n[s[0]]/60)}</span><span class="v" style="width:42px;text-align:right">${nf(n[s[0]]/tot*100)}%</span></div>`).join('')}</div>`};
 const GD='Afgeleid deels van Garmin-apparaatdata ('+DATA.device+')';
@@ -495,12 +495,12 @@ R.nutrition.after=()=>{const N=DATA.nutrition;ring($('#c-kc'),T.kcal,N.target_kc
 /* ---------- marathon plan ---------- */
 const PL=DATA.plan;const DOWL=['ma','di','wo','do','vr','za','zo'];
 const PS=PL.sessions;const NCW=PL.calweeks;
-const KC={easy:'--acc2',long:'#0A6B7C',int:'--acc',tempo:'#B88A2E',race:'#161616'};
+const KC={easy:'--acc2',long:'#4b7fc0',int:'--acc',tempo:'#B88A2E',race:'#161616'};
 const KN={easy:'Rustig',long:'Duurloop',int:'Interval',tempo:'Tempo / MT',race:'Race'};
 const kcol=k=>{const c=KC[k];return c.startsWith('--')?css(c):c};
 const cwStart=k=>addD(PL.start,7*(k-1));
 const phaseOf=cw=>PL.phases.find(p=>cw>=p.from&&cw<=p.to);
-const PHC=['#C9D9DC','--acc2','--acc','#B88A2E'];const phcol=i=>{const c=PHC[i];return c.startsWith('--')?css(c):c};
+const PHC=['#c9dcf2','--acc2','--acc','#B88A2E'];const phcol=i=>{const c=PHC[i];return c.startsWith('--')?css(c):c};
 const isSki=d=>PL.ski.some(([a,b])=>d>=a&&d<=b);
 const wkKm=[...Array(NCW)].map((_,k)=>Math.round(PS.filter(s=>s.cw==k+1).reduce((a,s)=>a+s.km,0)*10)/10);
 const skiWeek=k=>{const s=cwStart(k);return [...Array(7)].filter((_,i)=>isSki(addD(s,i))).length>=5};
