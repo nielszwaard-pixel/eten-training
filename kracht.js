@@ -91,6 +91,14 @@ function opbouw(e,kg,reps,inst){
   return uit;
 }
 
-root.Kracht={GROEPEN,groep,groepen,werksets,perGroep,record,staand,setTxt,SCHIJVEN,STANDAARD,schijven,isStang,stangVan,opbouw,nl};
+// Een oefening op lichaamsgewicht. Staat er geen materiaal bij, dan beslist de naam. Met hulp van een machine telt het gewicht juist wel.
+const LIJF=/\b(pull|chin|push|sit)[\s-]?ups?\b|\bdips?\b|\bplank|\bopdrukken\b|\boptrekken\b/i;
+const isLijf=e=>{
+  const eq=String(e.equip||'').trim(),n=String(e.name||'');
+  return !T.isHulp(n)&&(eq?/^lichaamsgewicht$/i.test(eq):LIJF.test(n)&&!/machine|cable|kabel/i.test(n));
+};
+const isVerzwaard=name=>/\bweighted\b|verzwaard|(met|extra) gewicht/i.test(name||'');
+
+root.Kracht={isLijf,isVerzwaard,GROEPEN,groep,groepen,werksets,perGroep,record,staand,setTxt,SCHIJVEN,STANDAARD,schijven,isStang,stangVan,opbouw,nl};
 if(typeof module!=='undefined')module.exports=root.Kracht;
 })(typeof window!=='undefined'?window:globalThis);
