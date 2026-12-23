@@ -2,7 +2,7 @@
 // basis.csv: gewone producten met cijfers uit NEVO-online (RIVM, CC BY 4.0). Zonder NEVO-code: een geschat gemiddelde. producten.csv: Open Food Facts (ODbL), producten verkocht in Nederland.
 // Beide lijsten hebben achteraan per 100 g: vezels, suiker, verzadigd vet en zout. Leeg betekent onbekend, niet nul.
 // Een barcode die niet in de lijst staat, wordt live opgezocht bij Open Food Facts.
-// index.html roept aan: Voeding.open(item), Voeding.meta(), Voeding.stop() en Voeding.setDb(db).
+// index.html roept aan: Voeding.open(item), Voeding.bewaar(lijst), Voeding.meta(), Voeding.stop() en Voeding.setDb(db).
 {
 const $=i=>document.getElementById(i);
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
@@ -316,7 +316,7 @@ $('vedit').addEventListener('click',()=>{
 });
 $('vndel').addEventListener('click',delOwn);
 $('vnok').addEventListener('click',saveOwn);
-function los(){sel=null;ownId='';for(const i of['fname','fkcal','fp','fc','ffat'])$(i).value='';drawSel();offerMine()}
+function los(){sel=null;ownId='';for(const i of['fname','fgr','fkcal','fp','fc','ffat'])$(i).value='';drawSel();offerMine()}
 $('vselx').addEventListener('click',()=>{msg('');if(edit)herstel();else if(terug)terug();else{los();$('vq').focus()}});
 $('ff').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -332,6 +332,13 @@ window.Voeding={
     sel=item&&item.src?{...item.src}:null;
     if(sel)$('vamt').value=nl(item.amt||100);
     drawSel();offerMine();
+  },
+  // Eten dat zelf is ingevuld, met src en amt. Een product met dezelfde naam blijft zoals het is.
+  async bewaar(l){
+    for(const {name,src,amt} of l){
+      if(!db||own.some(o=>norm(vol(o))===norm(name)))continue;
+      try{await db.collection('products').add({code:'',name,ml:false,k:src.k,p:src.p,c:src.c,f:src.f,s:amt})}catch(e){}
+    }
   },
   meta(){return sel?{src:{...sel},amt:num($('vamt').value)}:{}},
   stop
