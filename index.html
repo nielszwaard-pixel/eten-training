@@ -195,8 +195,10 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 #livewrap:has(.inline){position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg)}
 body:has(#livewrap .inline){overflow:hidden}
 body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:0}
-#wf.inline{background:none;padding:calc(12px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom));max-height:none;overflow:visible;border-radius:0;max-width:640px;margin:0 auto}
-#wf.inline .wtop{margin:0 0 12px}
+#wf.inline{background:none;padding:0 16px calc(100px + env(safe-area-inset-bottom));max-height:none;overflow:visible;border-radius:0;max-width:640px;margin:0 auto}
+/* De balk met terug, naam en stopwatch blijft staan als je scrolt. */
+#wf.inline .wtop{position:sticky;top:0;z-index:4;margin:0 -16px 12px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#livewrap:has(.inline){scroll-padding:calc(80px + env(safe-area-inset-top)) 0 calc(100px + env(safe-area-inset-bottom))}
 #wf.inline>.btns .sec{display:none}
 /* Een lopende workout: geen velden vooraf, en de twee knoppen vast onderin. Duur en kcal komen later van Garmin. */
 #wf.inline :is(#wtype,#wname,#wextra,label[for=wtype],label[for=wname]){display:none}
