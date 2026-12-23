@@ -591,6 +591,8 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <div id="favwrap"><label>Favorieten</label><div id="favs" class="favs"></div></div>
     <label for="fname" id="fnamel">Wat heb je gegeten?</label>
     <input type="text" id="fname" placeholder="Bijv. 2 boterhammen met kaas" autocomplete="off" required>
+    <label for="fgr">Gewicht in gram</label><input type="text" inputmode="decimal" id="fgr" autocomplete="off">
+    <p class="hint">Vul hieronder de waarden voor dit gewicht in, niet per 100 gram. Met een gewicht erbij komt het vanzelf bij Mijn producten.</p>
     <div class="g4">
       <div><label for="fkcal">Kcal</label><input type="text" inputmode="decimal" id="fkcal" required></div>
       <div><label for="fp">Eiwit g</label><input type="text" inputmode="decimal" id="fp"></div>
@@ -1285,7 +1287,11 @@ const itemsOf=x=>x.items||[{name:(x.parts||[]).join(', '),kcal:x.kcal,p:x.p,c:x.
 const linked=x=>!!x.src&&num(x.amt)>0;
 const unit=x=>x.src.ml?'ml':'g';
 const itemTxt=x=>x.name+(linked(x)?' '+dec(x.amt)+' '+unit(x):'');
-const cleanItem=x=>({name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),...(linked(x)?{src:x.src,amt:num(x.amt)}:{})});
+// Zelf ingevuld met een gewicht erbij: dan zijn de waarden per 100 g bekend en telt het verder als gekoppeld.
+const cleanItem=y=>{const x=withSrc(y);return{name:String(x.name||'').trim(),kcal:num(x.kcal),p:num(x.p),c:num(x.c),f:num(x.f),...(linked(x)?{src:x.src,amt:num(x.amt)}:{})}};
+// Wat je zelf hebt ingevuld, met naam, gewicht en calorieën, wordt een eigen product. Zo vindt het zoeken het de volgende keer.
+const zelf=l=>l.filter(x=>!x.src&&String(x.name||'').trim()&&num(x.amt)>0&&num(x.kcal)>0).map(cleanItem);
+const bewaarZelf=l=>window.Voeding?.bewaar(l);
 function calcItem(x){const n=num(x.amt)/100,r1=v=>Math.round(v*n*10)/10;x.kcal=Math.round(num(x.src.k)*n);x.p=r1(num(x.src.p));x.c=r1(num(x.src.c));x.f=r1(num(x.src.f))}
 const partsTxt=x=>itemsOf(x).map(itemTxt).filter(Boolean).join(', ');
 // Een maaltijd komt als één blok bij de dag te staan, met elk ingrediënt als eigen regel erin.
@@ -1332,13 +1338,13 @@ function openBlok(key,meal){
 }
 // Losse producten samen bewaren bij Mijn maaltijden. Op de dag zelf verandert er niets.
 async function losAlsMaaltijd(){
-  const name=$('ealsn').value.trim(),items=eitems.map(cleanItem).filter(x=>x.name);
+  const name=$('ealsn').value.trim(),items=eitems.map(cleanItem).filter(x=>x.name),eigen=zelf(eitems);
   if(!name){$('ealsn').focus();return}
   if(eitems.some(x=>x.src&&!num(x.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
   if(!items.length){eMsg('Voeg minstens één ingrediënt toe.');return}
   if(nameTaken(name)){eMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
   $('ealso').disabled=true;
-  try{await db.collection('favorites').add(mealDoc(name,items));$('ealsf').hidden=true;eMsg('“'+name+'” staat nu bij Mijn maaltijden.')}
+  try{await db.collection('favorites').add(mealDoc(name,items));bewaarZelf(eigen);$('ealsf').hidden=true;eMsg('“'+name+'” staat nu bij Mijn maaltijden.')}
   catch(e){eMsg('Bewaren is mislukt. Probeer het opnieuw.')}
   finally{$('ealso').disabled=false}
 }
@@ -1363,7 +1369,8 @@ let terugBlok=null;
 async function openLos(x){
   if(eitems.some(y=>y.src&&!num(y.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
   const {date,meal,key}=eblok;
-  await save(()=>bewaarBlok(eitems.map(cleanItem)));
+  const eigen=zelf(eitems);
+  if(await save(()=>bewaarBlok(eitems.map(cleanItem))))bewaarZelf(eigen);
   const nu=food.find(y=>y.id===x.id&&y.date===date);if(nu){openFood(meal,nu);terugBlok={key,meal}}
 }
 function eTotal(){$('etot').textContent='Totaal: '+r(total(eitems,'kcal'))+' kcal · E '+r(total(eitems,'p'))+' · K '+r(total(eitems,'c'))+' · V '+r(total(eitems,'f'))}
@@ -1371,10 +1378,10 @@ const macTxt=x=>r(x.kcal)+' kcal · E '+r(x.p)+' · K '+r(x.c)+' · V '+r(x.f);
 function renderItems(){
   $('eitems').innerHTML=eitems.map((x,i)=>eblok&&x.src?`<div class="eit kort"><div>${!x.id?'':`<button type="button" class="nmb" data-elos="${i}" aria-label="${esc(x.name)} openen">`}<b>${esc(x.name)}</b><span class="mm" id="emac${i}">${macTxt(x)}</span>${!x.id?'':'</button>'}</div><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span class="mm">${unit(x)}</span><button type="button" class="mx" data-edel="${i}" aria-label="${esc(x.name)} weghalen">×</button></div>`:`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} weghalen">×</button></div>${
     x.src?`<div class="iamt"><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span>${unit(x)}</span><span class="mm" id="emac${i}">${macTxt(x)}</span></div>`
-    :`<div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div>`}</div>`).join('')||'<p class="hint">Zoek je ingrediënten op en vul de hoeveelheid in. De calorieën en macro’s worden vanzelf opgeteld.</p>';
+    :`<label>Gewicht in gram<input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" autocomplete="off"></label><p class="hint">Vul hieronder de waarden voor dit gewicht in, niet per 100 gram. Met een gewicht erbij komt het vanzelf bij Mijn producten.</p><div class="g4">${[['kcal','Kcal'],['p','Eiwit g'],['c','Koolh. g'],['f','Vet g']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div>`}</div>`).join('')||'<p class="hint">Zoek je ingrediënten op en vul de hoeveelheid in. De calorieën en macro’s worden vanzelf opgeteld.</p>';
   eTotal();
 }
-$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;const x=eitems[i];x[k]=k==='name'?e.target.value:num(e.target.value);if(k==='amt'){calcItem(x);$('emac'+i).textContent=macTxt(x)}eTotal()});
+$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;const x=eitems[i];x[k]=k==='name'?e.target.value:num(e.target.value);if(k==='amt'&&x.src){calcItem(x);$('emac'+i).textContent=macTxt(x)}eTotal()});
 $('eadd').onclick=()=>{eitems.push({name:''});renderItems();$('eitems').querySelector(`[data-ei="${eitems.length-1}.name"]`).focus()};
 // Ingrediënt zoeken voor een maaltijd: hetzelfde zoekscherm als bij eten toevoegen, maar het resultaat gaat naar de maaltijd.
 let picking=false;
@@ -1391,13 +1398,13 @@ $('edelm').onclick=async()=>{
 };
 $('ef').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('ename').value.trim(),items=eitems.map(cleanItem).filter(x=>x.name||x.kcal||x.p||x.c||x.f);
+  const name=$('ename').value.trim(),items=eitems.map(cleanItem).filter(x=>x.name||x.kcal||x.p||x.c||x.f),eigen=zelf(eitems);
   if(!name){$('ename').focus();return}
   if(eitems.some(x=>x.src&&!num(x.amt))){eMsg('Vul bij elk ingrediënt de hoeveelheid in.');return}
   if(!items.length){eMsg('Voeg minstens één ingrediënt toe.');return}
-  if(eblok){if(!$('esave').disabled){$('esave').disabled=true;save(()=>bewaarBlok(items)).finally(()=>{$('esave').disabled=false})}return}
+  if(eblok){if(!$('esave').disabled){$('esave').disabled=true;save(()=>bewaarBlok(items)).then(goed=>{if(goed)bewaarZelf(eigen)}).finally(()=>{$('esave').disabled=false})}return}
   if(nameTaken(name,eid)){eMsg('Er is al een maaltijd of favoriet met deze naam. Kies een andere naam.');return}
-  try{const o=mealDoc(name,items,eVast.lees());if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);openMeals()}
+  try{const o=mealDoc(name,items,eVast.lees());if(eid)await db.doc('favorites/'+eid).set(o);else await db.collection('favorites').add(o);bewaarZelf(eigen);openMeals()}
   catch(x){eMsg('Bewaren is mislukt. Probeer het opnieuw.')}
 });
 function renderFavs(){
@@ -1442,7 +1449,7 @@ function openFood(meal,item){
   $('fp').value=item&&item.p?item.p:'';
   $('fc').value=item&&item.c?item.c:'';
   $('ffat').value=item&&item.f?item.f:'';
-  $('ffav').checked=false;
+  $('fgr').value='';$('ffav').checked=false;
   $('fdel').hidden=!item;
   renderFavs();
   window.Voeding?.open(withSrc(item),item&&dismiss);
@@ -1710,15 +1717,17 @@ setTab(location.hash.slice(1));
 
 $('ff').addEventListener('submit',e=>{
   e.preventDefault();
-  const o={date:edit?edit.date:ds(cur),meal:moment,name:$('fname').value.trim(),kcal:num($('fkcal').value),p:num($('fp').value),c:num($('fc').value),f:num($('ffat').value),ts:edit&&edit.ts||Date.now(),...(window.Voeding?.meta()||{})};
+  let o={date:edit?edit.date:ds(cur),meal:moment,name:$('fname').value.trim(),kcal:num($('fkcal').value),p:num($('fp').value),c:num($('fc').value),f:num($('ffat').value),ts:edit&&edit.ts||Date.now(),...(window.Voeding?.meta()||{})};
   if(!o.name)return;
   if(o.src&&!o.amt){$('vamt').focus();return}
-  if(picking){pickDone(cleanItem(o));return}
+  if(!o.src&&num($('fgr').value)>0)o.amt=num($('fgr').value);
+  const eigen=zelf([o]);o=withSrc(o);
+  if(picking){bewaarZelf(eigen);pickDone(cleanItem(o));return}
   const fav=$('ffav').checked,id=edit&&edit.id,b=terugBlok;
   save(async()=>{
     if(id)await db.doc('food/'+id).set(o);else await db.collection('food').add(o);
     if(fav&&!favs.some(x=>String(x.name).toLowerCase()===o.name.toLowerCase()))await db.collection('favorites').add({name:o.name,kcal:o.kcal,p:o.p,c:o.c,f:o.f,...(o.src?{src:o.src,amt:o.amt}:{})});
-  }).then(goed=>{if(goed&&b)openBlok(b.key,b.meal)});
+  }).then(goed=>{if(goed)bewaarZelf(eigen);if(goed&&b)openBlok(b.key,b.meal)});
 });
 // Naar links vegen verwijdert. In het blok en in een workout gaat het om de regel op het scherm, op de dag om wat is opgeslagen.
 function veegWeg(c,l,naam){
