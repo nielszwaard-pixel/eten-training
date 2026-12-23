@@ -833,7 +833,7 @@ function eigenOef(){
   return[...m.values()];
 }
 // --- Keuzelijst onder de naam van een oefening ---
-let kies=null; // {i: welke oefening, l: gevonden oefeningen, n: gemarkeerde regel met de pijltjes, was: spiergroep en materiaal bij de oude naam}
+let kies=null; // {i: welke oefening, l: gevonden oefeningen, n: gemarkeerde regel met de pijltjes, x: de oefening zelf}
 const metaVan=x=>(x.muscle||'')+'|'+(x.equip||'');
 function kiesHtml(){
   const q=exs[kies.i].name.trim(),l=kies.l,kop=t=>`<div class="kzk" role="presentation">${t}</div>`;
@@ -846,7 +846,7 @@ function kiesHtml(){
 function kiesToon(i,terug){
   const el=$('exs').querySelector(`[data-en="${i}"]`),bak=$('kz-'+i);if(!el||!bak)return;
   if(kies&&kies.i!==i)kiesDicht();
-  kies={i,l:Oef.zoek(exs[i].name,eigenOef()).slice(0,exs[i].name.trim()?40:undefined),n:-1};
+  kies={i,x:exs[i],l:Oef.zoek(exs[i].name,eigenOef()).slice(0,exs[i].name.trim()?40:undefined),n:-1};
   bak.innerHTML=kiesHtml();bak.hidden=false;bak.scrollTop=0;el.setAttribute('aria-expanded','true');el.removeAttribute('aria-activedescendant');
   if(!terug)el.closest('.ex').scrollIntoView({block:'start'});
 }
@@ -856,10 +856,15 @@ function kiesDicht(){
   if(bak){bak.hidden=true;bak.innerHTML=''}
   el?.setAttribute('aria-expanded','false');el?.removeAttribute('aria-activedescendant');
 }
+// Klaar met kiezen: je tikte ergens anders. Sluit je alleen het toetsenbord, dan blijft de lijst staan.
+function kiesKlaar(){
+  const {x,i}=kies;kiesDicht();
+  if(document.activeElement?.dataset?.en!==String(i)){delete x.oud;delete x.was}
+}
 // Grijze kilo's en het voorstel horen bij de oefening die er eerst stond.
-function andereOef(x){
+function andereOef(x,open){
   if(x.oud&&Oef.plat(x.oud)!==Oef.plat(x.name)){delete x.vs;delete x.xg;for(const s of x.sets)s.pk=''}
-  delete x.oud;delete x.was;
+  if(!open){delete x.oud;delete x.was}
 }
 function kiesNeem(n){
   if(!kies)return;
@@ -871,7 +876,7 @@ function kiesNeem(n){
   renderEx();if(live)queueSave();
 }
 function renderEx(){
-  const open=kies?.i;kies=null;
+  const open=kies&&exs[kies.i]===kies.x?kies.i:-1,hoog=kies&&$('kz-'+kies.i)?.scrollTop;kies=null;
   const a=document.activeElement,key=a&&a.closest&&a.closest('#exs')?Object.entries(a.dataset)[0]:null;
   $('exs').innerHTML=exs.map((e,i)=>{
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
@@ -886,7 +891,8 @@ function renderEx(){
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div><div id="pr${i}">${prHtml(e)}</div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
   }).join('');
   if(exs.filter(voorstel).length>1)$('exs').insertAdjacentHTML('afterbegin','<button type="button" class="vsal" data-vsal="1">Neem alle voorstellen over</button>');
-  if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el){el.focus();if(key[0]==='en'&&open===+key[1])kiesToon(open,true)}}
+  if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el)el.focus()}
+  if(open>=0){kiesToon(open,true);$('kz-'+open).scrollTop=hoog}
   $('plhint').hidden=!exs.some(e=>e.sets.some(s=>s.pr||s.pk));
   const uniq=k=>[...new Set(exs.flatMap(e=>String(e[k]||'').split(',')).map(x=>x.trim()).filter(Boolean))];
   const eq=uniq('equip'),mu=uniq('muscle');
@@ -908,12 +914,14 @@ $('exs').addEventListener('focusin',e=>{
   const x=exs[+n];if(x.was===undefined){x.was=(metaFor(x.name)||['','']).join('|');x.oud=x.name.trim()}
   if(!x.name.trim()&&!kies)kiesToon(+n);
 });
-$('exs').addEventListener('focusout',e=>{if(e.target.dataset.en!==undefined&&!e.relatedTarget?.closest?.('.kzl'))kiesDicht()});
+$('exs').addEventListener('focusin',e=>{if(kies&&e.target.matches('input,select')&&e.target.dataset.en!==String(kies.i))kiesKlaar()});
+$('wf').addEventListener('click',e=>{if(kies&&!e.target.closest('.kzl')&&e.target.dataset.en!==String(kies.i))kiesKlaar()},true);
 // Zonder dit verliest het zoekveld de focus vóór je tik telt, en is de lijst al weg.
 $('exs').addEventListener('mousedown',e=>{if(e.target.closest('.kzl'))e.preventDefault()});
 $('exs').addEventListener('keydown',e=>{
   const i=e.target.dataset.en;if(i===undefined||e.isComposing)return;
-  if(e.key==='Enter'){e.preventDefault();if(kies&&kies.n>=0)kiesNeem(kies.n);else e.target.blur()}
+  if(e.key==='Enter'){e.preventDefault();if(kies&&kies.n>=0)kiesNeem(kies.n);else{if(Oef.vind(e.target.value))kiesDicht();e.target.blur()}}
+  else if(e.key==='Tab')kiesDicht();
   else if(e.key==='Escape'&&kies){e.stopPropagation();kiesDicht()}
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
     e.preventDefault();if(!kies){kiesToon(+i);return}
@@ -928,8 +936,8 @@ $('exs').addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.en!==undefined){
     // Spiergroep en materiaal gaan mee met de naam, behalve als je ze zelf anders had gezet.
-    const x=exs[+d.en],m=metaFor(x.name);if(m&&(metaVan(x)==='|'||metaVan(x)===x.was)){x.muscle=m[0];x.equip=m[1]}
-    andereOef(x);renderEx();
+    const x=exs[+d.en],m=metaFor(x.name);if(m&&(metaVan(x)==='|'||metaVan(x)===x.was)){x.muscle=m[0];x.equip=m[1];x.was=metaVan(x)}
+    andereOef(x,kies?.x===x);renderEx();
   }
   else if(d.mu!==undefined){exs[+d.mu].muscle=t.value;renderEx()}
   else if(d.eq!==undefined){exs[+d.eq].equip=t.value;renderEx()}
