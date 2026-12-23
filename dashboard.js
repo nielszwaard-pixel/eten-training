@@ -119,11 +119,10 @@ async function stuur(){
   for(const d in mee)if(wacht[d]===mee[d])delete wacht[d];
   put(GEWICHT,JSON.stringify(wacht));
 }
-// Wanneer de cijfers voor het laatst zijn opgehaald, met de datum erbij als dat niet vandaag was.
+// De knop is alleen een symbool. Wanneer de cijfers voor het laatst zijn opgehaald, staat in de naam voor schermlezers.
 function tijd(){
   $('dref').hidden=!eigen;$('dref').disabled=!!busy;
-  const o=garmin?.op&&new Date(garmin.op),nu=new Date();
-  $('dtijd').textContent=busy?'Ophalen…':!o?'':o.toDateString()===nu.toDateString()?o.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):o.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  const o=garmin?.op&&new Date(garmin.op);
   $('dref').setAttribute('aria-label',(o?'Laatst bijgewerkt '+o.toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'})+'. ':'')+'Vernieuwen');
 }
 $('dref').onclick=()=>refresh(true);

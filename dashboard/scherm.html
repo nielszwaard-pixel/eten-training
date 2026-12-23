@@ -78,7 +78,7 @@ h1 span{color:var(--acc)}
 .btn{height:42px;border-radius:999px;border:0;padding:0 18px;font-weight:600;font-size:15px;background:var(--ink);color:var(--bg);cursor:pointer}
 .upd{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;vertical-align:middle}.upd:hover{background:var(--faint)}
 .btn.ghost{background:var(--faint);color:var(--ink)}
-select{max-width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font:600 15px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
+select{max-width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font:600 16px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:6px}
 .kv div{font-size:12px;color:var(--mute)}
 .kv b{display:block;font-size:22px;font-weight:300;letter-spacing:-.02em;color:var(--ink)}
@@ -176,6 +176,8 @@ const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 
 /* ---------- tooltip ---------- */
 const tip=$('#tip');
+// Alleen met een muis. Op een telefoon kwam het tekstvak anders omhoog tijdens het slepen.
+document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')e.stopImmediatePropagation()},true);
 const showTip=(e,html)=>{tip.innerHTML=html;tip.style.opacity=1;const r=tip.getBoundingClientRect();let x=e.clientX+14,y=e.clientY-r.height-10;if(x+r.width>innerWidth-8)x=e.clientX-r.width-14;if(y<8)y=e.clientY+16;tip.style.left=x+'px';tip.style.top=y+'px'};
 const hideTip=()=>tip.style.opacity=0;
 document.addEventListener('pointermove',e=>{const t=e.target.closest('[data-tip]');if(t)showTip(e,t.dataset.tip);else if(!e.target.closest('svg.lc,canvas'))hideTip()});
