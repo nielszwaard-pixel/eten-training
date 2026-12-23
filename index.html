@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Eten &amp; training</title>
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,9 +22,11 @@
 --p:var(--balk);--c:var(--balk);--f:var(--balk);--let:#f6a821;--schaduw:0 1px 2px rgba(30,60,100,.04),0 6px 20px rgba(30,60,100,.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-/* Geen zoom bij dubbeltikken. Zoomen met twee vingers blijft werken. */
+/* Geen zoom: ingezoomd schuift de onderbalk mee en past het scherm niet meer. Zie ook de viewport bovenaan. */
 *,*::before,*::after{touch-action:manipulation}
 [hidden]{display:none!important}
+/* Zonder deze regel geldt de clip van body voor het hele venster. De iPhone maakt de pagina dan kleiner zodra een dag opzij schuift. */
+html{overflow-x:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 textarea{padding:10px 12px!important;resize:vertical}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -100,7 +102,7 @@ body:is([data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-t
 .dbar{flex:none;box-sizing:content-box;min-height:44px;display:flex;align-items:center;padding:calc(4px + env(safe-area-inset-top)) 16px 4px}
 .dbar h2{flex:1;font-size:28px;line-height:1.15}
 .dbar button{background:none;border:0;min-height:44px;min-width:44px;color:var(--acc)}
-.dbar #dref{width:auto;display:flex;align-items:center;gap:6px;padding:0 4px 0 12px;font-size:14px;color:inherit;white-space:nowrap}.dbar #dref[hidden]{display:none}#dref span{font-weight:400;opacity:.7;margin-right:4px}
+.dbar #dref{display:grid;place-items:center;padding:0;color:inherit}.dbar #dref[hidden]{display:none}
 #dref:disabled svg{animation:draai 1s linear infinite}@keyframes draai{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#dref:disabled svg{animation:none}}
 .dash .note{flex:none;border-radius:0;margin:0}
 .dash iframe{flex:1;width:100%;border:0;display:block}
@@ -182,7 +184,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .exm .btns{margin-top:10px}
 .prev{color:var(--mut);font-size:13px;margin:8px 0 0}
-#wf .exnote{margin-top:8px;min-height:40px;font-size:15px;background:var(--bg)}
 .grid{display:flex;background:color-mix(in srgb,var(--ink) 4%,var(--card));border-radius:16px;margin-top:12px;overflow:hidden}
 .pm{flex:none;width:40px;background:none;border:0;color:var(--wa);font-size:30px;font-weight:300;line-height:1;padding:0}
 .pm:disabled{opacity:.25}
@@ -201,7 +202,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 #wf .cell input::placeholder{color:var(--mut);opacity:.75}
 /* Een geopende workout ligt over het hele scherm. */
 #livewrap:has(.inline){position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg)}
-body:has(#livewrap .inline){overflow:hidden}
+html:has(#livewrap .inline){overflow:hidden}
 body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));margin:0}
 #wf.inline{background:none;padding:0 16px calc(100px + env(safe-area-inset-bottom));max-height:none;overflow:visible;border-radius:0;max-width:640px;margin:0 auto}
 /* De balk met terug, naam en stopwatch blijft staan als je scrolt. */
@@ -213,6 +214,7 @@ body:has(#livewrap .inline) #note{position:fixed;z-index:10;left:16px;right:16px
 #wf.inline #wsum:not(:empty){background:var(--card);border-radius:24px;padding:16px;margin-top:10px}
 #wf.inline #wsum h3:first-child{margin-top:0}
 #wf.inline #exl{font-size:22px;font-weight:800;color:var(--ink);margin:24px 0 0}
+#wf.inline :is(#exl,#plhint){padding:0 16px}
 #wf.inline>#wdel{display:block;min-height:48px;margin:10px auto 0;border:0;font-weight:700}
 #wf.inline>.btns{position:fixed;left:0;right:0;bottom:0;z-index:7;flex-wrap:nowrap;justify-content:center;margin:0;padding:10px max(16px,calc((100% - 608px)/2)) calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
 #wf.inline>.btns button{flex:1;margin:0;min-height:52px;padding:0 10px;font-size:15px;line-height:1.2;border-radius:999px}
@@ -424,7 +426,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
   </section>
 </main>
 <section class="dash" aria-label="Dashboard">
-  <div class="dbar"><h2>Dashboard</h2><button type="button" id="dref" hidden><span id="dtijd"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg><b>Vernieuwen</b></button><button type="button" id="dset" aria-label="Dashboard koppelen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg></button></div>
+  <div class="dbar"><h2>Dashboard</h2><button type="button" id="dref" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button><button type="button" id="dset" aria-label="Dashboard koppelen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg></button></div>
   <p id="dmsg" class="note" role="status" hidden></p>
   <form id="dform" class="card" hidden>
     <h2>Dashboard</h2>
@@ -703,7 +705,7 @@ let uF=null,uW=null,uK=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='lo
 const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Bovenrug','Onderrug','Onderarmen','Binnenbenen','Cardio'];
 const EQUIP=['Barbell','Dumbbell','Kabel','Machine','Krachtapp. – plate loaded','Lichaamsgewicht','Kettlebell','Band'];
 const MC={'Borst':'#1f7ae0','Bovenkant borst':'#3b7fc9','Rug':'#24549c','Schouders':'#4a6fd0','Biceps':'#0f7fa8','Triceps':'#2a6a8f','Benen':'#2f5f9e','Quadriceps':'#2f5f9e','Bilspieren':'#5a67b0','Hamstrings':'#456a9e','Billen':'#5a67b0','Kuiten':'#587089','Core':'#51647c','Cardio':'#1b6fb5'};
-const ICON={hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/></svg>',more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
+const ICON={hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
 const newSet=()=>({reps:'',kg:'',rest:'90'});
 const newEx=()=>({name:'',muscle:'',equip:'',note:'',done:false,sets:[newSet(),newSet(),newSet()]});
 const opts=(list,v)=>['',...list,...(v&&!list.includes(v)?[v]:[])].map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'–')}</option>`).join('');
@@ -864,7 +866,7 @@ function kiesKlaar(){
 // Grijze kilo's en het voorstel horen bij de oefening die er eerst stond.
 function andereOef(x,open){
   if(x.oud&&Oef.plat(x.oud)!==Oef.plat(x.name)){delete x.vs;delete x.xg;for(const s of x.sets)s.pk=''}
-  if(!open){delete x.oud;delete x.was}
+  if(!open){if(x.oud&&Oef.plat(x.oud)!==Oef.plat(x.name))x.note='';delete x.oud;delete x.was}
 }
 function kiesNeem(n){
   if(!kies)return;
@@ -882,10 +884,10 @@ function renderEx(){
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const sub=e.muscle||e.equip?(e.muscle?'<em>'+esc(e.muscle)+'</em>':'')+(e.muscle&&e.equip?' · ':'')+esc(e.equip):'<em>Spiergroep kiezen</em>';
     const kg=metKg(e);
-    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#51647c'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="kz-${i}" autocorrect="off" spellcheck="false" placeholder="Zoek een oefening" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div><div class="kzl" id="kz-${i}" role="listbox" aria-label="Oefeningen" hidden></div>${
+    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#51647c'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="kz-${i}" autocorrect="off" spellcheck="false" placeholder="Zoek een oefening" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div><div class="kzl" id="kz-${i}" role="listbox" aria-label="Oefeningen" hidden></div>${
       e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div>${Oef.vind(e.name)?.helpt?'<p class="hint">Helpt mee: '+esc(Oef.vind(e.name).helpt)+'. Dat telt niet mee bij Sets per spiergroep.</p>':''}${K.isLijf(e)?`<div class="btns"><button type="button" class="sec" data-xg="${i}">${metKg(e)?'Zonder gewicht':'Met extra gewicht'}</button></div>`:''}<div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
     }${
-      e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
+      e.note?`<p class="hint">${esc(e.note)}</p>`:''
     }${vsHtml(e,i)}<div class="wu" id="wu${i}">${wuHtml(e,i)}</div><div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
       e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>${kg?'x':'hh'}</span></label>${kg?`<label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label>`:''}<label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div><div id="pr${i}">${prHtml(e)}</div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
@@ -903,7 +905,6 @@ const ij=k=>k.split('.').map(Number);
 $('exs').addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
   if(d.en!==undefined){exs[+d.en].name=t.value;kiesToon(+d.en,kies?.i===+d.en)}
-  else if(d.no!==undefined)exs[+d.no].note=t.value;
   else if(d.sr){const [i,j]=ij(d.sr);exs[i].sets[j].reps=t.value}
   else if(d.sk){const [i,j]=ij(d.sk);exs[i].sets[j].kg=t.value}
   else if(d.st){const [i,j]=ij(d.st);exs[i].sets[j].rest=t.value;lastRest=num(t.value)||lastRest}
@@ -1506,7 +1507,9 @@ function prepWork(item){
   $('wrpe').value=item&&item.rpe?item.rpe:'';
   $('wnote').value=item?item.note||'':'';
   resetDel();$('wdel').hidden=!item;
-  $('wextra').hidden=$('wnotew').hidden=false;
+  $('wextra').hidden=false;
+  // Geen notitieveld meer, behalve als er al een notitie bij staat. Zo raakt die niet weg.
+  $('wnotew').hidden=!$('wnote').value;
   $('savetplw').hidden=false;$('savetpl').checked=false;
   $('tplwrap').hidden=!!item||!tpls.length;
   exs=copyEx(item&&item.exercises);
@@ -1679,7 +1682,6 @@ document.addEventListener('click',e=>{
   else if(d.rmlast!==undefined){const s=exs[+d.rmlast].sets;if(s.length>1){s.pop();renderEx()}}
   else if(d.done!==undefined){const x=exs[+d.done];x.done=!x.done;renderEx();if(x.done){meldRecord(x);const s=x.sets[x.sets.length-1];startT(num(s&&s.rest)||lastRest)}}
   else if(d.hi!==undefined){const x=exs[+d.hi];x.sp=!x.sp;renderEx()}
-  else if(d.nt!==undefined){const x=exs[+d.nt];x.sn=!(x.sn||x.note);renderEx();if(x.sn)$('exs').querySelector(`[data-no="${+d.nt}"]`)?.focus()}
   else if(d.mn!==undefined){const x=exs[+d.mn];x.sm=!x.sm;renderEx()}
   else if(d.up!==undefined){const i=+d.up;if(i>0){[exs[i-1],exs[i]]=[exs[i],exs[i-1]];exs[i-1].sm=false;renderEx()}}
   else if(d.dn!==undefined){const i=+d.dn;if(i<exs.length-1){[exs[i+1],exs[i]]=[exs[i],exs[i+1]];exs[i+1].sm=false;renderEx()}}
