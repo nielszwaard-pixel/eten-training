@@ -8,5 +8,6 @@ Installeren op een iPhone: open de site in Safari, tik op Deel en kies "Zet op b
 - Productgegevens in `voeding/producten.csv`: [Open Food Facts](https://nl.openfoodfacts.org), onder de [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
 - Basisproducten in `voeding/basis.csv` met een NEVO-code: Nederlands Voedingsstoffenbestand, [NEVO-online](https://nevo-online.rivm.nl) versie 2025/9.0, Rijksinstituut voor Volksgezondheid en Milieu (RIVM). Licentie: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.nl). De cijfers zijn een selectie en niet gewijzigd. Zout is berekend uit natrium. Regels zonder NEVO-code zijn geschatte gemiddelden.
 - Kant-en-klare schema's in `schemas.js`: oefeningen, sets en herhalingen van vrij gepubliceerde programma's. De bron staat bij elk schema in het bestand en in de app. De uitleg is zelf geschreven.
+- Oefeningenlijst in `oefeningen.js`: zelf samengesteld. De spiergroepen zijn vergeleken met [free-exercise-db](https://github.com/yuhonas/free-exercise-db).
 - Barcodelezer: [ZXing](https://github.com/zxing-js/library).
 - Lettertype: [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), onder de SIL Open Font License.

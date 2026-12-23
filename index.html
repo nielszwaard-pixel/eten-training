@@ -170,6 +170,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .sub{background:none;border:0;padding:0;text-align:left;color:var(--mut);font-size:14px;min-height:28px}
 .sub em{font-style:normal;color:var(--wa)}
 .exa{display:flex;flex:none}
+.kzl{margin-top:10px;max-height:min(300px,40dvh);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:var(--schaduw)}
+.kzk{position:sticky;top:0;padding:8px 14px 6px;background:var(--bg);color:var(--mut);font-size:13px;font-weight:600}
+.kz{display:block;width:100%;min-height:48px;padding:9px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left}
+.kz:last-child{border-bottom:0}
+.kz b{display:block;font-size:16px;font-weight:600}
+.kz span{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.kz em{font-style:normal;color:var(--wa)}
+.kz[aria-selected=true]{background:color-mix(in srgb,var(--wa) 12%,transparent)}
 .exm{margin-top:10px;padding:4px 10px 10px;border-radius:14px;background:var(--bg)}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .exm .btns{margin-top:10px}
@@ -609,7 +617,6 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <p class="hint" id="plhint" hidden>Laat je een vak leeg, dan wordt het grijze getal opgeslagen (bij 8-12 is dat 8). Set overgeslagen? Haal hem weg met −.</p>
     <div id="exs"></div>
     <button type="button" class="addx" id="addex">+ oefening toevoegen</button>
-    <datalist id="exnames"></datalist>
     <div id="wnotew"><label for="wnote">Notitie</label>
     <input type="text" id="wnote" placeholder="Bijv. voelde sterk, knie iets gevoelig" autocomplete="off"></div>
     <label class="chk" id="savetplw"><input type="checkbox" id="savetpl"> Ook opslaan als vaste training</label>
@@ -665,6 +672,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <script src="voeding/voeding.js"></script>
 <script src="training.js"></script>
 <script src="kracht.js"></script>
+<script src="oefeningen.js"></script>
 <script src="schemas.js"></script>
 <script src="horloge.js"></script>
 <script src="vegen.js"></script>
@@ -692,15 +700,13 @@ let db=null,food=[],work=[],favs=[],cfg={goal:2000,p:150,c:220,f:70,addBurn:true
 // Tot je eigen doel uit de opslag is gelezen, tonen we een streepje. De beginwaarde lijkt anders op een gereset doel.
 let doelOk=false,doelGelezen=false,doelWacht=false;
 let uF=null,uW=null,uK=null,timer=null,edit=null,exs=[],hist=[],tpls=[],mode='log';
-const META={squat:['Benen','Barbell'],bankdrukken:['Borst','Barbell'],'bench press':['Borst','Barbell'],'incline dumbbell press':['Bovenkant borst','Dumbbell'],'converging chest press':['Borst','Krachtapp. – plate loaded'],deadlift:['Rug','Barbell'],'overhead press':['Schouders','Barbell'],'roeien met halter':['Rug','Dumbbell'],'pull-ups':['Rug','Lichaamsgewicht'],'lat pulldown':['Rug','Kabel'],lunges:['Benen','Dumbbell'],'leg press':['Benen','Machine'],'romanian deadlift':['Hamstrings','Barbell'],'hip thrust':['Billen','Barbell'],'biceps curl':['Biceps','Dumbbell'],'triceps pushdown':['Triceps','Kabel'],dips:['Triceps','Lichaamsgewicht'],'schouderpress dumbbell':['Schouders','Dumbbell'],'leg curl':['Hamstrings','Machine'],'leg extension':['Benen','Machine'],kuitheffen:['Kuiten','Machine'],plank:['Core','Lichaamsgewicht']};
-const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Cardio'];
+const MUSCLES=['Borst','Bovenkant borst','Rug','Schouders','Biceps','Triceps','Benen','Quadriceps','Hamstrings','Billen','Bilspieren','Kuiten','Core','Bovenrug','Onderrug','Onderarmen','Binnenbenen','Cardio'];
 const EQUIP=['Barbell','Dumbbell','Kabel','Machine','Krachtapp. – plate loaded','Lichaamsgewicht','Kettlebell','Band'];
 const MC={'Borst':'#1f7ae0','Bovenkant borst':'#3b7fc9','Rug':'#24549c','Schouders':'#4a6fd0','Biceps':'#0f7fa8','Triceps':'#2a6a8f','Benen':'#2f5f9e','Quadriceps':'#2f5f9e','Bilspieren':'#5a67b0','Hamstrings':'#456a9e','Billen':'#5a67b0','Kuiten':'#587089','Core':'#51647c','Cardio':'#1b6fb5'};
 const ICON={hist:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>',note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/></svg>',more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',check:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>'};
 const newSet=()=>({reps:'',kg:'',rest:'90'});
 const newEx=()=>({name:'',muscle:'',equip:'',note:'',done:false,sets:[newSet(),newSet(),newSet()]});
 const opts=(list,v)=>['',...list,...(v&&!list.includes(v)?[v]:[])].map(o=>`<option value="${esc(o)}"${o===v?' selected':''}>${esc(o||'–')}</option>`).join('');
-const COMMON=['Bench Press','Incline dumbbell press','Converging Chest Press','Squat','Bankdrukken','Deadlift','Overhead press','Roeien met halter','Pull-ups','Lat pulldown','Lunges','Leg press','Romanian deadlift','Hip thrust','Biceps curl','Triceps pushdown','Dips','Schouderpress dumbbell','Leg curl','Leg extension','Kuitheffen','Plank'];
 const fmtD=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})};
 function setsTxt(sets){
   const s=(sets||[]).filter(x=>num(x.reps)||num(x.kg));
@@ -762,7 +768,7 @@ function vsHtml(e,i){
   return v?`<div class="vs"><p><b>${esc(v.kort)}</b>${esc(v.tekst)}</p><button type="button" data-vs="${i}" aria-label="Voorstel voor ${esc(e.name)} overnemen">Neem over</button></div>`:'';
 }
 // Records, opwarmen en schijven (kracht.js).
-const K=window.Kracht;
+const K=window.Kracht,Oef=window.Oefeningen;
 // Alle eerdere keren van een oefening, zonder de workout die nu open staat.
 const eerder=name=>hist.filter(w=>!w.live&&!(edit&&w.id===edit.id)&&!(live&&(w.id===live.id||w.date>live.date))).flatMap(w=>(w.exercises||[]).filter(x=>gelijk(x.name,name)).map(x=>({date:w.date,sets:x.sets||[]})));
 const staand=name=>String(name||'').trim()?K.staand({name},eerder(name)):null;
@@ -809,19 +815,70 @@ function metKg(e){
   if(typeof e.xg==='boolean')return e.xg;
   return K.isVerzwaard(e.name)||!!lastFor(e.name)?.e.sets?.some(s=>num(s.kg));
 }
+// Wat je zelf eerder bij een oefening koos gaat voor, daarna de standaardlijst.
 function metaFor(name){
-  const k=String(name||'').trim().toLowerCase();if(!k)return null;
-  if(META[k])return META[k];
-  const l=lastFor(name);return l&&(l.e.muscle||l.e.equip)?[l.e.muscle||'',l.e.equip||'']:null;
+  const n=Oef.plat(name);if(!n)return null;
+  const e=eigenOef().find(x=>Oef.plat(x.name)===n),o=Oef.vind(name),m=[e?.muscle||o?.muscle||'',e?.equip||o?.equip||''];
+  return m[0]||m[1]?m:null;
+}
+// Alle namen uit je workouts en vaste trainingen, nieuwste eerst, met de laatst gekozen spiergroep en het materiaal.
+function eigenOef(){
+  const m=new Map();
+  for(const w of [...hist,...tpls])for(const e of w.exercises||[]){
+    if(live&&w.id===live.id)continue;
+    const k=Oef.plat(e.name);if(!k)continue;
+    const x=m.get(k);if(!x)m.set(k,{name:String(e.name).trim(),muscle:e.muscle||'',equip:e.equip||''});
+    else{x.muscle=x.muscle||e.muscle||'';x.equip=x.equip||e.equip||''}
+  }
+  return[...m.values()];
+}
+// --- Keuzelijst onder de naam van een oefening ---
+let kies=null; // {i: welke oefening, l: gevonden oefeningen, n: gemarkeerde regel met de pijltjes, was: spiergroep en materiaal bij de oude naam}
+const metaVan=x=>(x.muscle||'')+'|'+(x.equip||'');
+function kiesHtml(){
+  const q=exs[kies.i].name.trim(),l=kies.l,kop=t=>`<div class="kzk" role="presentation">${t}</div>`;
+  const rij=(o,n)=>`<button type="button" class="kz" role="option" id="kz${n}" tabindex="-1" aria-selected="${n===kies.n}" data-kz="${n}"><b>${esc(o.name)}</b><span>${o.muscle?'<em>'+esc(o.muscle)+'</em>':'Nog geen spiergroep'}${o.equip?' · '+esc(o.equip):''}</span>${o.helpt?'<span>Helpt mee: '+esc(o.helpt)+'</span>':''}</button>`;
+  let h='';
+  l.forEach((o,n)=>{if(!q&&(!n||l[n-1].eigen!==o.eigen))h+=kop(o.eigen?'Zelf gebruikt':'Standaardoefeningen');h+=rij(o,n)});
+  if(q&&!l.some(o=>Oef.plat(o.name)===Oef.plat(q)))h+=`<button type="button" class="kz" role="option" id="kz${l.length}" tabindex="-1" aria-selected="${l.length===kies.n}" data-kz="${l.length}"><b>+ ${esc(q)}</b><span>Eigen oefening, kies zelf de spiergroep</span></button>`;
+  return h;
+}
+function kiesToon(i,terug){
+  const el=$('exs').querySelector(`[data-en="${i}"]`),bak=$('kz-'+i);if(!el||!bak)return;
+  if(kies&&kies.i!==i)kiesDicht();
+  kies={i,l:Oef.zoek(exs[i].name,eigenOef()).slice(0,exs[i].name.trim()?40:undefined),n:-1};
+  bak.innerHTML=kiesHtml();bak.hidden=false;bak.scrollTop=0;el.setAttribute('aria-expanded','true');el.removeAttribute('aria-activedescendant');
+  if(!terug)el.closest('.ex').scrollIntoView({block:'start'});
+}
+function kiesDicht(){
+  if(!kies)return;const i=kies.i;kies=null;
+  const bak=$('kz-'+i),el=$('exs').querySelector(`[data-en="${i}"]`);
+  if(bak){bak.hidden=true;bak.innerHTML=''}
+  el?.setAttribute('aria-expanded','false');el?.removeAttribute('aria-activedescendant');
+}
+// Grijze kilo's en het voorstel horen bij de oefening die er eerst stond.
+function andereOef(x){
+  if(x.oud&&Oef.plat(x.oud)!==Oef.plat(x.name)){delete x.vs;delete x.xg;for(const s of x.sets)s.pk=''}
+  delete x.oud;delete x.was;
+}
+function kiesNeem(n){
+  if(!kies)return;
+  const i=kies.i,x=exs[i],o=kies.l[n],el=$('exs').querySelector(`[data-en="${i}"]`);
+  if(o){x.name=o.name;x.muscle=o.muscle;x.equip=o.equip}
+  // Een eigen naam: de spiergroep van de oude naam hoort er niet meer bij.
+  else{x.name=x.name.trim();if(x.was!==undefined&&metaVan(x)===x.was)x.muscle=x.equip='';x.sm=!x.muscle}
+  andereOef(x);kiesDicht();if(el){el.value=x.name;el.blur()}
+  renderEx();if(live)queueSave();
 }
 function renderEx(){
+  const open=kies?.i;kies=null;
   const a=document.activeElement,key=a&&a.closest&&a.closest('#exs')?Object.entries(a.dataset)[0]:null;
   $('exs').innerHTML=exs.map((e,i)=>{
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const sub=e.muscle||e.equip?(e.muscle?'<em>'+esc(e.muscle)+'</em>':'')+(e.muscle&&e.equip?' · ':'')+esc(e.equip):'<em>Spiergroep kiezen</em>';
     const kg=metKg(e);
-    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#51647c'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
-      e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div>${K.isLijf(e)?`<div class="btns"><button type="button" class="sec" data-xg="${i}">${metKg(e)?'Zonder gewicht':'Met extra gewicht'}</button></div>`:''}<div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
+    return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#51647c'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="kz-${i}" autocorrect="off" spellcheck="false" placeholder="Zoek een oefening" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div><div class="kzl" id="kz-${i}" role="listbox" aria-label="Oefeningen" hidden></div>${
+      e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div>${Oef.vind(e.name)?.helpt?'<p class="hint">Helpt mee: '+esc(Oef.vind(e.name).helpt)+'. Dat telt niet mee bij Sets per spiergroep.</p>':''}${K.isLijf(e)?`<div class="btns"><button type="button" class="sec" data-xg="${i}">${metKg(e)?'Zonder gewicht':'Met extra gewicht'}</button></div>`:''}<div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
     }${
       e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
     }${vsHtml(e,i)}<div class="wu" id="wu${i}">${wuHtml(e,i)}</div><div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
@@ -829,32 +886,51 @@ function renderEx(){
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div><div id="pr${i}">${prHtml(e)}</div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
   }).join('');
   if(exs.filter(voorstel).length>1)$('exs').insertAdjacentHTML('afterbegin','<button type="button" class="vsal" data-vsal="1">Neem alle voorstellen over</button>');
-  if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el)el.focus()}
+  if(key){const el=$('exs').querySelector(`[data-${key[0]}="${key[1]}"]`);if(el){el.focus();if(key[0]==='en'&&open===+key[1])kiesToon(open,true)}}
   $('plhint').hidden=!exs.some(e=>e.sets.some(s=>s.pr||s.pk));
   const uniq=k=>[...new Set(exs.flatMap(e=>String(e[k]||'').split(',')).map(x=>x.trim()).filter(Boolean))];
   const eq=uniq('equip'),mu=uniq('muscle');
   $('wsum').innerHTML=(eq.length?'<h3>Materiaal</h3><div class="chips">'+eq.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')+(mu.length?'<h3>Spiergroepen</h3><div class="chips">'+mu.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'');
 }
-function fillNames(){
-  const names=new Set(COMMON);
-  for(const w of hist)for(const e of w.exercises||[])if(e.name)names.add(e.name);
-  $('exnames').innerHTML=[...names].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}"></option>`).join('');
-}
 function updPrev(){if(mode==='log'||exs.some(e=>e.sp))renderEx()}
 const ij=k=>k.split('.').map(Number);
 $('exs').addEventListener('input',e=>{
   const t=e.target,d=t.dataset;
-  if(d.en!==undefined)exs[+d.en].name=t.value;
+  if(d.en!==undefined){exs[+d.en].name=t.value;kiesToon(+d.en,kies?.i===+d.en)}
   else if(d.no!==undefined)exs[+d.no].note=t.value;
   else if(d.sr){const [i,j]=ij(d.sr);exs[i].sets[j].reps=t.value}
   else if(d.sk){const [i,j]=ij(d.sk);exs[i].sets[j].kg=t.value}
   else if(d.st){const [i,j]=ij(d.st);exs[i].sets[j].rest=t.value;lastRest=num(t.value)||lastRest}
   if(d.sr||d.sk){const i=ij(d.sr||d.sk)[0];$('wu'+i).innerHTML=wuHtml(exs[i],i)}
 });
+$('exs').addEventListener('focusin',e=>{
+  const n=e.target.dataset.en;if(n===undefined)return;
+  const x=exs[+n];if(x.was===undefined){x.was=(metaFor(x.name)||['','']).join('|');x.oud=x.name.trim()}
+  if(!x.name.trim()&&!kies)kiesToon(+n);
+});
+$('exs').addEventListener('focusout',e=>{if(e.target.dataset.en!==undefined&&!e.relatedTarget?.closest?.('.kzl'))kiesDicht()});
+// Zonder dit verliest het zoekveld de focus vóór je tik telt, en is de lijst al weg.
+$('exs').addEventListener('mousedown',e=>{if(e.target.closest('.kzl'))e.preventDefault()});
+$('exs').addEventListener('keydown',e=>{
+  const i=e.target.dataset.en;if(i===undefined||e.isComposing)return;
+  if(e.key==='Enter'){e.preventDefault();if(kies&&kies.n>=0)kiesNeem(kies.n);else e.target.blur()}
+  else if(e.key==='Escape'&&kies){e.stopPropagation();kiesDicht()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();if(!kies){kiesToon(+i);return}
+    const b=[...$('kz-'+i).querySelectorAll('.kz')];if(!b.length)return;
+    b[kies.n]?.setAttribute('aria-selected','false');
+    kies.n=e.key==='ArrowDown'?(kies.n+1)%b.length:(kies.n<1?b.length:kies.n)-1;
+    b[kies.n].setAttribute('aria-selected','true');b[kies.n].scrollIntoView({block:'nearest'});e.target.setAttribute('aria-activedescendant','kz'+kies.n);
+  }
+});
 $('exs').addEventListener('focusin',e=>{const d=e.target.dataset,k=d.sr||d.sk||d.st;if(k){const [i,j]=ij(k);lastRest=num(exs[i]&&exs[i].sets[j]&&exs[i].sets[j].rest)||lastRest}});
 $('exs').addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(d.en!==undefined){const x=exs[+d.en];if(!x.muscle&&!x.equip){const m=metaFor(x.name);if(m){x.muscle=m[0];x.equip=m[1]}}renderEx()}
+  if(d.en!==undefined){
+    // Spiergroep en materiaal gaan mee met de naam, behalve als je ze zelf anders had gezet.
+    const x=exs[+d.en],m=metaFor(x.name);if(m&&(metaVan(x)==='|'||metaVan(x)===x.was)){x.muscle=m[0];x.equip=m[1]}
+    andereOef(x);renderEx();
+  }
   else if(d.mu!==undefined){exs[+d.mu].muscle=t.value;renderEx()}
   else if(d.eq!==undefined){exs[+d.eq].equip=t.value;renderEx()}
   // Pas als je een vak verlaat, zodat een half getypt gewicht geen record is.
@@ -1367,9 +1443,8 @@ function openFood(meal,item){
 }
 const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,...(e.vs?{vs:e.vs}:{}),...(typeof e.xg==='boolean'?{xg:e.xg}:{}),sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
 function loadHist(){
-  fillNames();
   if(!db)return Promise.resolve();
-  return db.collection('workouts').orderBy('date','desc').limit(300).get().then(s=>{hist=s.docs.map(d=>({...d.data(),id:d.id}));fillNames();updPrev();const h=$('flhist');if(h&&exs[fl.i])h.innerHTML=histHtml(exs[fl.i].name)}).catch(()=>{});
+  return db.collection('workouts').orderBy('date','desc').limit(300).get().then(s=>{hist=s.docs.map(d=>({...d.data(),id:d.id}));updPrev();const h=$('flhist');if(h&&exs[fl.i])h.innerHTML=histHtml(exs[fl.i].name)}).catch(()=>{});
 }
 function renderTpls(){
   $('tpls').innerHTML=tpls.map(t=>`<span class="fav"><button type="button" data-tpl="${esc(t.id)}">${esc(t.name)}</button></span>`).join('');
@@ -1592,6 +1667,7 @@ document.addEventListener('click',e=>{
   else if(d.start){const x=tpls.find(t=>t.id===d.start);const w=x&&work.find(y=>y.live&&y.date===ds(cur)&&gelijk(y.name,x.name));if(w)openWork(w);else if(x)startTpl(x)}
   else if(d.te)openTpl(tpls.find(t=>t.id===d.te));
   else if(d.addset!==undefined){const s=exs[+d.addset].sets,l=s[s.length-1]||newSet();s.push({...l});renderEx();const c=$('exs').querySelectorAll('.cols')[+d.addset];if(c)c.scrollLeft=c.scrollWidth}
+  else if(d.kz!==undefined)kiesNeem(+d.kz);
   else if(d.rmlast!==undefined){const s=exs[+d.rmlast].sets;if(s.length>1){s.pop();renderEx()}}
   else if(d.done!==undefined){const x=exs[+d.done];x.done=!x.done;renderEx();if(x.done){meldRecord(x);const s=x.sets[x.sets.length-1];startT(num(s&&s.rest)||lastRest)}}
   else if(d.hi!==undefined){const x=exs[+d.hi];x.sp=!x.sp;renderEx()}
