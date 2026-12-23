@@ -51,10 +51,10 @@ const tekst=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.te
 let scherm=null;
 async function laadScherm(){
   if(scherm)return scherm;
-  const [h,b]=await Promise.all([tekst('dashboard/scherm.html'),fetch('jakarta.woff2').then(r=>r.blob())]);
-  // Het afgeschermde kader kan niet bij de bestanden van de app, dus het lettertype gaat erin mee.
+  const [h,vegen,b]=await Promise.all([tekst('dashboard/scherm.html'),tekst('vegen.js'),fetch('jakarta.woff2').then(r=>r.blob())]);
+  // Het afgeschermde kader kan niet bij de bestanden van de app, dus het lettertype en het vegen gaan erin mee.
   const font=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)});
-  return scherm=h.replace('/*FONT*/',()=>'@font-face{font-family:"Plus Jakarta Sans";src:url('+font+') format("woff2");font-weight:400 800}');
+  return scherm=h.replace('/*VEGEN*/',()=>vegen).replace('/*FONT*/',()=>'@font-face{font-family:"Plus Jakarta Sans";src:url('+font+') format("woff2");font-weight:400 800}');
 }
 // Activiteiten van je horloge als workout in Training. Welke al verwerkt zijn staat op het toestel en in de Sheet
 // (onderdeel garminklaar), zodat een verwijderde activiteit op geen enkel apparaat terugkomt.
