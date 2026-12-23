@@ -800,6 +800,13 @@ function wuHtml(e,i,set){
   const li=op.map(x=>{const q=st&&K.schijven(x.kg,stang,inst.schijven);return `<li><b>${esc(K.setTxt(x))}</b>${q?'<span>'+perKant(q)+'</span>':''}</li>`}).join('');
   return `<button type="button" class="wub" data-wu="${i}" aria-expanded="${!!e.wo}"><span>${kop}</span><i>${e.wo?'Sluiten':op.length&&p?'Opwarmen':'Tonen'}</i></button>`+(e.wo?(li?`<ul class="wul">${li}</ul><p class="hint">Opwarmsets hoef je niet in te vullen. Ze tellen niet mee.</p>`:'')+(st?`<button type="button" class="wui" data-hs="${i}">Stang van ${K.nl(stang)} kg en schijven aanpassen</button>`:''):'');
 }
+// Bij lichaamsgewicht vul je alleen herhalingen in. Het gewichtvak komt er bij als er al kg staat, als je het in het menu aanzet (xg),
+// als de naam het zegt (weighted) of als je de vorige keer extra gewicht gebruikte.
+function metKg(e){
+  if(!K.isLijf(e)||e.sets.some(s=>num(s.kg)||num(s.pk)))return true;
+  if(typeof e.xg==='boolean')return e.xg;
+  return K.isVerzwaard(e.name)||!!lastFor(e.name)?.e.sets?.some(s=>num(s.kg));
+}
 function metaFor(name){
   const k=String(name||'').trim().toLowerCase();if(!k)return null;
   if(META[k])return META[k];
@@ -810,12 +817,13 @@ function renderEx(){
   $('exs').innerHTML=exs.map((e,i)=>{
     const ini=(e.name.trim()||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
     const sub=e.muscle||e.equip?(e.muscle?'<em>'+esc(e.muscle)+'</em>':'')+(e.muscle&&e.equip?' · ':'')+esc(e.equip):'<em>Spiergroep kiezen</em>';
+    const kg=metKg(e);
     return `<div class="ex"><div class="exh"><button type="button" class="thumb${e.done?' done':''}" style="background:${MC[String(e.muscle).split(',')[0]]||'#51647c'}" data-done="${i}" aria-pressed="${!!e.done}" aria-label="Oefening ${i+1} afvinken"><span>${esc(ini)}</span>${e.done?'<i>'+ICON.check+'</i>':''}</button><div class="exn"><input type="text" list="exnames" placeholder="Oefening, bijv. Squat" value="${esc(e.name)}" data-en="${i}" aria-label="Naam oefening ${i+1}" autocomplete="off"><button type="button" class="sub" data-mn="${i}">${sub}</button></div><div class="exa"><button type="button" class="ib" data-hi="${i}" aria-pressed="${!!e.sp}" aria-label="Geschiedenis tonen">${ICON.hist}</button><button type="button" class="ib" data-nt="${i}" aria-pressed="${!!(e.sn||e.note)}" aria-label="Notitie">${ICON.note}</button><button type="button" class="ib" data-mn="${i}" aria-expanded="${!!e.sm}" aria-label="Meer opties">${ICON.more}</button></div></div>${
-      e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div><div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
+      e.sm?`<div class="exm"><div class="g2"><div><label for="mu${i}">Spiergroep</label><select id="mu${i}" data-mu="${i}">${opts(MUSCLES,e.muscle)}</select></div><div><label for="eq${i}">Materiaal</label><select id="eq${i}" data-eq="${i}">${opts(EQUIP,e.equip)}</select></div></div>${K.isLijf(e)?`<div class="btns"><button type="button" class="sec" data-xg="${i}">${metKg(e)?'Zonder gewicht':'Met extra gewicht'}</button></div>`:''}<div class="btns"><button type="button" class="sec" data-up="${i}"${i?'':' disabled'}>Omhoog</button><button type="button" class="sec" data-dn="${i}"${i<exs.length-1?'':' disabled'}>Omlaag</button><button type="button" class="del" data-rmex="${i}">Verwijderen</button></div></div>`:''
     }${
       e.sn||e.note?`<input type="text" class="exnote" data-no="${i}" value="${esc(e.note)}" placeholder="Notitie, bijv. stoel stand 4" aria-label="Notitie oefening ${i+1}" autocomplete="off">`:''
     }${vsHtml(e,i)}<div class="wu" id="wu${i}">${wuHtml(e,i)}</div><div class="grid"><button type="button" class="pm" data-rmlast="${i}"${e.sets.length>1?'':' disabled'} aria-label="Laatste set verwijderen">−</button><div class="cols">${
-      e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>x</span></label><label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label><label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
+      e.sets.map((s,j)=>`<div class="sc"><label class="cell"><input type="text" inputmode="${mode==='tpl'?'text':'numeric'}" placeholder="${esc(s.pr||'–')}" value="${esc(s.reps)}" data-sr="${i}.${j}" aria-label="Herhalingen set ${j+1}"><span>${kg?'x':'hh'}</span></label>${kg?`<label class="cell"><input type="text" inputmode="decimal" placeholder="${esc(s.pk||'–')}" value="${esc(s.kg)}" data-sk="${i}.${j}" aria-label="Gewicht set ${j+1}"><span>kg</span></label>`:''}<label class="rest"><input type="text" inputmode="numeric" value="${esc(s.rest)}" data-st="${i}.${j}" aria-label="Rust na set ${j+1} in seconden">s rust</label></div>`).join('')
     }</div><button type="button" class="pm" data-addset="${i}" aria-label="Set toevoegen">+</button></div><div id="pr${i}">${prHtml(e)}</div>${e.sp?'<div class="hist">'+histHtml(e.name)+'</div>':''}</div>`;
   }).join('');
   if(exs.filter(voorstel).length>1)$('exs').insertAdjacentHTML('afterbegin','<button type="button" class="vsal" data-vsal="1">Neem alle voorstellen over</button>');
@@ -1355,7 +1363,7 @@ function openFood(meal,item){
   $('ff').scrollTop=0;
   if(!item)setTimeout(()=>$(window.Voeding?'vq':'fname').focus(),50);
 }
-const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,...(e.vs?{vs:e.vs}:{}),sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
+const copyEx=list=>(list||[]).map(e=>({name:e.name||'',muscle:e.muscle||'',equip:e.equip||'',note:e.note||'',done:!!e.done,...(e.vs?{vs:e.vs}:{}),...(typeof e.xg==='boolean'?{xg:e.xg}:{}),sets:(e.sets||[]).map(s=>({reps:rng(s.reps)?String(rng(s.reps)):'',kg:num(s.kg)?String(num(s.kg)):'',pr:rng(s.pr)?String(rng(s.pr)):'',pk:num(s.pk)?String(num(s.pk)):'',rest:String(num(s.rest)||90)}))}));
 function loadHist(){
   fillNames();
   if(!db)return Promise.resolve();
@@ -1422,7 +1430,7 @@ function prepWork(item){
 let live=null,saveT=null,finT=null,finOk=false;
 const wid=()=>'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const priBtn=()=>$('wf').querySelector(':scope>.btns .pri');
-function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,...(x.vs?{vs:x.vs}:{}),sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true,...(live.minder?{minder:true}:{})}}
+function liveObj(){return{date:live.date,type:$('wtype').value,name:$('wname').value.trim(),min:num($('wmin').value),kcal:num($('wkcal').value),rpe:num($('wrpe').value),note:$('wnote').value.trim(),exercises:exs.map(x=>({name:x.name.trim(),muscle:x.muscle||'',equip:x.equip||'',note:(x.note||'').trim(),done:!!x.done,...(x.vs?{vs:x.vs}:{}),...(typeof x.xg==='boolean'?{xg:x.xg}:{}),sets:x.sets.map(s=>({reps:num(s.reps),kg:num(s.kg),pr:rng(s.pr),pk:num(s.pk),rest:num(s.rest)}))})).filter(x=>x.name),ts:live.ts,live:true,...(live.minder?{minder:true}:{})}}
 // Een workout die je alleen bekijkt, wordt pas bewaard als je er iets in doet (live.nieuw).
 function saveLive(){clearTimeout(saveT);saveT=null;if(live&&db&&!live.nieuw)db.doc('workouts/'+live.id).set(liveObj()).catch(e=>note('Opslaan mislukt ('+(e&&e.code||'fout')+').'))}
 function queueSave(){if(!live||live.fin)return;live.nieuw=false;clearTimeout(saveT);saveT=setTimeout(saveLive,700)}
@@ -1446,7 +1454,7 @@ function renderFlow(){
     flTick();
   }else{
     const chips=[e.muscle,e.equip].filter(Boolean);
-    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label><span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label></div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span>${vsHtml(e,fl.i)}<div class="wu" id="flwu">${wuHtml(e,fl.i,fl.j)}</div></div><div class="flcard hist" id="flhist">${histHtml(e.name)}</div>`;
+    $('flbody').innerHTML=`<div class="flcard">${chips.length?'<div class="chips">'+chips.map(c=>'<span>'+esc(c)+'</span>').join('')+'</div>':''}${e.note?'<p>'+esc(e.note)+'</p>':''}<div class="flrow"><label class="flin"><input type="text" inputmode="numeric" id="flr" placeholder="${esc(s.pr||'0')}" value="${esc(s.reps)}" aria-label="Herhalingen" autocomplete="off"><span>hh</span></label>${metKg(e)?`<span class="flx">x</span><label class="flin"><input type="text" inputmode="decimal" id="flk" placeholder="${esc(s.pk||'0')}" value="${esc(s.kg)}" aria-label="Gewicht in kg" autocomplete="off"><span>kg</span></label>`:''}</div><span class="flrest"><b>${num(s.rest)||90}s</b> rust</span>${vsHtml(e,fl.i)}<div class="wu" id="flwu">${wuHtml(e,fl.i,fl.j)}</div></div><div class="flcard hist" id="flhist">${histHtml(e.name)}</div>`;
     $('flmain').textContent='Set afronden';
   }
   $('flcount').innerHTML='oefening <b>'+(fl.i+1)+'</b> / '+exs.length;
@@ -1541,6 +1549,11 @@ document.addEventListener('click',e=>{
   else if(d.wu!==undefined){exs[+d.wu].wo=!exs[+d.wu].wo;renderEx();if(!$('flow').hidden)renderFlow()}
   else if(d.hs!==undefined)openHalter(exs[+d.hs]);
   else if(d.hsk)t.setAttribute('aria-pressed',String(t.getAttribute('aria-pressed')!=='true'));
+  else if(d.xg!==undefined){
+    const x=exs[+d.xg],aan=!metKg(x);
+    if(!aan){for(const s of x.sets)s.kg=s.pk='';delete x.vs}
+    x.xg=aan;queueSave();renderEx();
+  }
   else if(d.vsal){exs.forEach(neemVs);queueSave();renderEx()}
   else if(d.gist||d.am==='gist'){if(!t.disabled){t.disabled=true;save(()=>neemGist(d.gist||addTo)).finally(()=>{t.disabled=false})}}
   else if(d.wgo){const x=addD(cur,+d.wgo),l=lastDay();go(x>l?l:x)}
