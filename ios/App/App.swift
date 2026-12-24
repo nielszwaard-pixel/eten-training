@@ -12,10 +12,18 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Anders vraagt iOS "Herstel typen" zodra de iPhone na het typen beweegt, bijvoorbeeld tijdens een training.
         application.applicationSupportsShakeToEdit = false
-        window = UIWindow(frame: UIScreen.main.bounds)
+        window = Venster(frame: UIScreen.main.bounds)
         window?.rootViewController = WebViewController()
         window?.makeKeyAndVisible()
         return true
+    }
+}
+
+/// Laat schudden nergens aankomen. Er zijn meldingen dat de instelling hierboven in een webpagina niet altijd genoeg is.
+final class Venster: UIWindow {
+    override func sendEvent(_ event: UIEvent) {
+        if event.type == .motion { return }
+        super.sendEvent(event)
     }
 }
 
