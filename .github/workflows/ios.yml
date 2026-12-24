@@ -49,6 +49,7 @@ jobs:
           curl -sm 5 https://nielszwaard-pixel.github.io/eten-training/ >/dev/null && echo "LET OP: site nog bereikbaar"
           stap offline
           grep -q '"gegeten":"321"' uit/zelftest-offline.txt
+          grep -q '"schudden":false' uit/zelftest-offline.txt
       - name: Uitkomst klaarzetten
         if: always()
         run: |
