@@ -10,6 +10,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        // Anders vraagt iOS "Herstel typen" zodra de iPhone na het typen beweegt, bijvoorbeeld tijdens een training.
+        application.applicationSupportsShakeToEdit = false
         window = UIWindow(frame: UIScreen.main.bounds)
         window?.rootViewController = WebViewController()
         window?.makeKeyAndVisible()
