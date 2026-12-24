@@ -3,14 +3,20 @@ on:
   push:
     branches: [main]
     paths: ['ios/App/**', 'ios/project.yml', '.github/workflows/ios.yml']
+  workflow_dispatch:  # met de hand starten op een ander type Mac, als er van het vaste type geen vrij is
+    inputs:
+      mac:
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
 permissions:
   contents: write
 concurrency:
-  group: ios
+  group: ios-${{ inputs.mac || 'macos-26-intel' }}
   cancel-in-progress: true
 jobs:
   bouw:
-    runs-on: macos-26-intel  # van de arm64-Macs zijn er te weinig: bouwen bleven in de wachtrij hangen
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}  # van de arm64-Macs zijn er te weinig: bouwen bleven in de wachtrij hangen
     timeout-minutes: 60
     defaults:
       run:
@@ -51,7 +57,6 @@ jobs:
           grep -q '"gegeten":"321"' uit/zelftest-offline.txt
           grep -q '"schudden":false' uit/zelftest-offline.txt
       - name: Uitkomst klaarzetten
-        if: always()
         run: |
           gh release delete iphone-test --yes --cleanup-tag || true
           gh release create iphone-test uit/* --prerelease --target "$GITHUB_SHA" --title "Testbouw iPhone-app" --notes "Automatisch gemaakt."
