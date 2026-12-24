@@ -4,7 +4,7 @@
 (root=>{
 const TEKST=`
 Bench Press|Borst|Triceps, Schouders|Barbell|Bankdrukken, Barbell bench press, Flat bench press, Chest press barbell
-Dumbbell bench press|Borst|Triceps, Schouders|Dumbbell|Bankdrukken met dumbbells, Flat dumbbell press
+Dumbbell chest press|Borst|Triceps, Schouders|Dumbbell|Dumbbell bench press, Bankdrukken met dumbbells, Flat dumbbell press
 Incline bench press|Bovenkant borst|Triceps, Schouders|Barbell|Schuin bankdrukken, Incline barbell bench press
 Incline dumbbell press|Bovenkant borst|Triceps, Schouders|Dumbbell|Schuin bankdrukken met dumbbells, Incline dumbbell bench press
 Decline bench press|Borst|Triceps, Schouders|Barbell|Decline barbell bench press
