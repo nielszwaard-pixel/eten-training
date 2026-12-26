@@ -12,7 +12,7 @@ let garmin=null;try{garmin=JSON.parse(get(GARMIN))}catch(e){}
 let wacht={};try{wacht=JSON.parse(get(GEWICHT))||{}}catch(e){}
 const gewichten=()=>Object.fromEntries(Object.entries({...garmin?.delen?.gewicht,...wacht}).filter(x=>x[1]!=null));
 let eigen=null,oud=false,geenSheet=false; // eigen: het ingebouwde dashboard, klaar om te tonen
-let link=get(LINK),page=get(PAGE),shown=null,screen='',checked=0,busy=null,on=false,frame=null;
+let link=get(LINK),page=get(PAGE),shown=null,screen=/^#dashboard\/(\w+)$/.exec(location.hash)?.[1]||'',checked=0,busy=null,on=false,frame=null;
 
 // Draait in de pagina zelf, vóór de eigen scripts. Het dashboard zit in een afgeschermd kader en kan dus niet
 // bij de gegevens van de app. Afvinken en het gekozen scherm lopen daarom via berichten.
@@ -40,8 +40,8 @@ function inside(saved,screen){
     addEventListener('message',e=>{if(e.source===parent&&btn&&e.data?.dash==='antwoord')btn.textContent=e.data.tekst});
   });
 }
-// Op een telefoon staat de knoppenrij van het dashboard bovenaan, want onderaan staan de tabs van de app.
-const CSS='*{touch-action:manipulation}@media(max-width:700px){.rail{inset:0 0 auto 0!important;border-top:0!important;border-bottom:1px solid var(--line);scrollbar-width:none}.rail::-webkit-scrollbar{display:none}main{padding:80px 14px 24px!important}}';
+// Alleen voor een los dashboard via een link: op een telefoon de knoppenrij bovenaan, want onderaan staan de tabs van de app.
+const CSS='@media(max-width:700px){.rail{inset:0 0 auto 0!important;border-top:0!important;border-bottom:1px solid var(--line);scrollbar-width:none}.rail::-webkit-scrollbar{display:none}main{padding:80px 14px 24px!important}}';
 const js=v=>JSON.stringify(v).replace(/</g,'\\u003c');
 function saved(){
   let o={};try{o=JSON.parse(get(STORE))||{}}catch(e){}
@@ -134,7 +134,7 @@ function render(){
   $('dset').hidden=$('doff').hidden=!!eigen||!link;
   if(eigen)delete $('dform').dataset.open;
   $('dform').hidden=!!eigen||(!!link&&!$('dform').dataset.open);
-  $('dhelp').textContent=geenSheet?'Koppel eerst je Google Sheet. Dat doe je bovenaan Eten, bij de knop met de schuifjes.':'Je Google Sheet heeft nog een ouder script. Zet daar het nieuwe script in, dan verschijnt je dashboard hier vanzelf. Tot die tijd kun je de link van je losse dashboard plakken.';
+  $('dhelp').textContent=geenSheet?'Koppel eerst je Google Sheet. Dat doe je bovenaan Eten, bij Instellingen.':'Je Google Sheet heeft nog een ouder script. Zet daar het nieuwe script in, dan verschijnt je dashboard hier vanzelf. Tot die tijd kun je de link van je losse dashboard plakken.';
   $('dhelp').hidden=!geenSheet&&!oud;
   if(page&&!frame){
     frame=document.createElement('iframe');frame.id='dframe';frame.title='2027 dashboard';frame.setAttribute('sandbox','allow-scripts');
@@ -145,7 +145,7 @@ function render(){
   shown=page;
   const add='<script>('+inside+')('+js(saved())+','+js(screen)+')</'+'script>';
   // Via functies, want $ heeft in een vervangtekst een eigen betekenis.
-  frame.srcdoc=page.replace(/<head>/i,m=>m+add).replace(/<\/head>/i,m=>'<style>'+CSS+'</style>'+m);
+  frame.srcdoc=page.replace(/<head>/i,m=>m+add).replace(/<\/head>/i,m=>'<style>*{touch-action:manipulation}'+(eigen?'':CSS)+'</style>'+m);
 }
 const say=t=>{for(const i of ['dmsg','gwst']){$(i).textContent=t;$(i).hidden=!t}};
 const isDash=t=>/<script id="data" type="application\/json">/.test(t)&&/id="rail"/.test(t);
@@ -216,7 +216,7 @@ addEventListener('message',async e=>{
     // Elke dag heeft een eigen lijstje. Alleen de laatste blijven staan.
     put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
   }else if(d.dash==='gewicht')$('tab-gewicht').click();
-  else if(d.dash==='scherm')screen=String(d.k);
+  else if(d.dash==='scherm'){screen=String(d.k);adres()}
   else if(d.dash==='ververs'){const tekst=await refresh(true);frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
 });
 // Het scherm Gewicht: invullen, grafiek en geschiedenis.
@@ -233,13 +233,13 @@ const gwHint=t=>{$('gwmsg').textContent=t;$('gwmsg').hidden=!t};
 function kiesDag(d){
   const m=metingen().find(x=>x.d===d);zelfGetypt=false;
   $('gwdate').max=vandaag();$('gwdate').value=d;$('gwkg').value=m?nl(m.kg):'';$('gwdel').hidden=!m?.zelf;$('gwdel').textContent='Verwijderen';
-  gwHint(m&&!m.zelf?'Dit gewicht komt van Garmin. Vul je iets anders in, dan telt dat.':'');
+  gwHint(m&&!m.zelf?'Dit gewicht komt van Garmin. Wat je zelf opslaat gaat voor.':'');
 }
 function tekenGewicht(){
   const l=metingen(),nu=l[l.length-1];
   $('gwgr').hidden=!nu;
   if(nu){
-    $('gwnu').textContent=nl(nu.kg)+' kg';$('gwop').textContent=dag(nu.d)+' · '+(nu.zelf?'zelf ingevuld':'Garmin');
+    $('gwnu').textContent=nl(nu.kg)+' kg';$('gwop').textContent=dag(nu.d)+(nu.zelf?'':' · Garmin');
     const van=gwP?window.Gegevens.add(vandaag(),-gwP):'',p=l.filter(x=>x.d>=van);
     for(const b of document.querySelectorAll('[data-gp]'))b.setAttribute('aria-pressed',String(+b.dataset.gp===gwP));
     gwPunten=p;grafiek();
@@ -247,7 +247,7 @@ function tekenGewicht(){
   const rijen=l.map((x,i)=>({...x,dif:i?x.kg-l[i-1].kg:null})).reverse(),toon=gwAlles?rijen:rijen.slice(0,15);
   $('gwlist').replaceChildren(...toon.map(x=>{
     const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='row';
-    for(const [t,c,v] of [['span','nm',nl(x.kg)+' kg'],['span','mm',dag(x.d)+' · '+(x.zelf?'zelf ingevuld':'Garmin')],['b','',x.dif==null?'':Math.abs(x.dif)<.05?'gelijk':nl(x.dif,true)]]){const e=document.createElement(t);e.className=c;e.textContent=v;b.append(e)}
+    for(const [t,c,v] of [['span','nm',nl(x.kg)+' kg'],['span','mm',dag(x.d)+(x.zelf?'':' · Garmin')],['b','',x.dif==null?'':Math.abs(x.dif)<.05?'gelijk':nl(x.dif,true)]]){const e=document.createElement(t);e.className=c;e.textContent=v;b.append(e)}
     b.onclick=()=>{kiesDag(x.d);scrollTo({top:0,behavior:'smooth'})};li.append(b);return li;
   }));
   if(!nu){const li=document.createElement('li');li.className='empty';li.textContent=busy?'Gewichten ophalen…':'Nog geen gewichten.';$('gwlist').append(li)}
@@ -288,7 +288,7 @@ $('gwmeer').onclick=()=>{gwAlles=true;tekenGewicht()};
 addEventListener('resize',()=>{if(gOn)grafiek()});
 async function zetGewicht(d,kg){
   wacht[d]=kg;put(GEWICHT,JSON.stringify(wacht));
-  $('gwkg').blur();kiesDag(vandaag());gwHint(kg===null?'Verwijderd: '+dag(d)+'.':'Bewaard: '+nl(kg)+' kg op '+dag(d)+'.');tekenGewicht();
+  $('gwkg').blur();kiesDag(vandaag());gwHint(kg===null?'Verwijderd: '+dag(d)+'.':'Opgeslagen: '+nl(kg)+' kg op '+dag(d)+'.');tekenGewicht();
   try{await bouw()}catch(e){}render();
   // Loopt er al een verversing, dan kan die dit gewicht net gemist hebben.
   if(busy)await busy;
@@ -351,5 +351,7 @@ function herstel(){
   return null;
 }
 maybe();vanzelf();
-window.Dashboard={herstel,vergeet,kracht:(dag,workouts)=>window.Horloge.open({act:garmin?.act,klaar,workouts,dag,vandaag:vandaag()}),gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;try{await bouw()}catch(e){}render();maybe()}};
+// Het gekozen scherm staat in het adres, zodat je na opnieuw laden op hetzelfde scherm terugkomt.
+const adres=()=>{if(on&&screen)try{history.replaceState(null,'','#dashboard/'+screen)}catch(e){}};
+window.Dashboard={herstel,vergeet,kracht:(dag,workouts)=>window.Horloge.open({act:garmin?.act,klaar,workouts,dag,vandaag:vandaag()}),gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;adres();try{await bouw()}catch(e){}render();maybe()}};
 }

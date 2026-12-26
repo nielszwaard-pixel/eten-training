@@ -9,62 +9,59 @@
 /*FONT*/
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f7fb,#0e131a);--card:light-dark(#ffffff,#19212b);--line:light-dark(#e6ebf2,#2b3643);
---ink:light-dark(#2b3646,#edf2f8);--mute:light-dark(#627084,#9dabbd);--faint:light-dark(#e8eef6,#2b3643);
+--ink:light-dark(#2b3646,#edf2f8);--mute:light-dark(#596779,#9dabbd);--faint:light-dark(#e8eef6,#2b3643);
 --acc:light-dark(#1569d6,#6fb4ff);--acc2:light-dark(#1f3f77,#b9d6f5);
---ok:light-dark(#2F8F4E,#4CC46F);--warn:light-dark(#B97A0E,#E2A93B);--bad:light-dark(#C0392B,#F06A5B);
+--ok:light-dark(#1F7A3D,#4CC46F);--warn:light-dark(#8A5A08,#E2A93B);--bad:light-dark(#C0392B,#F06A5B);
 --opacc:light-dark(#ffffff,#0e131a);--gray:light-dark(#c5d0de,#46566a);
---shadow:0 6px 18px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.05)}
+--shadow:0 1px 2px rgba(30,60,100,.08);--tempo:light-dark(#8a6414,#d0a046);--long:light-dark(#3b6fb0,#8db4e2);--rk:16px;--rb:12px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 button{font:inherit;color:inherit}
-.rail{position:fixed;inset:0 auto 0 0;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;background:var(--card);border-right:1px solid var(--line);z-index:20}
-.badge{width:40px;height:40px;border-radius:13px;background:var(--acc);color:var(--opacc);display:grid;place-items:center;font-weight:700;font-size:14px;margin-bottom:10px;letter-spacing:.02em}
-.nav{position:relative;width:44px;height:40px;border:0;border-radius:999px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
-.nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rail{position:sticky;top:0;z-index:20;display:flex;gap:4px;padding:4px 12px;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.nav{flex:none;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:var(--rb);background:none;cursor:pointer;color:var(--mute);font-weight:600;white-space:nowrap}
+.nav svg{display:none;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .nav:hover{color:var(--ink);background:var(--faint)}
-.nav.on{background:var(--acc);color:var(--opacc)}
-.nav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-.nav .tip{position:absolute;left:52px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
-.nav:hover .tip,.nav:focus-visible .tip{opacity:1}
-main{touch-action:pan-y;margin-left:64px;padding:28px clamp(16px,3vw,36px) 40px;max-width:1500px}
+.nav.on{background:color-mix(in srgb,var(--acc) 7%,transparent);color:var(--acc)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.nav:focus-visible{outline-offset:-2px}
+@media(min-width:1000px){.rail{position:fixed;inset:0 auto 0 0;width:212px;flex-direction:column;padding:12px;border-bottom:0;border-right:1px solid var(--line)}.nav svg{display:block}}
+main{touch-action:pan-y;min-height:calc(100vh - 53px);padding:16px 16px 32px}
+@media(min-width:1000px){main{margin-left:212px;padding:20px 24px 32px}}
 .scr{display:none}.scr.on{display:block}
-.date{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:500}
-h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:6px 0 10px;max-width:22ch}
-h1 span{color:var(--acc)}
-.facts{color:var(--mute);font-size:15px;font-weight:500;margin-bottom:22px}
+.date{font-size:14px;color:var(--mute)}
+h1{font-size:22px;line-height:1.25;font-weight:700;margin:0 0 4px}
+.facts{color:var(--mute);font-size:14px;margin-bottom:16px}
 .facts b{color:var(--ink);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;grid-auto-flow:row dense}
-.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:18px;display:flex;flex-direction:column;position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform .25s ease,box-shadow .25s ease;will-change:transform;opacity:0}
-.card.in{animation:up .55s cubic-bezier(.2,.7,.2,1) forwards}
-@keyframes up{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
-.card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.35),transparent 60%);opacity:0;transition:opacity .2s;mix-blend-mode:soft-light}
-.card:hover::after{opacity:1}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;grid-auto-flow:row dense}
+.card{background:var(--card);border-radius:var(--rk);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column}
 .c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.r2{grid-row:span 2}
 .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
-.t{font-size:14px;font-weight:500;color:var(--ink)}
-.pill{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--faint);color:var(--mute);white-space:nowrap}
+.t{margin:0;font-size:16px;line-height:1.4;font-weight:600}
+.meta{font-size:14px;color:var(--mute);text-align:right}
+.pill{font-size:14px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .pill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
 .pill.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .pill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
-.big{font-size:clamp(34px,3.4vw,48px);font-weight:300;letter-spacing:-.04em;line-height:1.05;margin:2px 0 4px}
-.big small{font-size:15px;letter-spacing:0;color:var(--mute);font-weight:500;margin-left:4px}
-.sub{color:var(--mute);font-size:13px}
+.big{font-size:28px;font-weight:700;line-height:1.2;margin:0 0 4px}
+.big small{font-size:14px;color:var(--mute);font-weight:500;margin-left:4px}
+.sub{color:var(--mute);font-size:14px}
 .ch{flex:1;min-height:120px;position:relative;margin-top:8px}
 .ch svg{display:block;width:100%;height:100%;overflow:visible}
 .rows{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.row{display:flex;align-items:center;gap:10px;font-size:13px}
-.row .l{flex:0 0 38%;color:var(--mute)}
+.row{display:flex;align-items:center;gap:8px;font-size:14px}
+.row .l{flex:0 0 44%;color:var(--mute)}
 .row .bar{flex:1;height:8px;border-radius:999px;background:var(--faint);overflow:hidden}
-.row .bar i{display:block;height:100%;border-radius:999px;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.row .bar i{display:block;height:100%;border-radius:999px;background:var(--acc);transform-origin:left;transform:scaleX(var(--w,0))}
 .row .v{flex:0 0 auto;font-weight:600;min-width:52px;text-align:right}
 .list{display:flex;flex-direction:column;margin-top:4px}
-.li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
 .li:first-child{border-top:0}
 .li .dot{width:10px;height:10px;border-radius:3px;flex:none}
-.li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.li .mt{color:var(--mute);font-size:13px;white-space:nowrap}
+.li .nm{flex:1 1 100px;min-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .mt{color:var(--mute);font-size:14px;white-space:nowrap}
 .chk{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14px;min-height:44px}
 .chk:first-of-type{border-top:0}
 .chk input{appearance:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--gray);margin:0;display:grid;place-items:center;cursor:pointer;flex:none}
@@ -72,64 +69,58 @@ h1 span{color:var(--acc)}
 .chk input:checked::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
 .chk input:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 .chk.done span{color:var(--mute);text-decoration:line-through}
-.btn{height:42px;border-radius:999px;border:0;padding:0 18px;font-weight:600;font-size:15px;background:var(--ink);color:var(--bg);cursor:pointer}
-.upd{height:26px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;vertical-align:middle}.upd:hover{background:var(--faint)}
-.btn.ghost{background:var(--faint);color:var(--ink)}
-select{max-width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--card);padding:0 14px;font:600 16px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
+.btn{min-height:44px;border-radius:var(--rb);border:0;padding:0 16px;font-weight:600;background:var(--faint);color:var(--ink);cursor:pointer}
+select{max-width:100%;height:48px;border-radius:var(--rb);border:1px solid var(--line);background:var(--card);padding:0 12px;font:600 16px "Plus Jakarta Sans",sans-serif;color:var(--ink)}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:6px}
-.kv div{font-size:12px;color:var(--mute)}
-.kv b{display:block;font-size:22px;font-weight:300;letter-spacing:-.02em;color:var(--ink)}
-.empty{color:var(--mute);font-size:14px;line-height:1.55}
+.kv div{font-size:14px;color:var(--mute)}
+.kv b{display:block;font-size:18px;font-weight:700;color:var(--ink)}
+.empty{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
 .empty b{color:var(--ink);font-weight:600}
-#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:10px;font-size:12px;line-height:1.45;opacity:0;transition:opacity .1s;max-width:240px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:10px;font-size:14px;line-height:1.45;opacity:0;transition:opacity .1s;max-width:240px}
 #tip b{font-weight:700}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.cal .h{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
-.cal .d{min-height:74px;border-radius:12px;background:var(--faint);padding:6px;font-size:12px;display:flex;flex-direction:column;gap:3px}
-.cal .d.out{opacity:.35}
+.cal .h{font-size:14px;color:var(--mute);text-align:center;font-weight:600}
+.cal .d{min-height:74px;border-radius:8px;background:var(--faint);padding:6px;font-size:14px;display:flex;flex-direction:column;gap:3px}
+.cal .d.out{background:none;color:var(--mute)}
 .cal .d.today{outline:2px solid var(--acc);outline-offset:-2px}
 .cal .n{font-weight:600}
-.lgd{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;color:var(--mute)}
+.lgd{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:14px;color:var(--mute)}
 .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .tag.lg{background:var(--gray)!important;color:var(--ink)}
 .cal .d.ski{background:repeating-linear-gradient(135deg,var(--faint) 0 6px,transparent 6px 12px)}
 .lgd i.skisw{background:repeating-linear-gradient(135deg,var(--gray) 0 3px,transparent 3px 6px)}
 .wk div.skiwk{opacity:.7}
-.pbtn{height:30px;width:30px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "Plus Jakarta Sans";cursor:pointer}
+.pbtn{height:44px;width:44px;border-radius:var(--rb);border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 16px "Plus Jakarta Sans";cursor:pointer}
 .tl .mk.ph{transform:translateX(-50%)}
-.tag{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}
-.wk div{border-radius:10px;background:var(--faint);padding:7px 6px;font-size:11px;color:var(--mute);text-align:center}
-.wk div b{display:block;color:var(--ink);font-size:13px}
+.ks{display:none}
+.tag{font-size:14px;font-weight:600;border-radius:6px;padding:0 6px;color:var(--opacc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px}
+.wk div{border-radius:10px;background:var(--faint);padding:8px 4px 12px;font-size:14px;color:var(--mute);text-align:center}
+.wk div b{display:block;color:var(--ink)}
 .wk div.now{outline:2px solid var(--acc);outline-offset:-2px}
 .wk div.race{background:var(--acc);color:var(--opacc)}.wk div.race b{color:var(--opacc)}
 .tl{position:relative;height:84px;margin:18px 4px 6px}
 .tl .ax{position:absolute;left:0;right:0;top:40px;height:2px;background:var(--line)}
 .tl .seg{position:absolute;top:34px;height:14px;border-radius:999px}
-.tl .mk{position:absolute;top:24px;transform:translateX(-50%);text-align:center;font-size:12px;white-space:nowrap}
+.tl .mk{position:absolute;top:24px;transform:translateX(-50%);text-align:center;font-size:14px;white-space:nowrap}
 .tl .mk i{display:block;width:14px;height:14px;border-radius:50%;margin:10px auto 6px;border:3px solid var(--card)}
-#cloud{width:100%;height:100%;display:block;cursor:grab}
-.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mute);margin-top:6px}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--mute);margin-top:8px}
 .lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:9px;height:9px;border-radius:50%}
-.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
-.note{font-size:12px;color:var(--mute);margin-top:6px}
-@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.c3,.c4{grid-column:span 2}}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+/* Vier kolommen pas als elke kaart breed genoeg is voor zijn titel. */
+@media(max-width:1400px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.c3,.c4{grid-column:span 2}}
 @media(max-width:700px){
-.rail{inset:auto 0 0 0;width:auto;height:64px;flex-direction:row;justify-content:flex-start;padding:0 8px;border-right:0;border-top:1px solid var(--line);overflow-x:auto;gap:2px}
-.badge{display:none}.nav{flex:none}.nav .tip{display:none}
-main{margin-left:0;padding:20px 14px 90px}
 .grid{grid-template-columns:minmax(0,1fr)}.c2,.c3,.c4{grid-column:auto}.r2{grid-row:auto}
 }
 @media(max-width:700px){
 .tl .mk.ph{display:none}
 .cal{gap:4px}.cal .d{min-height:62px;padding:4px 3px;border-radius:9px}.cal .d .sub{display:none}
-.cal .tag{font-size:9px;letter-spacing:-.03em;padding:1px 2px;border-radius:4px;text-overflow:clip}
+.cal .tag{padding:0 4px;border-radius:4px;text-align:center}.cal .kn{display:none}.cal .ks{display:inline}
 }
-@media(prefers-reduced-motion:reduce){.card{opacity:1}.card.in{animation:none}.card,.row .bar i{transition:none}}
 </style>
 </head>
 <body>
-<nav class="rail" id="rail" aria-label="Schermen"><div class="badge" id="badge"></div></nav>
+<nav class="rail" id="rail" aria-label="Schermen"></nav>
 <main id="main"></main>
 <div id="tip" role="status"></div>
 <script id="data" type="application/json">/*DATA*/</script>
@@ -137,7 +128,6 @@ main{margin-left:0;padding:20px 14px 90px}
 <script>
 {
 const DATA=JSON.parse(document.getElementById('data').textContent);
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=(v,d=0)=>v==null?'–':Number(v).toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -180,27 +170,28 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest('[data-tip]
 /* ---------- charts ---------- */
 const NS='http://www.w3.org/2000/svg';
 const charts=[];
-function mount(el,draw0){const draw=a=>{if(!el.isConnected||el.clientWidth<24)return;draw0(a)};const ro=new ResizeObserver(()=>draw(false));ro.observe(el);charts.push({el,draw});}
+function mount(el,teken){const draw=()=>{if(el.isConnected&&el.clientWidth>=24)teken()};new ResizeObserver(draw).observe(el);charts.push(draw)}
+// Zoveel bijschriften als er naast elkaar passen.
+const past=(teksten,breed)=>Math.max(1,Math.floor(breed/(Math.max(...teksten.map(x=>String(x).length))*7+12)));
 function lineChart(el,o){
-  mount(el,anim=>{
+  mount(el,()=>{
     const W=el.clientWidth,H=el.clientHeight||160,P={l:34,r:8,t:8,b:20};
     const n=o.labels.length;const all=o.series.flatMap(s=>s.vals).filter(v=>v!=null).concat(o.extra||[]);
     let lo=Math.min(...all),hi=Math.max(...all);if(o.min!=null)lo=Math.min(lo,o.min);if(o.max!=null)hi=Math.max(hi,o.max);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;if(o.zero)lo=0;if(o.vast)[lo,hi]=o.vast;
-    const x=i=>P.l+(W-P.l-P.r)*(n<2?0.5:i/(n-1)),y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));
-    let s=`<svg class="lc" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
+    const dag=o.labels.map(d=>daysBetween(o.labels[0],d)),duur=dag[n-1],xd=d=>P.l+(W-P.l-P.r)*(duur?d/duur:.5),x=i=>xd(dag[i]),y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));
+    let s=`<svg class="lc" role="img" aria-label="${esc(o.series.map(q=>q.name).join(' en '))}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
     if(o.band)s+=`<rect x="${P.l}" width="${W-P.l-P.r}" y="${y(o.band[1])}" height="${Math.max(0,y(o.band[0])-y(o.band[1]))}" fill="var(--faint)"/>`;
-    (o.refs||[]).forEach(r=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.c||'var(--mute)'}" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${y(r.v)-5}" font-size="11" text-anchor="end" fill="${r.c||'var(--mute)'}">${esc(r.label)}</text>`});
-    const ticks=o.ticks||5;for(let k=0;k<ticks;k++){const i=Math.round((n-1)*k/(ticks-1||1));s+=`<text x="${x(i)}" y="${H-4}" font-size="11" text-anchor="${k==0?'start':k==ticks-1?'end':'middle'}" fill="var(--mute)">${esc(o.fmtX?o.fmtX(o.labels[i]):fd(o.labels[i]))}</text>`}
+    (o.refs||[]).forEach(r=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.c||'var(--mute)'}" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${y(r.v)-5}" font-size="12" text-anchor="end" fill="${r.c||'var(--mute)'}">${esc(r.label)}</text>`});
+    const lx=l=>o.fmtX?o.fmtX(l):fd(l),ticks=duur?Math.max(2,Math.min(o.ticks||5,duur+1,past(o.labels.map(lx),W-P.l-P.r))):1;for(let k=0;k<ticks;k++){const d=Math.round(duur*k/(ticks-1||1));s+=`<text x="${xd(d)}" y="${H-4}" font-size="12" text-anchor="${!duur?'middle':k==0?'start':k==ticks-1?'end':'middle'}" fill="var(--mute)">${esc(lx(addD(o.labels[0],d)))}</text>`}
     o.series.forEach((se,si)=>{let d='',pen=false;se.vals.forEach((v,i)=>{if(v==null){if(!o.connect)pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
-      if(se.dots){se.vals.forEach((v,i)=>{if(v!=null)s+=`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${se.color}"/>`})}
+      {se.vals.forEach((v,i)=>{if(v!=null&&(se.dots||se.vals[i-1]==null&&se.vals[i+1]==null))s+=`<circle cx="${x(i)}" cy="${y(v)}" r="2.6" fill="${se.color}"/>`})}
       s+=`<path class="ln" d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w||2}" stroke-linejoin="round" stroke-linecap="round" ${se.dash?'stroke-dasharray="4 4"':''}/>`});
     s+=`<line class="xh" y1="${P.t}" y2="${H-P.b}" stroke="var(--mute)" stroke-width="1" opacity="0"/>`;
     o.series.forEach((se,si)=>s+=`<circle class="hd${si}" r="4.5" fill="${se.color}" stroke="var(--card)" stroke-width="2" opacity="0"/>`);
     s+=`<rect class="hit" x="${P.l}" y="0" width="${W-P.l-P.r}" height="${H}" fill="transparent"/></svg>`;
     el.innerHTML=s;const sv=el.firstChild,xh=sv.querySelector('.xh');
-    if(anim&&!RM)sv.querySelectorAll('.ln').forEach(p=>{if(p.getAttribute('stroke-dasharray'))return;const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.1s cubic-bezier(.3,.6,.2,1)';p.style.strokeDashoffset=0});
-    sv.querySelector('.hit').addEventListener('pointermove',e=>{const r=sv.getBoundingClientRect();let i=Math.round((e.clientX-r.left-P.l)/(W-P.l-P.r)*(n-1));i=Math.max(0,Math.min(n-1,i));
+    sv.querySelector('.hit').addEventListener('pointermove',e=>{const r=sv.getBoundingClientRect();const mx=e.clientX-r.left,i=dag.reduce((b,_,j)=>Math.abs(x(j)-mx)<Math.abs(x(b)-mx)?j:b,0);
       xh.setAttribute('x1',x(i));xh.setAttribute('x2',x(i));xh.setAttribute('opacity',.5);
       let h=`<b>${esc(o.fmtTip?o.fmtTip(o.labels[i]):fdl(o.labels[i]))}</b>`;
       o.series.forEach((se,si)=>{const c=sv.querySelector('.hd'+si),v=se.vals[i];if(v==null){c.setAttribute('opacity',0);h+=`<br>${esc(se.name)}: geen data`;return}c.setAttribute('cx',x(i));c.setAttribute('cy',y(v));c.setAttribute('opacity',1);h+=`<br>${esc(se.name)}: ${esc(se.fmt?se.fmt(v):nf(v,o.dec||0))}`});
@@ -209,14 +200,15 @@ function lineChart(el,o){
   });
 }
 function barChart(el,o){
-  mount(el,anim=>{
+  mount(el,()=>{
     const W=el.clientWidth,H=el.clientHeight||150,P={l:o.noAxis?4:34,r:4,t:8,b:20};
     const n=o.labels.length;const tot=o.labels.map((_,i)=>o.stacks.reduce((a,st)=>a+(st.vals[i]||0),0));
     const hi=Math.max(o.max||0,...tot)*1.1||1;const bw=(W-P.l-P.r)/n;const gap=Math.min(6,bw*.25);
     const y=v=>P.t+(H-P.t-P.b)*(1-v/hi);
     let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    if(!o.noAxis)for(let k=0;k<=2;k++){const v=hi*k/2;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
-    (o.refs||[]).forEach(r=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.c||'var(--mute)'}" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${y(r.v)-5}" font-size="11" text-anchor="end" fill="${r.c||'var(--mute)'}">${esc(r.label)}</text>`});
+    if(!o.noAxis)for(let k=0;k<=2;k++){const v=hi*k/2;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
+    (o.refs||[]).forEach(r=>{s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(r.v)}" y2="${y(r.v)}" stroke="${r.c||'var(--mute)'}" stroke-dasharray="4 4"/><text x="${W-P.r}" y="${y(r.v)-5}" font-size="12" text-anchor="end" fill="${r.c||'var(--mute)'}">${esc(r.label)}</text>`});
+    const every=Math.ceil(n/Math.min(o.maxLabels||8,past(o.labels.map((l,i)=>o.fmtX?o.fmtX(l,i):l),W-P.l-P.r)));
     o.labels.forEach((lb,i)=>{let base=0;const bx=P.l+i*bw+gap/2,w=Math.max(1,bw-gap);
       let tipH=`<b>${esc(o.fmtTip?o.fmtTip(lb,i):lb)}</b>`;o.stacks.forEach(st=>{if(o.stacks.length>1||st.name)tipH+=`<br>${esc(st.name||'')}: ${esc(st.fmt?st.fmt(st.vals[i]||0):nf(st.vals[i]||0,o.dec||0))}`;else tipH+=`<br>${esc(o.fmt?o.fmt(st.vals[i]||0):nf(st.vals[i]||0,o.dec||0))}`});
       if(o.stacks.length>1)tipH+=`<br>Totaal: ${esc(o.fmt?o.fmt(tot[i]):nf(tot[i],o.dec||0))}`;
@@ -225,22 +217,9 @@ function barChart(el,o){
         s+=`<rect class="b" x="${bx}" y="${y1}" width="${w}" height="${Math.max(0,y0-y1)}" rx="${Math.min(4,w/3)}" fill="${c}" ${o.hl&&o.hl(i)?'':''}/>`;base+=v});
       if(!o.stacks.some(st=>(st.vals[i]||0)>0)&&o.zeroMark)s+=`<rect x="${bx}" y="${y(0)-2}" width="${w}" height="2" rx="1" fill="var(--gray)"/>`;
       s+=`</g>`;
-      const every=Math.ceil(n/(o.maxLabels||8));if(i%every==0||i==n-1&&o.lastLabel)s+=`<text x="${bx+w/2}" y="${H-4}" font-size="11" text-anchor="middle" fill="var(--mute)">${esc(o.fmtX?o.fmtX(lb,i):lb)}</text>`});
+      if(i%every==0||i==n-1&&o.lastLabel)s+=`<text x="${bx+w/2}" y="${H-4}" font-size="12" text-anchor="middle" fill="var(--mute)">${esc(o.fmtX?o.fmtX(lb,i):lb)}</text>`});
     s+='</svg>';el.innerHTML=s;
-    if(anim&&!RM)el.querySelectorAll('rect.b').forEach((r,k)=>{r.style.transformBox='fill-box';r.style.transformOrigin='bottom';r.style.transform='scaleY(0)';r.getBoundingClientRect();r.style.transition=`transform .7s cubic-bezier(.2,.7,.2,1) ${Math.min(k*12,400)}ms`;r.style.transform='scaleY(1)'});
   });
-}
-function ring(el,val,max,color,label){
-  mount(el,anim=>{const S=Math.min(170,el.clientWidth,el.clientHeight||160),r=S/2-10,c=2*Math.PI*r,f=Math.max(0,Math.min(1,val/max));
-    el.innerHTML=`<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" style="margin:auto;width:${S}px;height:${S}px" data-tip="${esc(label)}"><circle cx="${S/2}" cy="${S/2}" r="${r}" fill="none" stroke="var(--faint)" stroke-width="12"/><circle class="rg" cx="${S/2}" cy="${S/2}" r="${r}" fill="none" stroke="${color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}" transform="rotate(-90 ${S/2} ${S/2})"/></svg>`;
-    if(anim&&!RM){const p=el.querySelector('.rg');p.style.strokeDashoffset=c;p.getBoundingClientRect();p.style.transition='stroke-dashoffset 1.2s cubic-bezier(.3,.6,.2,1)';p.style.strokeDashoffset=c*(1-f)}});
-}
-function donut(el,parts,fmt){
-  mount(el,anim=>{const S=Math.min(190,el.clientWidth,el.clientHeight||170),r=S/2-14,c=2*Math.PI*r,tot=parts.reduce((a,p)=>a+p.v,0);let off=0;
-    let s=`<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" style="margin:auto;width:${S}px;height:${S}px">`;
-    parts.forEach(p=>{const L=c*p.v/tot;s+=`<circle class="dn" data-tip="${esc('<b>'+p.name+'</b><br>'+fmt(p.v)+' ('+nf(p.v/tot*100)+'%)')}" cx="${S/2}" cy="${S/2}" r="${r}" fill="none" stroke="${p.c}" stroke-width="22" stroke-dasharray="${Math.max(0,L-2)} ${c}" stroke-dashoffset="${-off}" transform="rotate(-90 ${S/2} ${S/2})"/>`;off+=L});
-    s+='</svg>';el.innerHTML=s;
-    if(anim&&!RM)el.querySelectorAll('.dn').forEach((p,k)=>{const da=p.getAttribute('stroke-dasharray');p.style.strokeDasharray='0 '+c;p.getBoundingClientRect();p.style.transition=`stroke-dasharray .9s ease ${k*90}ms`;p.style.strokeDasharray=da.replace(' ',' ')})});
 }
 function hbars(el,items,color){
   const mx=Math.max(...items.map(i=>i.v))||1;
@@ -248,8 +227,9 @@ function hbars(el,items,color){
 }
 
 /* ---------- card helper ---------- */
-const card=(o)=>`<section class="card ${o.cls||''}"><div class="hd"><span class="t">${esc(o.t)}</span>${o.pill?`<span class="pill ${o.pc||''}">${esc(o.pill)}</span>`:''}</div>${o.big!=null?`<div class="big"><span class="cu" data-v="${o.big}" data-d="${o.dec||0}">${esc(o.bigTxt??nf(o.big,o.dec||0))}</span>${o.unit?`<small>${esc(o.unit)}</small>`:''}</div>`:''}${o.body||''}</section>`;
-const head=(title,accent,facts,date)=>`<div class="date">${esc(date||fdl(TODAY))}</div><h1>${esc(title)} <span>${esc(accent)}</span></h1><div class="facts">${facts.map(f=>'<b>'+esc(f[0])+'</b> '+esc(f[1])).join(' / ')}</div>`;
+// pill met pc is een oordeel en krijgt een kleur. Zonder pc is het gewone tekst, zoals een periode.
+const card=(o)=>`<section class="card ${o.cls||''}"><div class="hd"><h2 class="t">${esc(o.t)}</h2>${o.pill?`<span class="${o.pc?'pill '+o.pc:'meta'}">${esc(o.pill)}</span>`:''}</div>${o.big!=null?`<div class="big">${nf(o.big,o.dec||0)}${o.unit?`<small>${esc(o.unit)}</small>`:''}</div>`:''}${o.body||''}</section>`;
+const head=(title,facts=[],date='')=>`<h1>${esc(title)}</h1>${date?`<div class="date">${esc(date)}</div>`:''}<div class="facts">${facts.map(f=>'<b>'+esc(f[0])+'</b> '+esc(f[1])).join(' · ')}</div>`;
 
 /* ---------- derived ---------- */
 const weekStart=monday(TODAY);
@@ -261,7 +241,7 @@ const lastRun=A.find(x=>x.sport=='run'&&x.km);
 const rd=DATA.readiness;
 // Garmins eigen score is het hoofdcijfer, de eigen berekening staat ernaast en vult in als Garmin er nog niet is.
 const gr=DATA.garmin_readiness;const hoofd=gr?gr.score:rd.score,oordeel=gr?gr.level:rd.verdict;
-const ownRows=()=>rd.inputs.map(i=>`<div class="row" data-tip="${esc('<b>'+i.k+'</b><br>'+nf(i.v,i.u=='u'?1:0)+' '+i.u+(i.base!=null?' · basislijn '+nf(i.base,i.u=='u'?1:0):'')+'<br>z-score '+nf(i.z,2)+' · weegt '+i.w+'%')}"><span class="l">${esc(i.k)}</span><span class="bar"><i style="--w:${Math.min(1,Math.max(.04,(i.z+2)/4))};background:${i.z>=0?css('--ok'):css('--warn')}"></i></span><span class="v">${i.z>=0?'+':''}${nf(i.z,1)}</span></div>`).join('');
+const ownRows=()=>rd.inputs.map(i=>`<div class="row" data-tip="${esc('<b>'+i.k+'</b><br>'+nf(i.v,i.u=='u'?1:0)+' '+i.u+(i.base!=null?' · normaal '+nf(i.base,i.u=='u'?1:0):'')+'<br>weegt '+i.w+'% mee')}"><span class="l">${esc(i.k)}</span><span class="bar"><i style="--w:${Math.min(1,Math.max(.04,(i.z+2)/4))};background:${i.z>=0?css('--ok'):css('--warn')}"></i></span><span class="v">${i.z>=0?'+':''}${nf(i.z,1)}</span></div>`).join('');
 const garminRows=()=>`<div class="rows">${[['Slaap',gr.sleep],['Hersteltijd',gr.recovery],['HRV-status',gr.hrv],['Belasting',gr.load],['Slaap, laatste dagen',gr.sleep_history],['Stress, laatste dagen',gr.stress]].filter(x=>x[1]!=null).map(([l,v])=>`<div class="row" data-tip="${esc('<b>'+l+'</b><br>'+v+' van 100')}"><span class="l">${l}</span><span class="bar"><i style="--w:${v/100};background:${v>=50?css('--ok'):css('--warn')}"></i></span><span class="v">${v}%</span></div>`).join('')}</div>`;
 const stepsNow=(DATA.steps.find(x=>x[0]==TODAY)||[])[1];
 const sleepLast=D.sleep_h[idx[TODAY]];
@@ -284,7 +264,7 @@ year:'<rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5
 memory:'<circle cx="12" cy="12" r="2"/><circle cx="5" cy="6" r="1.5"/><circle cx="19" cy="7" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="17" r="1.5"/><path d="M6.2 7l4.4 3.8M17.8 8l-4.5 2.9M7.2 17l3.4-3.6M16.8 16l-3.4-2.7"/>',
 wear:'<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2.5l1.5 1"/>'};
 const SCREENS=[
-['today','Vandaag'],['strength','Kracht'],['health','Gezondheid'],['workouts','Workouts'],['analyzer','Workout analyzer'],['nutrition','Voeding'],['plan','Plankalender'],['race','Raceplan'],['year','Jaaroverzicht'],['memory','Coach-geheugen'],['wear','Bronnen']].filter(([k])=>(k!='race'||DATA.races.some(x=>x.date>=DATA.today))&&(k!='plan'||DATA.plan.sessions.length));
+['today','Vandaag'],['strength','Kracht'],['health','Gezondheid'],['workouts','Workouts'],['analyzer','Runs'],['nutrition','Voeding'],['plan','Hardloopschema'],['race','Race'],['year','Jaar'],['memory','Doelen'],['wear','Bronnen']].filter(([k])=>(k!='race'||DATA.races.some(x=>x.date>=DATA.today))&&(k!='plan'||DATA.plan.sessions.length));
 
 const APP=DATA.app||{food:[],workouts:[],targets:null};
 const appDay=d=>APP.food.filter(x=>x.d==d);
@@ -294,12 +274,13 @@ const T=(()=>{const xs=appDay(TODAY);const s=sumF(xs);return {kcal:Math.round(s.
 const protHist=[...Array(7)].map((_,i)=>addD(TODAY,i-6)).map(d=>[d,Math.round(sumF(appDay(d)).p)]);
 const loggedDays=protHist.filter(x=>x[1]>0).length;
 const macroRows=()=>[['Eiwit',T.protein_g,NN.protein_min,'g'],['Koolhydraten',T.carbs_g,NN.carbs_g,'g'],['Vet',T.fat_g,NN.fat_floor_g,'g']].map(([l,v,g,u])=>`<div class="row" data-tip="${esc('<b>'+l+'</b><br>'+v+' van '+g+' '+u)}"><span class="l">${l}</span><span class="bar"><i style="--w:${Math.min(1,v/g)};background:${css('--acc')}"></i></span><span class="v">${v} / ${g} ${u}</span></div>`).join('');
-const kcalPill=()=>T.kcal==0?['Nog niets gelogd','warn']:T.kcal>NN.target_kcal?[nf(T.kcal-NN.target_kcal)+' kcal boven doel','warn']:['Binnen doel','ok'];
+const kcalPill=()=>T.kcal==0?['Nog niets gelogd','']:T.kcal>NN.target_kcal?[nf(T.kcal-NN.target_kcal)+' kcal boven doel','warn']:['Binnen doel','ok'];
+const voedKaart=cls=>card({t:'Gegeten vandaag',pill:kcalPill()[0],pc:kcalPill()[1],big:T.kcal,unit:'/ '+nf(NN.target_kcal)+' kcal',cls,body:`<div class="rows">${macroRows()}</div>`});
 const B=DATA.body,FIT=DATA.fit;
 const stressNL=v=>v<=25?'Rustig':v<=50?'Laag':v<=75?'Gemiddeld':'Hoog';
 const stand=B&&B.tijd?`<div class="sub">Stand van ${B.tijd}</div>`:'';
 const bbCard=cls=>!B?'':card({t:'Body Battery',pill:B.nu==null?'nog niet binnen':B.hoog==null?'':'vandaag '+B.laag+' tot '+B.hoog,big:B.nu,unit:'/ 100',cls,body:`${stand}<div class="ch" id="c-bb" style="min-height:150px"></div><div class="lg"><span><i style="background:${css('--acc2')}"></i>Hoogste</span><span><i style="background:${css('--acc')}"></i>Laagste</span></div>`});
-const stCard=cls=>!B?'':card({t:'Stress',pill:B.stress==null?'nog niet binnen':stressNL(B.stress),pc:B.stress==null?'':B.stress<=50?'ok':'warn',big:B.stress,unit:'gem. vandaag',cls,body:`${stand}<div class="ch" id="c-stress" style="min-height:150px"></div><div class="note">Tot 25 is rust, 26 tot 50 laag, 51 tot 75 gemiddeld, daarboven hoog.</div>`});
+const stCard=cls=>!B?'':card({t:'Stress',pill:B.stress==null?'nog niet binnen':stressNL(B.stress),pc:B.stress==null?'':B.stress<=50?'ok':'warn',big:B.stress,unit:'gem. vandaag',cls,body:`${stand}<div class="ch" id="c-stress" style="min-height:150px"></div>`});
 const lijfCharts=n=>{
   if(!B)return;const l=last(D.days,n),gem=avg(last(D.stress,n).filter(v=>v!=null));
   if(last(D.bb_hoog,n).some(v=>v!=null))lineChart($('#c-bb'),{labels:l,series:[{name:'Hoogste',vals:last(D.bb_hoog,n),color:css('--acc2')},{name:'Laagste',vals:last(D.bb_laag,n),color:css('--acc')}],vast:[0,100],ticks:n>14?5:3});
@@ -310,29 +291,28 @@ R.today=()=>{
   const tz=lastRun;const wkMin=weekActs.reduce((a,x)=>a+x.min,0);
   const wk=weeks(1)[0];const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
   const prev=weeks(9).slice(0,8);const avg8=avg(prev.map(w=>w.min));
-  const lw=A[0];if(!lw)return head('Nog geen trainingen gevonden.','',[]);
+  const lw=A[0];if(!lw)return head('Nog geen trainingen gevonden');
   const z=lw.z||[];const zt=z.reduce((a,b)=>a+b,0);
   const has=hoofd!=null;const verdict=has&&{PRIME:['Uitstekend','ok'],HIGH:['Hoog','ok'],MODERATE:['Gemiddeld','ok'],LOW:['Laag','warn'],POOR:['Slecht','bad'],go_hard:['Klaar om hard te gaan','ok'],normal:['Normaal','ok'],easy:['Rustig aan','warn'],rest:['Rust','bad']}[oordeel]||['','ok'];
-  return head(!has?'Goedemorgen.':({PRIME:'Herstel is top.',HIGH:'Je herstel is goed.',MODERATE:'Je herstel is redelijk.',LOW:'Doe vandaag rustig aan.',POOR:'Je lijf vraagt om rust.',go_hard:'Herstel is top.',normal:'Herstel is op koers.',easy:'Doe vandaag rustig aan.',rest:'Je lijf vraagt om rust.'})[oordeel]||'Je herstel vandaag.',has?'Readiness is '+hoofd+'.':'Je horloge heeft nog geen herstelcijfers van vandaag.',[[nf(D.hrv[idx[TODAY]])+' ms','HRV'],[nf(D.rhr[idx[TODAY]])+' bpm','rusthartslag'],[nf(sleepLast,1)+' u','slaap']])+
+  return head(!has?'Nog geen herstelcijfers van vandaag':({PRIME:'Herstel is top',HIGH:'Je herstel is goed',MODERATE:'Je herstel is redelijk',LOW:'Doe vandaag rustig aan',POOR:'Je lijf vraagt om rust',go_hard:'Herstel is top',normal:'Herstel is op koers',easy:'Doe vandaag rustig aan',rest:'Je lijf vraagt om rust'})[oordeel]||'Je herstel vandaag',[[nf(D.hrv[idx[TODAY]])+' ms','HRV'],[nf(D.rhr[idx[TODAY]])+' bpm','rusthartslag'],[nf(sleepLast,1)+' u','slaap']])+
   `<div class="grid">`+
-  (!has?'':card({t:gr?'Training Readiness':'Readiness, eigen berekening',pill:verdict[0],pc:verdict[1],big:hoofd,unit:'/ 100',cls:'r2',body:`<div class="ch" id="c-ring" style="min-height:150px"></div>${gr?garminRows()+(rd.score==null?'':`<div class="sub" style="margin-top:16px"><b>Eigen berekening: ${rd.score}</b> / 100</div>`):''}${rd.score==null?'':`<div class="rows">${ownRows()}</div><div class="note">${gr?'Dit tweede cijfer vergelijkt vandaag':'Garmins score van vandaag is nog niet binnen. Dit cijfer vergelijkt vandaag'} met je eigen basislijn van 60 dagen. Rond de 50 is normaal voor jou. Garmins score komt drie keer per dag binnen, rond 8, 12 en 18 uur.${gr?` Deze is van ${gr.time}.`:''}</div>`}`}))+
-  (!race?'':card({t:'Race countdown',pill:race.name.replace(/^NN /,''),big:daysToRace,unit:'dagen',body:`<div class="sub">${fdl(race.date)} ${race.date.slice(0,4)}${goalT?` · doel ${goalT} · ${pace(race.goal_s/race.dist_km)} /km`:''}</div><div class="ch" style="min-height:70px" id="c-cd"></div>`}))+
-  card({t:'Volgende run',pill:nextS?(nextS.d==TODAY?'vandaag':fdl(nextS.d)):'klaar',big:nextS?nextS.km:null,dec:1,unit:'km',body:nextS?`<div class="sub"><b>${esc(nextS.n)}</b></div><p class="empty" style="margin-top:6px">${esc(nextS.desc)}</p><div class="sub"><a href="#plan" style="color:var(--acc)">Bekijk je plankalender</a></div>`:'<p class="empty">Schema klaar.</p>'})+
-  card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} sessie${weekActs.length==1?'':'s'} sinds maandag</div><div class="ch" id="c-week"></div>`})+
-  (lw.src=='app'?card({t:'Laatste workout',pill:fdl(lw.d),big:lw.app.sets,unit:'sets',body:`<div class="sub">${esc(lw.name)} · uit je app${lw.min?' · '+hm(lw.min):''}</div><div class="note">${esc(lw.app.list.join(', '))}</div><div class="note">Nog niet in Garmin. Zodra je horloge synchroniseert, komen tijd en hartslag erbij.</div>`}):
+  (!has?'':card({t:gr?'Training Readiness':'Readiness, eigen berekening',pill:verdict[0],pc:verdict[1],big:hoofd,unit:'/ 100',cls:'r2',body:`${gr?garminRows()+(rd.score==null?'':`<div class="sub" style="margin-top:16px"><b>Eigen berekening: ${rd.score}</b> / 100</div>`):''}${rd.score==null?'':`<div class="rows">${ownRows()}</div><div class="note">Rond de 50 is normaal voor jou.${gr?` Garmins score is van ${gr.time}.`:' De score van Garmin is nog niet binnen, die komt rond 8, 12 en 18 uur.'}</div>`}`}))+
+  (!race?'':card({t:'Tot je race',pill:race.name.replace(/^NN /,''),big:daysToRace,unit:'dagen',body:`<div class="sub">${fdl(race.date)} ${race.date.slice(0,4)}${goalT?` · doel ${goalT} · ${pace(race.goal_s/race.dist_km)} /km`:''}</div>`}))+
+  card({t:'Volgende run',pill:nextS?(nextS.d==TODAY?'vandaag':fdl(nextS.d)):'klaar',big:nextS?nextS.km:null,dec:1,unit:'km',body:nextS?`<div class="sub"><b>${esc(nextS.n)}</b></div><p class="empty" style="margin-top:6px">${esc(nextS.desc)}</p><div class="sub"><a href="#plan" style="display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600">Naar je hardloopschema</a></div>`:'<p class="empty">Schema klaar.</p>'})+
+  card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} training${weekActs.length==1?'':'en'} sinds maandag</div><div class="ch" id="c-week"></div>`})+
+  (lw.src=='app'?card({t:'Laatste workout',pill:fdl(lw.d),big:lw.app.sets,unit:'sets',body:`<div class="sub">${esc(lw.name)} · uit je app${lw.min?' · '+hm(lw.min):''}</div><div class="note">${esc(lw.app.list.join(', '))}</div><div class="note">Nog niet in Garmin.</div>`}):
   card({t:'Laatste workout',pill:fdl(lw.d),big:Math.round(lw.min),unit:'min',body:`<div class="sub">${esc(lw.name)}${lw.name.toLowerCase()==sname(lw.sport).toLowerCase()?'':' · '+sname(lw.sport)}${lw.km?' · '+nf(lw.km,1)+' km':''} ${lw.hr?` · gem. ${lw.hr} bpm · max ${lw.maxhr} bpm`:''}</div>${zt?`<div class="rows" style="margin-top:12px">${z.slice(0,5).map((v,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+hm(v/60)+' · '+nf(v/zt*100)+'%')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${v/zt};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${hm(v/60)}</span></div>`).join('')}</div>`:''}<div class="note">${tz?`Laatste run: ${fdl(tz.d)}, ${nf(tz.km,1)} km in ${hm(tz.min)}, ${pace(tz.min*60/tz.km)} /km.`:''}</div>`}))+
-  card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),pc:'ok',big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`${wNow?`<div class="sub">Laatste weging ${fdl(wNow[0])}</div><div class="ch" id="c-w"></div>`:'<p class="empty">Nog geen gewicht bekend.</p>'}<button class="btn" type="button" onclick="gewicht()" style="margin-top:12px">Gewicht invullen</button>`})+
-  (!DATA.profile.checklist.length?'':card({t:'Dagelijkse checklist',pill:'',cls:'r2',body:`<div id="cl"></div><div class="note">${esc(DATA.profile.bedtekst||'')} Morgen begint een nieuw lijstje.</div>`}))+
-  card({t:'Slaap vannacht',pill:sleepLast==null?'nog niet binnen':sleepLast>=8?'Doel gehaald':'Onder 8 u',pc:sleepLast>=8?'ok':'warn',big:sleepLast,dec:1,unit:'uur',body:`<div class="sub">Slaapscore ${D.sleep_score[idx[TODAY]]??'-'} · mediaan 28 nachten ${nf(sleep28,1)} u</div>${sg(TODAY)?`<div class="note" style="margin-top:4px">${tNL(sg(TODAY).start)} tot ${tNL(sg(TODAY).end)} · diep ${hm(sg(TODAY).deep/60)} · REM ${hm(sg(TODAY).rem/60)} · wakker ${hm(sg(TODAY).awake/60)}</div>`:''}<div class="ch" id="c-s7"></div>`})+
+  card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`${wNow?`<div class="sub">Laatste weging ${fdl(wNow[0])}</div><div class="ch" id="c-w"></div>`:'<p class="empty">Nog geen gewicht bekend.</p>'}<button class="btn" type="button" onclick="gewicht()" style="margin-top:12px">Gewicht invullen</button>`})+
+  (!DATA.profile.checklist.length?'':card({t:'Dagelijkse checklist',pill:'',cls:'r2',body:`<div id="cl"></div><div class="note">${esc(DATA.profile.bedtekst||'')}</div>`}))+
+  card({t:'Slaap vannacht',pill:sleepLast==null?'nog niet binnen':sleepLast>=8?'Doel gehaald':'Onder 8 u',pc:sleepLast==null?'':sleepLast>=8?'ok':'warn',big:sleepLast,dec:1,unit:'uur',body:`<div class="sub">Slaapscore ${D.sleep_score[idx[TODAY]]??'-'} · normaal ${nf(sleep28,1)} u</div>${sg(TODAY)?`<div class="note" style="margin-top:4px">${tNL(sg(TODAY).start)} tot ${tNL(sg(TODAY).end)} · diep ${hm(sg(TODAY).deep/60)} · REM ${hm(sg(TODAY).rem/60)} · wakker ${hm(sg(TODAY).awake/60)}</div>`:''}<div class="ch" id="c-s7"></div>`})+
   bbCard('')+stCard('')+
   card({t:'Stappen vandaag',pill:stepsNow==null?'nog niet binnen':'loopt nog op',big:stepsNow,unit:'/ 10.000',body:`<div class="ch" id="c-st7"></div>`})+
-  card({t:'Voeding vandaag',pill:kcalPill()[0],pc:kcalPill()[1],big:T.kcal,unit:'/ '+nf(NN.target_kcal)+' kcal',body:`<div class="rows">${macroRows()}</div>`})+
+  voedKaart('')+
   `</div>`;
 };
 R.today.after=()=>{
   if(!A.length)return;
   lijfCharts(14);
-  if(hoofd!=null)ring($('#c-ring'),hoofd,100,css('--acc'),'<b>Readiness</b><br>'+hoofd+' van 100 · '+fdl(TODAY));
   const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
   const sports=[...new Set(A.map(x=>x.sport))];
   barChart($('#c-week'),{labels:wkDays,stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wkDays.map(d=>actsIn(d,d).filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)),fmt:v=>Math.round(v)+' min'})).filter(st=>st.vals.some(v=>v)),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>Math.round(v)+' min',zeroMark:true,max:60});
@@ -341,8 +321,6 @@ R.today.after=()=>{
   const s7=last(D.days,7);
   barChart($('#c-s7'),{labels:s7,stacks:[{vals:s7.map(d=>D.sleep_h[idx[d]]),color:i=>D.sleep_h[idx[s7[i]]]>=8?css('--acc2'):css('--gray')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?nf(v,1)+' u':'geen data',refs:[{v:8,label:'8 u'}],dec:0,zeroMark:true});
   const st7=last(DATA.steps,7);barChart($('#c-st7'),{labels:st7.map(x=>x[0]),stacks:[{vals:st7.map(x=>x[1]),color:i=>st7[i][1]>=10000?css('--acc2'):css('--gray')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>nf(v)+' stappen',refs:[{v:10000,label:'10.000'}],noAxis:true});
-  // countdown strip
-  const el=$('#c-cd');if(el){const tot=daysBetween(TODAY,race.date)+0;mount(el,anim=>{const Wd=el.clientWidth;const nW=Math.ceil(tot/7);let s='<div style="display:flex;gap:3px;height:100%;align-items:flex-end">';for(let k=0;k<nW;k++){const ws=addD(weekStart,7*k);s+=`<div data-tip="${esc('<b>Week '+(k+1)+'</b><br>vanaf '+fdl(ws)+'<br>nog '+(nW-k)+' weken')}" style="flex:1;height:${k==nW-1?100:30+k*3}%;border-radius:4px;background:${k==0?css('--acc'):k==nW-1?css('--acc'):'var(--faint)'}"></div>`}el.innerHTML=s+'</div>'})}
   // checklist
   if(!$('#cl'))return;
   const key='checklist-'+iso(new Date());let st={};try{st=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
@@ -359,25 +337,25 @@ const silhouette=`<circle cx="100" cy="42" r="20"/><rect x="90" y="60" width="20
 R.strength=()=>{
   const S=A.filter(x=>x.sport=='strength');const s28=S.filter(x=>x.d>addD(TODAY,-28));const wk=weeks(12);
   const perWeek=avg(wk.map(w=>w.xs.filter(x=>x.sport=='strength').length));
-  const sets=appSets();const sets28=sets.filter(s=>s.d>addD(TODAY,-28));
-  const nextW=APP.workouts.slice().reverse().find(w=>w.live)||APP.workouts[APP.workouts.length-1];
+  const sets=appSets();const sets28=sets.filter(s=>s.d>addD(TODAY,-28));const ks=APP.workouts.filter(w=>w.ex.length);
+  const nextW=ks.slice().reverse().find(w=>w.live)||ks[ks.length-1];
   const byM={};sets28.forEach(s=>byM[s.muscle]=(byM[s.muscle]||0)+1);
   const planned=nextW?[...new Set(nextW.ex.map(e=>e.muscle))]:[];
   const muscles=[...new Set([...Object.keys(byM),...planned])];
-  const fig=side=>`<svg viewBox="0 0 200 370" style="width:100%;height:100%;max-height:400px"><g fill="var(--faint)">${silhouette}</g>${BODY[side].map(([id,sh,x,y,a,b])=>{const ms=muscles.filter(m=>regFor(m).includes(id));const n=ms.reduce((q,m)=>q+(byM[m]||0),0);const fill=n?css('--acc'):css('--gray');const op=n?Math.min(1,.3+n/16):.9;const tipT='<b>'+(ms.length?ms.join(', '):id)+'</b><br>'+n+' harde sets, 28 dagen';return sh=='rect'?`<rect data-tip="${esc(tipT)}" x="${x}" y="${y}" width="${a}" height="${b}" rx="6" fill="${fill}" fill-opacity="${op}"/>`:`<ellipse data-tip="${esc(tipT)}" cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${fill}" fill-opacity="${op}"/>`}).join('')}<text x="100" y="368" text-anchor="middle" font-size="12" fill="var(--mute)">${side=='front'?'voorkant':'achterkant'}</text></svg>`;
-  return head('Je tilt gemiddeld '+nf(perWeek,1).replace(',0','')+' keer per week.',sets.length?nf(sets28.length)+' harde sets in 28 dagen.':'Je app staat klaar voor je eerste sets.',[[String(s28.length),'sessies in 28 dagen'],[hm(avg(s28.map(x=>x.min))),'gemiddeld'],[String(sets.length),'sets gelogd in je app']])+
+  const fig=side=>`<svg viewBox="0 0 200 370" style="width:100%;height:100%;max-height:400px"><g fill="var(--faint)">${silhouette}</g>${BODY[side].map(([id,sh,x,y,a,b])=>{const ms=muscles.filter(m=>regFor(m).includes(id));const n=ms.reduce((q,m)=>q+(byM[m]||0),0);const fill=n?css('--acc'):css('--gray');const op=n?Math.min(1,.3+n/16):.9;const tipT='<b>'+(ms.length?ms.join(', '):id)+'</b><br>'+n+' sets, 28 dagen';return sh=='rect'?`<rect data-tip="${esc(tipT)}" x="${x}" y="${y}" width="${a}" height="${b}" rx="6" fill="${fill}" fill-opacity="${op}"/>`:`<ellipse data-tip="${esc(tipT)}" cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${fill}" fill-opacity="${op}"/>`}).join('')}<text x="100" y="368" text-anchor="middle" font-size="12" fill="var(--mute)">${side=='front'?'voorkant':'achterkant'}</text></svg>`;
+  return head('Gemiddeld '+nf(perWeek,1).replace(',0','')+' krachttrainingen per week',[[String(s28.length),'in 28 dagen'],[hm(avg(s28.map(x=>x.min))),'gemiddeld']])+
   `<div class="grid">`+
-  card({t:'Body map, harde sets per spier',pill:'28 dagen',big:sets28.length,unit:'sets',cls:'c2 r2',body:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:260px">${fig('front')}${fig('back')}</div><div class="note">${sets.length?'Hoe donkerder, hoe meer sets. Grijs: niet getraind.':'Nog geen sets met herhalingen ingevuld, dus alles is grijs. Vul reps en kg in je app in, dan kleurt de kaart.'}</div>`})+
-  card({t:'Volgende lift',pill:nextW?(nextW.live?'bezig':'schema'):'geen',cls:'c2',body:nextW?`<div class="sub" style="margin-bottom:4px">${esc(nextW.name)} · ${fdl(nextW.d)}</div><div class="list">${nextW.ex.map(e=>`<div class="li" data-tip="${esc('<b>'+e.name+'</b><br>'+e.muscle+' · '+e.equip+'<br>'+e.sets.map(s=>s.reps?s.reps+'×'+s.kg+' kg':'nog leeg').join(', '))}"><span class="dot" style="background:${css('--acc2')}"></span><span class="nm">${esc(e.name)}</span><span class="mt">${esc(e.muscle)}</span><span class="mt">${e.sets.length} sets</span></div>`).join('')}</div>`:'<p class="empty">Geen training in je app.</p>'})+
-  card({t:'Geschatte 1RM per lift',pill:'Epley',cls:'c2',body:sets.length?`<div class="ch" id="c-1rm"></div><div class="lg" id="lg-1rm"></div>`:'<p class="empty">Verschijnt zodra je sets met gewicht en herhalingen invult. De app rekent dan per lift je beste set om naar een geschatte 1RM (kg × (1 + reps/30)).</p>'})+
-  card({t:'Krachtsessies per week',pill:'12 weken',big:s28.length,unit:'in 28 dagen',cls:'c2',body:`<div class="ch" id="c-sw"></div>`})+
+  card({t:'Sets per spier',pill:'28 dagen',big:sets28.length,unit:'sets',cls:'c2 r2',body:`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:260px">${fig('front')}${fig('back')}</div><div class="note">${sets.length?'Hoe donkerder, hoe meer sets. Grijs: niet getraind.':'Nog geen sets ingevuld.'}</div>`})+
+  card({t:nextW?.live?'Nu bezig':'Laatste krachttraining',pill:'',cls:'c2',body:nextW?`<div class="sub" style="margin-bottom:4px">${esc(nextW.name)} · ${fdl(nextW.d)}</div><div class="list">${nextW.ex.map(e=>`<div class="li" data-tip="${esc('<b>'+e.name+'</b><br>'+e.muscle+' · '+e.equip+'<br>'+e.sets.map(s=>s.reps?s.reps+'×'+s.kg+' kg':'nog leeg').join(', '))}"><span class="dot" style="background:${css('--acc2')}"></span><span class="nm">${esc(e.name)}</span><span class="mt">${esc(e.muscle)}</span><span class="mt">${e.sets.length} sets</span></div>`).join('')}</div>`:'<p class="empty">Nog geen krachttraining gelogd.</p>'})+
+  card({t:'Geschat maximum voor 1 herhaling',pill:'kg',cls:'c2',body:sets.length?`<div class="ch" id="c-1rm"></div><div class="lg" id="lg-1rm"></div>`:'<p class="empty">Nog geen sets met gewicht ingevuld.</p>'})+
+  card({t:'Krachttrainingen per week',pill:'12 weken',big:s28.length,unit:'in 28 dagen',cls:'c2',body:`<div class="ch" id="c-sw"></div>`})+
   card({t:'Hartslag tijdens kracht',pill:'28 dagen',big:Math.round(avg(s28.map(x=>x.hr))),unit:'bpm gem.',cls:'c2',body:`<div class="ch" id="c-shr"></div>`})+
-  card({t:'Volume per week',pill:'kg × reps',cls:'c4',body:sets.length?`<div class="ch" id="c-vol"></div>`:'<p class="empty">Nog geen volume: er staan nog geen ingevulde sets in je app.</p>'})+
+  card({t:'Totaal getild per week',pill:'kg',cls:'c4',body:sets.length?`<div class="ch" id="c-vol"></div>`:'<p class="empty">Nog geen sets met gewicht ingevuld.</p>'})+
   `</div>`;
 };
 R.strength.after=()=>{
   const wk=weeks(12);
-  barChart($('#c-sw'),{labels:wk.map(w=>w.s),stacks:[{vals:wk.map(w=>w.xs.filter(x=>x.sport=='strength').length),color:css('--acc2')}],fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>v+' sessies',zeroMark:true,maxLabels:6});
+  barChart($('#c-sw'),{labels:wk.map(w=>w.s),stacks:[{vals:wk.map(w=>w.xs.filter(x=>x.sport=='strength').length),color:css('--acc2')}],fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>v+' trainingen',zeroMark:true,maxLabels:6});
   const S=A.filter(x=>x.sport=='strength'&&x.d>addD(TODAY,-90)).slice().reverse();
   lineChart($('#c-shr'),{labels:S.map(x=>x.d),series:[{name:'Gem. hartslag',vals:S.map(x=>x.hr),color:css('--acc2'),dots:true,fmt:v=>v+' bpm'},{name:'Max hartslag',vals:S.map(x=>x.maxhr),color:css('--acc'),fmt:v=>v+' bpm'}],fmtTip:d=>fdl(d)+' · Kracht'});
   const sets=appSets();if(!sets.length)return;
@@ -393,23 +371,23 @@ R.health=()=>{
   const s90=last(D.sleep_h,90);const short=s90.filter(v=>v!=null&&v<6).length;const hit=s90.filter(v=>v!=null&&v>=8).length;const n=s90.filter(v=>v!=null).length;
   const rhr=D.rhr[idx[TODAY]],hrv=D.hrv[idx[TODAY]];
   const s7=avg(last(D.sleep_h,7)),ss7=avg(last(D.sleep_score,7));
-  return head('Je slaapt '+nf(s7,1)+' uur per nacht deze week.','Je doel is 8.',[[nf(hit)+' van '+n,'nachten 8 u of meer (90 d)'],[String(short),'nachten onder 6 u'],[nf(rhr)+' bpm','rusthartslag']])+
+  return head('Je slaapt '+nf(s7,1)+' uur per nacht, je doel is 8',[[nf(hit)+' van '+n,'nachten 8 u of meer (90 d)'],[String(short),'nachten onder 6 u'],[nf(rhr)+' bpm','rusthartslag']])+
   `<div class="grid">`+
-  card({t:'Slaap, 90 nachten',pill:'doel 8 u',big:s7,dec:1,unit:'u gem. 7 nachten',cls:'c3',body:`<div class="ch" id="c-sl" style="min-height:190px"></div><div class="note">Nachten met slaapfases tellen zonder de tijd dat je wakker lag. Bij de andere telt dat mee. Gaten zijn nachten zonder horloge.</div>`})+
+  card({t:'Slaap, 90 nachten',pill:'doel 8 u',big:s7,dec:1,unit:'u gem. 7 nachten',cls:'c3',body:`<div class="ch" id="c-sl" style="min-height:190px"></div>`})+
   card({t:'Slaapscore',pill:'7 nachten',big:ss7&&Math.round(ss7),unit:'gem.',body:`<div class="ch" id="c-ss"></div>`})+
   (()=>{const ld=Object.keys(DATA.sleep_g||{}).pop();const n=ld&&sg(ld);if(!n)return '';const hv=Object.keys(DATA.sleep_g).slice(-28).map(sg);
    return card({t:'Slaapfases '+(ld==TODAY?'vannacht':fdl(ld)),pill:tNL(n.start)+' tot '+tNL(n.end),big:n.sec/3600,dec:1,unit:'uur geslapen',cls:'c2',body:stageBar(n)})+
-   card({t:'Slaapfases, 14 nachten',pill:'uren',cls:'c2',body:`<div class="ch" id="c-stg" style="min-height:190px"></div><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:8px">${STG.map(s=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${s[2]}"></i>${s[1]}</span>`).join('')}</div>`})+
+   card({t:'Slaapfases, 14 nachten',pill:'uren',cls:'c2',body:`<div class="ch" id="c-stg" style="min-height:190px"></div><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px">${STG.map(s=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${s[2]}"></i>${s[1]}</span>`).join('')}</div>`})+
    card({t:'Onrustig slapen',pill:ld==TODAY?'vannacht':fdl(ld),big:n.restless,unit:'momenten',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.restless)))}</div>`})+
    card({t:'Zuurstof (SpO2)',pill:'nachtgemiddelde',big:n.spo2,unit:'%',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.spo2).filter(x=>x)),1)} %</div>`})+
-   card({t:'HRV tijdens slaap',pill:'Garmin',big:n.hrv,unit:'ms',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.hrv).filter(x=>x)))} ms</div>`})+
+   card({t:'HRV tijdens slaap',pill:'',big:n.hrv,unit:'ms',body:`<div class="sub">gem. 28 nachten ${nf(avg(hv.map(x=>x.hrv).filter(x=>x)))} ms</div>`})+
    card({t:'Diepe slaap + REM',pill:'28 nachten',big:avg(hv.map(x=>(x.deep+x.rem)/60)),unit:'min gem.',body:`<div class="sub">laatste nacht ${hm((n.deep+n.rem)/60)}</div>`})})()+
   bbCard('c2')+stCard('c2')+
   (!FIT?'':card({t:'Fitnessleeftijd',pill:FIT.echt==null?'':FIT.nu<FIT.echt?nf(FIT.echt-FIT.nu,1)+' jaar jonger':FIT.nu>FIT.echt?nf(FIT.nu-FIT.echt,1)+' jaar ouder':'gelijk',pc:FIT.echt==null||FIT.nu<=FIT.echt?'ok':'warn',big:FIT.nu,dec:1,unit:'jaar',cls:'c2',body:`<div class="sub">${[FIT.echt==null?'':'Je bent '+FIT.echt,FIT.vorige==null?'':'vorige stand '+nf(FIT.vorige,1),FIT.haalbaar==null?'':'haalbaar volgens Garmin '+nf(FIT.haalbaar,1),FIT.op?'stand van '+fd(FIT.op):''].filter(Boolean).join(' · ')}</div>`}))+
-  card({t:'HRV tegen je basislijn',pill:hrv==null?'nog niet binnen':hrv>=hrv60?'Boven basislijn':'Onder basislijn',pc:hrv>=hrv60?'ok':'warn',big:hrv,unit:'ms RMSSD',cls:'c2',body:`<div class="ch" id="c-hrv"></div>`})+
-  card({t:'Rusthartslag tegen je basislijn',pill:rhr==null?'nog niet binnen':rhr<=rhr60?'Onder basislijn':'Boven basislijn',pc:rhr<=rhr60?'ok':'warn',big:rhr,unit:'bpm',cls:'c2',body:`<div class="ch" id="c-rhr"></div>`})+
+  card({t:'HRV',pill:hrv==null?'nog niet binnen':hrv>=hrv60?'Boven normaal':'Onder normaal',pc:hrv==null?'':hrv>=hrv60?'ok':'warn',big:hrv,unit:'ms',cls:'c2',body:`<div class="ch" id="c-hrv"></div>`})+
+  card({t:'Rusthartslag',pill:rhr==null?'nog niet binnen':rhr<=rhr60?'Onder normaal':'Boven normaal',pc:rhr==null?'':rhr<=rhr60?'ok':'warn',big:rhr,unit:'bpm',cls:'c2',body:`<div class="ch" id="c-rhr"></div>`})+
   card({t:'Stappen, 30 dagen',pill:'doel 10.000',big:DATA.steps.length?Math.round(avg(last(DATA.steps,30).map(x=>x[1]))):null,unit:'gem. per dag',cls:'c2',body:`<div class="ch" id="c-st"></div>`})+
-  card({t:'VO2max',pill:'Garmin-schatting',big:DATA.vo2.length?DATA.vo2[DATA.vo2.length-1][1]:null,unit:'ml/kg/min',cls:'c2',body:`<div class="ch" id="c-vo"></div>`})+
+  card({t:'VO2max',pill:'',big:DATA.vo2.length?DATA.vo2[DATA.vo2.length-1][1]:null,unit:'ml/kg/min',cls:'c2',body:`<div class="ch" id="c-vo"></div>`})+
   `</div>`;
 };
 R.health.after=()=>{
@@ -418,8 +396,8 @@ R.health.after=()=>{
   if(DATA.sleep_g&&$('#c-stg')){const nd=Object.keys(DATA.sleep_g).slice(-14);barChart($('#c-stg'),{labels:nd,stacks:STG.map(s=>({name:s[1],color:s[2],vals:nd.map(d=>sg(d)[s[0]]/3600)})),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>hm(v*60),maxLabels:7});}
   const d7=last(D.days,7);
   barChart($('#c-ss'),{labels:d7,stacks:[{vals:last(D.sleep_score,7),color:css('--acc2')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?'score '+v:'geen data',max:100,zeroMark:true});
-  lineChart($('#c-hrv'),{labels:d90,series:[{name:'HRV',vals:last(D.hrv,90),color:css('--acc2'),fmt:v=>v+' ms'}],refs:hrv60?[{v:hrv60,label:'basislijn '+hrv60}]:[]});
-  lineChart($('#c-rhr'),{labels:d90,series:[{name:'Rusthartslag',vals:last(D.rhr,90),color:css('--acc'),fmt:v=>v+' bpm'}],refs:rhr60?[{v:rhr60,label:'basislijn '+rhr60}]:[]});
+  lineChart($('#c-hrv'),{labels:d90,series:[{name:'HRV',vals:last(D.hrv,90),color:css('--acc2'),fmt:v=>v+' ms'}],refs:hrv60?[{v:hrv60,label:'normaal '+hrv60}]:[]});
+  lineChart($('#c-rhr'),{labels:d90,series:[{name:'Rusthartslag',vals:last(D.rhr,90),color:css('--acc'),fmt:v=>v+' bpm'}],refs:rhr60?[{v:rhr60,label:'normaal '+rhr60}]:[]});
   const st=last(DATA.steps,30);
   barChart($('#c-st'),{labels:st.map(x=>x[0]),stacks:[{vals:st.map(x=>x[1]),color:i=>st[i][1]>=10000?css('--acc2'):css('--gray')}],fmtX:d=>fd(d),fmtTip:d=>fdl(d),fmt:v=>nf(v)+' stappen',refs:[{v:10000,label:'10.000'}],maxLabels:5});
   const vo=DATA.vo2;
@@ -429,22 +407,21 @@ R.health.after=()=>{
 R.workouts=()=>{
   const two=actsIn(addD(TODAY,-13),TODAY);const mins=two.reduce((a,x)=>a+x.min,0);
   const runs=two.filter(x=>x.sport=='run');
-  return head(two.length+' sessies in 2 weken.',runs.length+' run'+(runs.length==1?'':'s')+'.',[[hm(mins),'totaal'],[nf(runs.reduce((a,x)=>a+(x.km||0),0),1)+' km','gelopen'],['CTL '+nf(DATA.state.ctl,1),'fitheid']])+
+  return head(two.length+' trainingen in 2 weken',[[hm(mins),'totaal'],[nf(runs.reduce((a,x)=>a+(x.km||0),0),1)+' km','gelopen']])+
   `<div class="grid">`+
-  card({t:'Laatste 2 weken',pill:two.length+' sessies',cls:'c2',body:`<div class="list">${two.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+' '+x.t+'<br>'+hm(x.min)+(x.km?' · '+nf(x.km,1)+' km':'')+(x.hr?' · gem. '+x.hr+' bpm':'')+(x.load!=null?'<br>load '+x.load:'')+(x.app?'<br>'+(x.src=='app'?'Alleen in je app gelogd':'Horloge + app, één training')+': '+x.app.ex+' oefeningen, '+x.app.sets+' sets<br>'+x.app.list.join(', '):''))}"><span class="dot" style="background:${scol(x.sport)}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fd(x.d)}</span><span class="mt">${hm(x.min)}</span><span class="mt">${x.km?nf(x.km,1)+' km':''}</span></div>`).join('')}</div>`})+
-  card({t:'Fitheid en vermoeidheid',pill:'vorm '+(DATA.state.tsb>0?'+':'')+DATA.state.tsb,pc:'ok',big:DATA.state.ctl,dec:1,unit:'CTL',cls:'c2',body:`<div class="ch" id="c-load"></div><div class="lg"><span><i style="background:${css('--acc')}"></i>Fitheid (CTL)</span><span><i style="background:${css('--acc2')}"></i>Vermoeidheid (ATL)</span></div><div class="note">Model van intervals.icu. Dit jaar tussen ${nf(DATA.state.ctl_min,1)} en ${nf(DATA.state.ctl_max,1)}.</div>`})+
-  card({t:'Sportverdeling, 90 dagen',pill:'uren',cls:'',body:`<div class="ch" id="c-donut" style="min-height:170px"></div><div class="lg" id="lg-sp"></div>`})+
+  card({t:'Laatste 2 weken',pill:'',cls:'c2',body:`<div class="list">${two.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+' '+x.t+'<br>'+hm(x.min)+(x.km?' · '+nf(x.km,1)+' km':'')+(x.hr?' · gem. '+x.hr+' bpm':'')+(x.load!=null?'<br>belasting '+x.load:'')+(x.app?'<br>'+(x.src=='app'?'Alleen in je app gelogd':'Horloge + app, één training')+': '+x.app.ex+' oefeningen, '+x.app.sets+' sets<br>'+x.app.list.join(', '):''))}"><span class="dot" style="background:${scol(x.sport)}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fd(x.d)}</span><span class="mt">${hm(x.min)}</span><span class="mt">${x.km?nf(x.km,1)+' km':''}</span></div>`).join('')}</div>`})+
+  card({t:'Fitheid en vermoeidheid',pill:'verschil '+(DATA.state.tsb>0?'+':'')+nf(DATA.state.tsb,1),big:DATA.state.ctl,dec:1,unit:'fitheid',cls:'c2',body:`<div class="ch" id="c-load"></div><div class="lg"><span><i style="background:${css('--acc')}"></i>Fitheid</span><span><i style="background:${css('--acc2')}"></i>Vermoeidheid</span></div><div class="note">Fitheid dit jaar tussen ${nf(DATA.state.ctl_min,1)} en ${nf(DATA.state.ctl_max,1)}.</div>`})+
+  card({t:'Uren per sport',pill:'90 dagen',cls:'',body:`<div class="rows" id="c-sport"></div>`})+
   card({t:'Uren per week',pill:'12 weken',cls:'',body:`<div class="ch" id="c-wh"></div>`})+
-  (()=>{const ls=A.filter(x=>x.app&&x.sport=='strength').slice(0,6);return card({t:'Krachttraining: horloge + app',pill:ls.length?ls.length+' gekoppeld':'nog niets',cls:'c2',body:ls.length?`<div class="list">${ls.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+'<br>'+x.app.list.join(', '))}"><span class="dot" style="background:${scol('strength')}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fdl(x.d)}</span><span class="mt">${x.src=='app'?'alleen app':hm(x.min)+(x.hr?' · '+x.hr+' bpm':'')}</span><span class="mt">${x.app.ex} oef. · ${x.app.sets} sets</span></div>`).join('')}</div>`:'<p class="empty">Nog geen training uit je app gekoppeld.</p>'})})()+
+  (()=>{const ls=A.filter(x=>x.app&&x.sport=='strength').slice(0,6);return card({t:'Krachttrainingen',pill:'',cls:'c2',body:ls.length?`<div class="list">${ls.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+'<br>'+x.app.list.join(', '))}"><span class="dot" style="background:${scol('strength')}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fdl(x.d)}</span><span class="mt">${x.src=='app'?'alleen app':hm(x.min)+(x.hr?' · '+x.hr+' bpm':'')}</span><span class="mt">${x.app.ex} oef. · ${x.app.sets} sets</span></div>`).join('')}</div>`:'<p class="empty">Nog geen krachttrainingen.</p>'})})()+
   `</div>`;
 };
 R.workouts.after=()=>{
   const d120=last(D.days,120);
-  lineChart($('#c-load'),{labels:d120,series:[{name:'Fitheid (CTL)',vals:last(D.ctl,120),color:css('--acc'),fmt:v=>nf(v,1)},{name:'Vermoeidheid (ATL)',vals:last(D.atl,120),color:css('--acc2'),fmt:v=>nf(v,1)}],dec:0,zero:true});
+  lineChart($('#c-load'),{labels:d120,series:[{name:'Fitheid',vals:last(D.ctl,120),color:css('--acc'),fmt:v=>nf(v,1)},{name:'Vermoeidheid',vals:last(D.atl,120),color:css('--acc2'),fmt:v=>nf(v,1)}],dec:0,zero:true});
   const xs=actsIn(addD(TODAY,-89),TODAY);const by={};xs.forEach(x=>by[x.sport]=(by[x.sport]||0)+x.min);
   const parts=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({name:sname(k),v:v/60,c:scol(k)}));
-  donut($('#c-donut'),parts,v=>nf(v,1)+' u');
-  $('#lg-sp').innerHTML=parts.map(p=>`<span><i style="background:${p.c}"></i>${esc(p.name)} ${nf(p.v,1)} u</span>`).join('');
+  hbars($('#c-sport'),parts.map(p=>({l:p.name,v:p.v,f:nf(p.v,1)+' u',c:p.c})));
   const wk=weeks(12);const sports=[...new Set(wk.flatMap(w=>w.xs.map(x=>x.sport)))];
   barChart($('#c-wh'),{labels:wk.map(w=>w.s),stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wk.map(w=>w.xs.filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)/60),fmt:v=>nf(v,1)+' u'})),fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>nf(v,1)+' u',dec:0,maxLabels:4,zeroMark:true});
 };
@@ -454,16 +431,16 @@ R.analyzer=()=>{
   const runs=A.filter(x=>x.sport=='run'&&x.km);
   const recent=runs.filter(x=>x.d>addD(TODAY,-28));
   const def=(recent.length?recent:runs).slice().sort((a,b)=>b.km-a.km)[0];
-  const r=anaSel||def;if(!r)return head('Nog geen runs gevonden.','',[]);const Z=DATA.zones;const z=r.z||[];const zt=z.reduce((a,b)=>a+b,0)||1;
+  const r=anaSel||def;if(!r)return head('Nog geen runs gevonden');const Z=DATA.zones;const z=r.z||[];const zt=z.reduce((a,b)=>a+b,0)||1;
   const cap=Z.bounds[1];const p=r.min*60/r.km;
   const opts=runs.slice(0,40).map(x=>`<option value="${esc(x.d+'|'+x.t)}" ${x===r?'selected':''}>${fd(x.d)} · ${nf(x.km,1)} km · ${esc(x.name)}</option>`).join('');
   const above=z.slice(2).reduce((a,b)=>a+b,0)/zt;
-  return head('Je '+(r===def?'langste run van de laatste 4 weken':'gekozen run')+':',nf(r.km,1)+' km in '+hm(r.min)+'.',[[pace(p)+' /km','tempo'],[r.hr+' bpm','gem. hartslag'],[nf((1-above)*100)+'%','onder je aerobe grens']],fdl(r.d)+' · alleen inzicht, geen advies')+
-  `<div style="margin:-8px 0 18px"><label class="sub" for="ana">Kies een run </label><select id="ana">${opts}</select></div>`+
+  return head(nf(r.km,1)+' km in '+hm(r.min),[[pace(p)+' /km','tempo'],[r.hr+' bpm','gem. hartslag'],[nf((1-above)*100)+'%','onder je aerobe grens']],fdl(r.d)+(r===def?' · langste run van 4 weken':''))+
+  `<div style="margin:0 0 16px"><label class="sub" for="ana" style="display:block">Run</label><select id="ana">${opts}</select></div>`+
   `<div class="grid">`+
   card({t:'Tijd in hartslagzones',pill:'aerobe grens '+cap+' bpm',big:Math.round(r.min),unit:'min',cls:'c2',body:`<div class="rows">${z.slice(0,7).map((v,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+(i==0?'tot ':'')+(i?Z.bounds[i-1]+'–':'')+Z.bounds[i]+' bpm<br>'+hm(v/60)+' · '+nf(v/zt*100)+'%')}"><span class="l">Zone ${i+1} · ${i?Z.bounds[i-1]+'–':'<'}${Z.bounds[i]}</span><span class="bar"><i style="--w:${v/zt};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${hm(v/60)}</span></div>`).join('')}</div>`})+
-  card({t:'Sessie in cijfers',pill:r.laps?r.laps+' ronden':'',cls:'c2',body:`<div class="kv"><div><b>${nf(r.km,2)}</b>km</div><div><b>${pace(p)}</b>min/km</div><div><b>${r.hr}</b>gem. bpm</div><div><b>${r.maxhr}</b>max bpm</div><div><b>${r.cad?Math.round(r.cad*2):'–'}</b>stappen/min</div><div><b>${r.stride?nf(r.stride,2):'–'}</b>m per pas</div><div><b>${r.elev??'–'}</b>m stijging</div><div><b>${r.load??'–'}</b>training load</div></div>`})+
-  card({t:'Blokken in deze run',pill:'uit intervals.icu',cls:'c2',body:r.iv&&r.iv.length?`<div class="ch" id="c-iv"></div><div class="note">Hartslag per blok, in de volgorde van je run. De lijn is je aerobe grens (${cap} bpm).</div>`:'<p class="empty">Geen blokken herkend in deze run.</p>'})+
+  card({t:'Cijfers',pill:r.laps?r.laps+' ronden':'',cls:'c2',body:`<div class="kv"><div><b>${nf(r.km,2)}</b>km</div><div><b>${pace(p)}</b>min/km</div><div><b>${r.hr}</b>gem. bpm</div><div><b>${r.maxhr}</b>max bpm</div><div><b>${r.cad?Math.round(r.cad*2):'–'}</b>stappen/min</div><div><b>${r.stride?nf(r.stride,2):'–'}</b>m per pas</div><div><b>${r.elev??'–'}</b>m stijging</div><div><b>${r.load??'–'}</b>belasting</div></div>`})+
+  card({t:'Hartslag per blok',pill:'',cls:'c2',body:r.iv&&r.iv.length?`<div class="ch" id="c-iv"></div>`:'<p class="empty">Geen blokken herkend in deze run.</p>'})+
   `</div>`;
 };
 R.analyzer.after=()=>{
@@ -473,31 +450,30 @@ R.analyzer.after=()=>{
   if(!(r.iv&&r.iv.length))return;
   const blocks=[];r.iv.forEach(s=>{const m=s.match(/(\d+)x\s*(?:(\d+)m)?\s*(?:(\d+)s)?\s*(\d+)bpm/);if(!m)return;for(let k=0;k<+m[1];k++)blocks.push({s:(+(m[2]||0))*60+(+(m[3]||0)),hr:+m[4],raw:s})});
   const cap=DATA.zones.bounds[1];
-  barChart($('#c-iv'),{labels:blocks.map((_,i)=>i),stacks:[{vals:blocks.map(b=>b.hr),color:i=>blocks[i].hr>cap?css('--acc'):css('--acc2')}],fmtX:i=>String(i+1),fmtTip:(_,i)=>'Blok '+(i+1)+' · '+Math.floor(blocks[i].s/60)+'m'+String(blocks[i].s%60).padStart(2,'0')+'s',fmt:v=>v+' bpm',refs:[{v:cap,label:cap+' bpm'}],maxLabels:14});
+  barChart($('#c-iv'),{labels:blocks.map((_,i)=>i),stacks:[{vals:blocks.map(b=>b.hr),color:i=>blocks[i].hr>cap?css('--acc'):css('--acc2')}],fmtX:i=>String(i+1),fmtTip:(_,i)=>'Blok '+(i+1)+' · '+Math.floor(blocks[i].s/60)+'m'+String(blocks[i].s%60).padStart(2,'0')+'s',fmt:v=>v+' bpm',refs:[{v:cap,label:'aerobe grens '+cap}],maxLabels:14});
 };
 
 R.nutrition=()=>{
   const N=DATA.nutrition;
-  return head(T.kcal?nf(T.kcal)+' kcal gegeten vandaag.':'Je doel is '+nf(N.target_kcal)+' kcal vandaag.',T.kcal?(T.protein_g>=N.protein_min?'Eiwit gehaald: '+T.protein_g+' g.':'Eiwit nog '+(N.protein_min-T.protein_g)+' g te gaan.'):'Nog niets gelogd.',[[N.protein_min+' g','eiwit'],[N.carbs_g+' g','koolhydraten'],[N.fat_floor_g+' g','vet']])+
+  return head(!T.kcal?'Nog niets gelogd vandaag':T.protein_g>=N.protein_min?'Eiwit gehaald':'Nog '+(N.protein_min-T.protein_g)+' g eiwit te gaan')+
   `<div class="grid">`+
-  card({t:'Calorieën vandaag',pill:kcalPill()[0],pc:kcalPill()[1],big:T.kcal,unit:'/ '+nf(N.target_kcal)+' kcal',body:`<div class="ch" id="c-kc" style="min-height:140px"></div><div class="note">${esc(N.math)}</div>`})+
-  card({t:'Macro\'s tegen je doel',pill:'vandaag',cls:'',body:`<div class="rows">${macroRows()}</div><div class="note">Doelen uit je app Eten & training.</div>`})+
-  card({t:'Eiwit, laatste 7 dagen',pill:loggedDays+' van 7 dagen gelogd',pc:loggedDays>=5?'ok':'warn',cls:'c2',body:`<div class="ch" id="c-pr"></div><div class="note">Een lege dag betekent: niets gelogd, niet: niets gegeten.</div>`})+
-  card({t:'Wat je at vandaag',pill:appDay(TODAY).length+' items',cls:'c2 r2',body:(()=>{const xs=appDay(TODAY);if(!xs.length)return '<p class="empty">Nog niets in je app gelogd vandaag.</p>';const M=['ontbijt','lunch','diner','snack','snack2','snack3'];const ML={snack:'Tussendoortje 1',snack2:'Tussendoortje 2',snack3:'Tussendoortje 3'};const ms=[...new Set([...M,...xs.map(x=>x.meal)])].filter(m=>xs.some(x=>x.meal==m));return ms.map(m=>{const ys=xs.filter(x=>x.meal==m),s=sumF(ys);return `<div class="li" style="font-weight:600"><span class="nm">${esc(ML[m]||m.replace(/^./,c=>c.toUpperCase()))}</span><span class="mt">${nf(s.kcal)} kcal</span><span class="mt">${nf(s.p)} g eiwit</span></div>`+ys.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+(x.g?x.g+' '+x.u+' · ':'')+x.kcal+' kcal<br>E '+x.p+' g · K '+x.c+' g · V '+x.f+' g')}"><span class="nm sub">${esc(x.name)}</span><span class="mt">${x.g?nf(x.g)+' '+x.u:''}</span><span class="mt">${nf(x.kcal)} kcal</span></div>`).join('')}).join('')})()})+
+  voedKaart('c2')+
+  card({t:'Eiwit, laatste 7 dagen',pill:loggedDays+' van 7 dagen gelogd',cls:'c2',body:`<div class="ch" id="c-pr"></div>`})+
+  card({t:'Wat je at vandaag',pill:'',cls:'c2 r2',body:(()=>{const xs=appDay(TODAY);if(!xs.length)return '<p class="empty">Nog niets gelogd.</p>';const M=['ontbijt','lunch','diner','snack','snack2','snack3'];const ML={snack:'Tussendoortje 1',snack2:'Tussendoortje 2',snack3:'Tussendoortje 3'};const ms=[...new Set([...M,...xs.map(x=>x.meal)])].filter(m=>xs.some(x=>x.meal==m));return ms.map(m=>{const ys=xs.filter(x=>x.meal==m),s=sumF(ys);return `<div class="li" style="font-weight:600"><span class="nm">${esc(ML[m]||m.replace(/^./,c=>c.toUpperCase()))}</span><span class="mt">${nf(s.kcal)} kcal</span><span class="mt">${nf(s.p)} g eiwit</span></div>`+ys.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+(x.g?x.g+' '+x.u+' · ':'')+x.kcal+' kcal<br>E '+x.p+' g · K '+x.c+' g · V '+x.f+' g')}"><span class="nm sub">${esc(x.name)}</span><span class="mt">${x.g?nf(x.g)+' '+x.u:''}</span><span class="mt">${nf(x.kcal)} kcal</span></div>`).join('')}).join('')})()})+
   `</div>`;
 };
-R.nutrition.after=()=>{const N=DATA.nutrition;ring($('#c-kc'),T.kcal,N.target_kcal,css('--acc'),'<b>Vandaag</b><br>'+nf(T.kcal)+' van '+nf(N.target_kcal)+' kcal');
+R.nutrition.after=()=>{const N=DATA.nutrition;
   barChart($('#c-pr'),{labels:protHist.map(x=>x[0]),stacks:[{vals:protHist.map(x=>x[1]),color:css('--acc')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?v+' g':'niet gelogd',refs:[{v:N.protein_min,label:N.protein_min+' g'}],max:N.protein_min,zeroMark:true})};
 
 /* ---------- marathon plan ---------- */
 const PL=DATA.plan;const DOWL=['ma','di','wo','do','vr','za','zo'];
 const PS=PL.sessions;const NCW=PL.calweeks;
-const KC={easy:'--acc2',long:'#4b7fc0',int:'--acc',tempo:'#B88A2E',race:'#161616'};
+const KC={easy:'--acc2',long:'--long',int:'--acc',tempo:'--tempo',race:'--ink'};
 const KN={easy:'Rustig',long:'Duurloop',int:'Interval',tempo:'Tempo / MT',race:'Race'};
 const kcol=k=>{const c=KC[k];return c.startsWith('--')?css(c):c};
 const cwStart=k=>addD(PL.start,7*(k-1));
 const phaseOf=cw=>PL.phases.find(p=>cw>=p.from&&cw<=p.to);
-const PHC=['#c9dcf2','--acc2','--acc','#B88A2E'];const phcol=i=>{const c=PHC[i];return c.startsWith('--')?css(c):c};
+const PHC=['#c9dcf2','--acc2','--acc','--tempo'];const phcol=i=>{const c=PHC[i];return c.startsWith('--')?css(c):c};
 const isSki=d=>PL.ski.some(([a,b])=>d>=a&&d<=b);
 const wkKm=[...Array(NCW)].map((_,k)=>Math.round(PS.filter(s=>s.cw==k+1).reduce((a,s)=>a+s.km,0)*10)/10);
 const skiWeek=k=>{const s=cwStart(k);return [...Array(7)].filter((_,i)=>isSki(addD(s,i))).length>=5};
@@ -510,19 +486,19 @@ function calHTML(off){
   let cells='';for(let k=0;k<42;k++){const d=addD(start,k);const dd=pd(d);if(k>=35&&dd.getMonth()!=m0.getMonth())break;
     const xs=actsIn(d,d);const m=xs.reduce((a,x)=>a+x.min,0);const ps=PS.filter(s=>s.d==d);const sk=isSki(d);
     const tip='<b>'+fdl(d)+' '+dd.getFullYear()+'</b>'+(sk?'<br>Wintersport':'')+'<br>Gepland: '+(ps.length?ps.map(s=>s.n+' (~'+nf(s.km,1)+' km)<br>'+s.desc).join('<br>'):'niets')+'<br>Gelogd: '+(m?hm(m)+' · '+xs.map(x=>sname(x.sport)).join(', '):(d>TODAY?'nog niet':'niets'));
-    cells+=`<div class="d ${dd.getMonth()!=m0.getMonth()?'out':''} ${d==TODAY?'today':''} ${sk?'ski':''}" data-tip="${esc(tip)}"><span class="n">${dd.getDate()}</span>${sk?'<span class="sub">Wintersport</span>':''}${ps.map(s=>`<span class="tag" style="background:${kcol(s.k)}">${esc(KN[s.k])} ${nf(s.km,0)}</span>`).join('')}${xs.map(x=>`<span class="tag lg" style="background:${scol(x.sport)}">${esc(sname(x.sport))}</span>`).join('')}${m?`<span class="sub">${Math.round(m)} min gelogd</span>`:''}</div>`}
+    cells+=`<div class="d ${dd.getMonth()!=m0.getMonth()?'out':''} ${d==TODAY?'today':''} ${sk?'ski':''}" data-tip="${esc(tip)}"><span class="n">${dd.getDate()}</span>${sk?'<span class="sub">Wintersport</span>':''}${ps.map(s=>`<span class="tag" style="background:${kcol(s.k)}"><span class="kn">${esc(KN[s.k])} </span>${nf(s.km,0)}</span>`).join('')}${xs.map(x=>`<span class="tag lg" style="background:${scol(x.sport)}"><span class="kn">${esc(sname(x.sport))}</span><span class="ks">✓</span></span>`).join('')}${m?`<span class="sub">${Math.round(m)} min gelogd</span>`:''}</div>`}
   return {title:MON[m0.getMonth()].replace(/^./,c=>c.toUpperCase())+' '+m0.getFullYear(),html:`<div class="cal">${DOWL.map(d=>`<div class="h">${d}</div>`).join('')}${cells}</div>`};
 }
-const legend=()=>`<div class="lgd">${Object.keys(KN).map(k=>`<span><i style="background:${kcol(k)}"></i>${KN[k]}</span>`).join('')}<span><i style="background:var(--gray)"></i>Gelogd</span><span><i class="skisw"></i>Wintersport</span></div>`;
+const legend=()=>`<div class="lgd">${Object.keys(KN).map(k=>`<span><i style="background:${kcol(k)}"></i>${KN[k]}</span>`).join('')}<span><i style="background:var(--gray)"></i>Gedaan</span><span><i class="skisw"></i>Wintersport</span></div>`;
 R.plan=()=>{
   const c=calHTML(calOff);
   let wk='';for(let k=1;k<=NCW;k++){const s=cwStart(k);const ph=phaseOf(k);const isR=!!race&&race.date>=s&&race.date<=addD(s,6);const isNow=TODAY>=s&&TODAY<=addD(s,6);const ss=PS.filter(x=>x.cw==k);const sk=skiWeek(k);const nt=PL.notes[k];
     wk+=`<div class="${isNow?'now':''} ${isR?'race':''} ${sk?'skiwk':''}" style="box-shadow:inset 0 -4px 0 ${phcol(PL.phases.indexOf(ph))}" data-tip="${esc('<b>Week '+k+' · '+ph.n+'</b><br>vanaf '+fdl(s)+'<br>'+(ss.length?ss.map(x=>DOWL[(pd(x.d).getDay()+6)%7]+': '+x.n+' ~'+nf(x.km,1)+' km').join('<br>'):'geen runs')+(nt?'<br><i>'+nt+'</i>':'')+'<br>Totaal ~'+nf(wkKm[k-1],1)+' km')}"><b>${isR?'Race':sk?'Ski':'W'+k}</b>${fd(s)}<br>${nf(wkKm[k-1],0)} km</div>`}
   const tot=wkKm.reduce((a,b)=>a+b,0);
-  return head(PS.length&&PS[0].d>TODAY?'Je schema start '+fdl(PS[0].d)+'.':'Week '+(nextS?nextS.cw:'–')+' van '+NCW+'.',PS.length+' runs'+(race?' tot je race.':'.'),[[String(NCW),'weken'],[nf(tot,0)+' km','gepland'],[String(toGo.length),'runs te gaan']])+
+  return head(PS.length&&PS[0].d>TODAY?'Je schema start '+fdl(PS[0].d):'Week '+(nextS?nextS.cw:'–')+' van '+NCW,[[nf(tot,0)+' km','gepland'],[String(toGo.length),'runs te gaan']])+
   `<div class="grid">`+
-  `<section class="card c4"><div class="hd"><span class="t" id="cal-t">${esc(c.title)}</span><span style="display:flex;gap:6px;align-items:center"><button class="pbtn" id="cal-p" aria-label="Vorige maand">‹</button><button class="pbtn" id="cal-n" aria-label="Volgende maand">›</button><span class="pill ${PL.proposal?'warn':''}">${PL.proposal?'voorstel':'gepland + gelogd'}</span></span></div><div id="cal-b">${c.html}</div>${legend()}<div class="note">Gekleurde tags zijn je schema (soort en km), grijze tags wat je echt deed.</div></section>`+
-  card({t:'Volgende run',pill:nextS?'week '+nextS.cw:'klaar',cls:'c2',body:nextS?`<div class="big" style="font-size:44px"><span>${esc(nextS.n)}</span></div><div class="sub" style="margin-bottom:8px">${fdl(nextS.d)} · ~${nf(nextS.km,1)} km</div><p class="empty">${esc(nextS.desc)}</p>`:'<p class="empty">Alle runs gedaan.</p>'})+
+  `<section class="card c4"><div class="hd"><h2 class="t" id="cal-t">${esc(c.title)}</h2><span style="display:flex;gap:6px;align-items:center"><button class="pbtn" id="cal-p" aria-label="Vorige maand">‹</button><button class="pbtn" id="cal-n" aria-label="Volgende maand">›</button>${PL.proposal?'<span class="pill warn">Voorstel</span>':''}</span></div><div id="cal-b">${c.html}</div>${legend()}</section>`+
+  card({t:'Volgende run',pill:nextS?'week '+nextS.cw:'klaar',cls:'c2',body:nextS?`<div class="big">${esc(nextS.n)}</div><div class="sub" style="margin-bottom:8px">${fdl(nextS.d)} · ~${nf(nextS.km,1)} km</div><p class="empty">${esc(nextS.desc)}</p>`:'<p class="empty">Alle runs gedaan.</p>'})+
   card({t:'Kilometers per week',pill:'piek '+nf(Math.max(...wkKm),0)+' km',cls:'c2',body:`<div class="ch" id="c-wkm"></div>`})+
   card({t:'Elke week tot de race',pill:NCW+' weken',cls:'c4',body:`<div class="wk">${wk}</div><div class="lgd">${PL.phases.map((p,i)=>`<span><i style="background:${phcol(i)}"></i>${p.n} (week ${p.from}–${p.to})</span>`).join('')}</div><div class="note">${Object.entries(PL.notes).map(([k,v])=>'<b>Week '+k+':</b> '+esc(v)).join('<br>')}</div>`})+
   `</div>`;
@@ -530,54 +506,54 @@ R.plan=()=>{
 R.plan.after=()=>{
   const go=d=>{calOff+=d;const c=calHTML(calOff);$('#cal-t').textContent=c.title;$('#cal-b').innerHTML=c.html};
   $('#cal-p').addEventListener('click',()=>go(-1));$('#cal-n').addEventListener('click',()=>go(1));
-  barChart($('#c-wkm'),{labels:wkKm.map((_,i)=>i+1),stacks:[{vals:wkKm,color:i=>phcol(PL.phases.indexOf(phaseOf(i+1)))}],fmtX:l=>skiWeek(l)?'ski':'W'+l,fmtTip:(l,i)=>'Week '+l+' · '+phaseOf(l).n+(skiWeek(l)?' · wintersport':'')+' · vanaf '+fdl(cwStart(l)),fmt:v=>v?'~'+nf(v,1)+' km':'geen runs',maxLabels:16,zeroMark:true});
+  barChart($('#c-wkm'),{labels:wkKm.map((_,i)=>i+1),stacks:[{vals:wkKm,color:i=>phcol(PL.phases.indexOf(phaseOf(i+1)))}],fmtX:l=>skiWeek(l)?'ski':l,fmtTip:(l,i)=>'Week '+l+' · '+phaseOf(l).n+(skiWeek(l)?' · wintersport':'')+' · vanaf '+fdl(cwStart(l)),fmt:v=>v?'~'+nf(v,1)+' km':'geen runs',maxLabels:16,zeroMark:true});
 };
 R.race=()=>{
   const Z=DATA.zones;const t0=TODAY<PL.start?TODAY:PL.start;const totD=daysBetween(t0,race.date);const fx=d=>daysBetween(t0,d)/totD*100;
   const ws=weekStart;let thisWeek=PS.filter(s=>s.d>=ws&&s.d<=addD(ws,6));let wkLabel='Deze week';if(!thisWeek.length&&nextS){thisWeek=PS.filter(s=>s.cw==nextS.cw);wkLabel='Week '+nextS.cw+' (vanaf '+fdl(cwStart(nextS.cw))+')'}
   const segs=PL.ski.map(([a,b])=>`<div class="mk ph" style="left:${(fx(a)+fx(addD(b,1)))/2}%;top:44px"><span class="sub">ski</span></div>`).join('')+PL.phases.map((p,i)=>{const a=cwStart(p.from),b=addD(PL.start,7*p.to);return `<div class="seg" style="left:${fx(a)}%;width:${fx(b)-fx(a)}%;background:${phcol(i)}" data-tip="${esc('<b>'+p.n+'</b><br>week '+p.from+'–'+p.to+'<br>'+fdl(a)+' tot '+fdl(addD(b,-1))+'<br>~'+nf(wkKm.slice(p.from-1,p.to).reduce((x,y)=>x+y,0),0)+' km')}"></div><div class="mk ph" style="left:${(fx(a)+fx(b))/2}%;top:56px"><span class="sub">${p.n}</span></div>`}).join('');
   const PZ=PL.tempo||[];
-  return head('Je race is over '+Math.ceil(daysBetween(TODAY,race.date)/7)+' weken.',goalT?'Doel '+goalT+', '+pace(race.goal_s/race.dist_km)+' per km.':'',[[marathon?hms(marathon.min*60):'–','vorige marathon'],[marathon?pace(marathon.min*60/marathon.km)+' /km':'–','toen'],[marathon&&race.goal_s?nf((marathon.min*60-race.goal_s)/60)+' min':'–','sneller nodig']])+
+  return head('Nog '+Math.ceil(daysBetween(TODAY,race.date)/7)+' weken tot '+race.name,[[marathon?hms(marathon.min*60):'–','vorige marathon'],[marathon?pace(marathon.min*60/marathon.km)+' /km':'–','toen'],[marathon&&race.goal_s?nf((marathon.min*60-race.goal_s)/60)+' min':'–','sneller nodig']])+
   `<div class="grid">`+
-  card({t:'Tijdlijn naar de race',pill:'A-race',cls:'c4',body:`<div class="tl" id="tl" style="height:100px"><div class="ax"></div>${segs}<div class="mk" style="left:0%;transform:none"><i style="background:var(--acc2)"></i>Vandaag<br><span class="sub">${fd(TODAY)}</span></div>${TODAY<PL.start?`<div class="mk" style="left:${fx(PL.start)}%;top:-8px"><span class="sub">start ${fd(PL.start)}</span></div>`:''}<div class="mk" style="left:100%;transform:translateX(-100%)"><i style="background:var(--acc)"></i>${esc(race.name)}<br><span class="sub">${fd(race.date)} ${race.date.slice(0,4)}${goalT?' · '+goalT:''}</span></div></div><div class="lgd">${PL.phases.map((p,i)=>`<span><i style="background:${phcol(i)}"></i>${esc(p.n)}</span>`).join('')}</div>`})+
-  card({t:wkLabel,pill:thisWeek.length+' runs',cls:'c2',body:`<div class="list">${thisWeek.map(s=>`<div class="li" data-tip="${esc(sTip(s))}"><span class="dot" style="background:${kcol(s.k)}"></span><span class="nm">${esc(s.n)}</span><span class="mt">${fdl(s.d)}</span><span class="mt">~${nf(s.km,1)} km</span></div>`).join('')}</div><div class="note">${esc(thisWeek.map(s=>s.n+': '+s.desc).join(' · '))}</div>`})+
-  card({t:'Doeltempo',pill:race.goal||'',cls:'c2',body:`<div class="kv"><div><b>${pace(race.goal_s/race.dist_km)}</b>min/km doel</div><div><b>${marathon?pace(marathon.min*60/marathon.km):'–'}</b>min/km vorige marathon</div><div><b>${marathon?marathon.hr:'–'}</b>gem. bpm toen</div><div><b>${lastRun?pace(lastRun.min*60/lastRun.km):'–'}</b>min/km laatste run</div></div><div class="note">${marathon?'Vorige marathon: ':''}${marathon?fdl(marathon.d)+' '+marathon.d.slice(0,4)+', '+nf(marathon.km,1)+' km in '+hms(marathon.min*60):''}. Bewegingstijd van je horloge, geen officiële tijd.</div>`})+
-  (!PZ.length?'':card({t:'Je tempozones',pill:'uit je schema',cls:'c2',body:`<div class="rows">${PZ.map((z,i)=>`<div class="row" data-tip="${esc('<b>'+z[0]+'</b><br>'+z[1]+' min/km')}"><span class="l">${z[0]}</span><span class="bar"><i style="--w:${(i+2)/7};background:${/marathon/i.test(z[0])?css('--acc'):css('--acc2')}"></i></span><span class="v">${z[1]}</span></div>`).join('')}</div>`}))+
-  card({t:'Je hartslagzones',pill:'LTHR '+Z.lthr+' bpm',cls:'c2',body:`<div class="rows">${Z.bounds.map((b,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+(i?Z.bounds[i-1]+'–':'tot ')+b+' bpm')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${b/Z.max};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${i?Z.bounds[i-1]+'–':'<'}${b}</span></div>`).join('')}</div><div class="note">Zones van intervals.icu, max ${Z.max} bpm.</div>`})+
+  card({t:'Tijdlijn',pill:'',cls:'c4',body:`<div class="tl" id="tl" style="height:100px"><div class="ax"></div>${segs}<div class="mk" style="left:0%;transform:none"><i style="background:var(--acc2)"></i>Vandaag<br><span class="sub">${fd(TODAY)}</span></div>${TODAY<PL.start?`<div class="mk" style="left:${fx(PL.start)}%;top:-8px"><span class="sub">start ${fd(PL.start)}</span></div>`:''}<div class="mk" style="left:100%;transform:translateX(-100%)"><i style="background:var(--acc)"></i>${esc(race.name)}<br><span class="sub">${fd(race.date)} ${race.date.slice(0,4)}${goalT?' · '+goalT:''}</span></div></div><div class="lgd">${PL.phases.map((p,i)=>`<span><i style="background:${phcol(i)}"></i>${esc(p.n)}</span>`).join('')}</div>`})+
+  card({t:wkLabel,pill:thisWeek.length+' runs',cls:'c2',body:`<div class="list">${thisWeek.map(s=>`<div class="li" data-tip="${esc(sTip(s))}"><span class="dot" style="background:${kcol(s.k)}"></span><span class="nm">${esc(s.n)}</span><span class="mt">${fdl(s.d)}</span><span class="mt">~${nf(s.km,1)} km</span></div><div class="sub" style="padding:0 0 8px 22px">${esc(s.desc)}</div>`).join('')}</div>`})+
+  card({t:'Doeltempo',pill:race.goal||'',cls:'c2',body:`<div class="kv"><div><b>${pace(race.goal_s/race.dist_km)}</b>min/km doel</div><div><b>${marathon?pace(marathon.min*60/marathon.km):'–'}</b>min/km vorige marathon</div><div><b>${marathon?marathon.hr:'–'}</b>gem. bpm toen</div><div><b>${lastRun?pace(lastRun.min*60/lastRun.km):'–'}</b>min/km laatste run</div></div><div class="note">${marathon?'Vorige marathon: ':''}${marathon?fdl(marathon.d)+' '+marathon.d.slice(0,4)+', '+nf(marathon.km,1)+' km in '+hms(marathon.min*60):''}.</div>`})+
+  (!PZ.length?'':card({t:'Je tempozones',pill:'min/km',cls:'c2',body:`<div class="rows">${PZ.map((z,i)=>`<div class="row" data-tip="${esc('<b>'+z[0]+'</b><br>'+z[1]+' min/km')}"><span class="l">${z[0]}</span><span class="bar"><i style="--w:${(i+2)/7};background:${/marathon/i.test(z[0])?css('--acc'):css('--acc2')}"></i></span><span class="v">${z[1]}</span></div>`).join('')}</div>`}))+
+  card({t:'Je hartslagzones',pill:'omslagpunt '+Z.lthr+' bpm',cls:'c2',body:`<div class="rows">${Z.bounds.map((b,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+(i?Z.bounds[i-1]+'–':'tot ')+b+' bpm')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${b/Z.max};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${i?Z.bounds[i-1]+'–':'<'}${b}</span></div>`).join('')}</div><div class="note">Maximaal ${Z.max} bpm.</div>`})+
   `</div>`;
 };
 
 R.year=()=>{
-  if(!A.length)return head('Nog geen trainingen gevonden.','',[]);
+  if(!A.length)return head('Nog geen trainingen gevonden');
   const s=addD(TODAY,-364);const xs=actsIn(s,TODAY);const hrs=xs.reduce((a,x)=>a+x.min,0)/60;
   const daysT=new Set(xs.map(x=>x.d));let best=0,cur=0,bs='';for(let k=0;k<365;k++){const d=addD(s,k);if(daysT.has(d)){cur++;if(cur>best){best=cur;bs=d}}else cur=0}
   const wks=[];let m=monday(s);while(m<=TODAY){const e=addD(m,6);wks.push({s:m,min:actsIn(m,e).reduce((a,x)=>a+x.min,0)});m=addD(m,7)}
   const bw=wks.slice().sort((a,b)=>b.min-a.min)[0];
   const runKm=xs.filter(x=>x.sport=='run').reduce((a,x)=>a+(x.km||0),0);
-  return head('Je trainde '+daysT.size+' van de 365 dagen.','Samen '+nf(hrs)+' uur.',[[nf(runKm)+' km','gelopen'],[String(xs.filter(x=>x.sport=='strength').length),'krachtsessies'],[String(best)+' dagen','langste reeks']],fd(addD(TODAY,-364))+' '+addD(TODAY,-364).slice(0,4)+' tot '+fd(TODAY)+' '+TODAY.slice(0,4))+
+  return head('Je trainde '+daysT.size+' van de 365 dagen',[[nf(hrs)+' uur','totaal'],[nf(runKm)+' km','gelopen'],[String(xs.filter(x=>x.sport=='strength').length),'krachttrainingen']],fd(addD(TODAY,-364))+' '+addD(TODAY,-364).slice(0,4)+' tot '+fd(TODAY)+' '+TODAY.slice(0,4))+
   `<div class="grid">`+
-  card({t:'Elke trainingsdag',pill:'minuten per dag',cls:'c4',body:`<div class="ch" id="c-heat" style="min-height:150px"></div>`})+
+  card({t:'Elke trainingsdag',pill:'minuten per dag',cls:'c4',body:`<div class="ch" id="c-heat" style="flex:none;min-height:0"></div>`})+
   card({t:'Uren per maand',pill:'',cls:'c2',body:`<div class="ch" id="c-mo"></div>`})+
   card({t:'Uren per sport',pill:'',cls:'c2',body:`<div class="rows" id="c-sp"></div>`})+
-  card({t:'Je laatste marathon',pill:marathon?marathon.name:'',big:null,cls:'c2',body:marathon?`<div class="big">${hms(marathon.min*60)}</div><div class="sub">${fdl(marathon.d)} ${marathon.d.slice(0,4)} · ${nf(marathon.km,2)} km · ${pace(marathon.min*60/marathon.km)} /km · gem. ${marathon.hr} bpm</div><div class="note">Bewegingstijd van je horloge.${race&&race.goal?` Volgend doel: ${race.goal} op ${fd(race.date)} ${race.date.slice(0,4)}.`:''}</div>`:'<p class="empty">Nog geen marathon in je geschiedenis.</p>'})+
-  card({t:'Hoogtepunten',pill:'',cls:'c2',body:`<div class="kv"><div><b>${best}</b>dagen op rij, t/m ${fd(bs)}</div><div><b>${hm(bw.min)}</b>grootste week, ${fd(bw.s)}</div><div><b>${nf(Math.max(0,...xs.filter(x=>x.sport=='run').map(x=>x.km||0)),1)}</b>km langste run</div><div><b>${xs.length}</b>sessies</div></div><div class="note">${DATA.sources[0].coverage.Workouts} workouts, HRV op ${DATA.sources[0].coverage.HRV} dagen, ${DATA.weight.length} wegingen.</div>`})+
-  card({t:'Je hele geschiedenis',pill:'sinds '+fd(DATA.history_from)+' '+DATA.history_from.slice(0,4),cls:'c4',body:`<div class="ch" id="c-all"></div><div class="note">Alles wat in intervals.icu staat.</div>`})+
+  card({t:'Je laatste marathon',pill:marathon?marathon.name:'',big:null,cls:'c2',body:marathon?`<div class="big">${hms(marathon.min*60)}</div><div class="sub">${fdl(marathon.d)} ${marathon.d.slice(0,4)} · ${nf(marathon.km,2)} km · ${pace(marathon.min*60/marathon.km)} /km · gem. ${marathon.hr} bpm</div><div class="note">${race&&race.goal?` Volgend doel: ${race.goal} op ${fd(race.date)} ${race.date.slice(0,4)}.`:''}</div>`:'<p class="empty">Nog geen marathon in je geschiedenis.</p>'})+
+  card({t:'Hoogtepunten',pill:'',cls:'c2',body:`<div class="kv"><div><b>${best}</b>dagen op rij, t/m ${fd(bs)}</div><div><b>${hm(bw.min)}</b>grootste week, ${fd(bw.s)}</div><div><b>${nf(Math.max(0,...xs.filter(x=>x.sport=='run').map(x=>x.km||0)),1)}</b>km langste run</div><div><b>${xs.length}</b>trainingen</div></div>`})+
+  card({t:'Uren per maand, alles',pill:'sinds '+fd(DATA.history_from)+' '+DATA.history_from.slice(0,4),cls:'c4',body:`<div class="ch" id="c-all"></div>`})+
   `</div>`;
 };
 R.year.after=()=>{
   if(!A.length)return;
   {const ms=[];let m=DATA.history_from.slice(0,7);while(m<=TODAY.slice(0,7)){ms.push(m);const [y,mo]=m.split('-').map(Number);m=mo==12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0')}
    const hrs=ms.map(m=>Math.round(A.filter(x=>x.d.slice(0,7)==m).reduce((a,x)=>a+x.min,0)/6)/10);const cnt=ms.map(m=>A.filter(x=>x.d.slice(0,7)==m).length);
-   barChart($('#c-all'),{labels:ms,stacks:[{vals:hrs,color:i=>ms[i]<TODAY.slice(0,4)?css('--acc2'):css('--acc')}],fmtX:m=>MON[+m.slice(5)-1]+(m.slice(5)=='01'||m==ms[0]?" '"+m.slice(2,4):''),fmtTip:(m,i)=>MON[+m.slice(5)-1]+' '+m.slice(0,4)+' · '+cnt[i]+' sessies',fmt:v=>nf(v,1)+' uur',maxLabels:16,dec:0})}
+   barChart($('#c-all'),{labels:ms,stacks:[{vals:hrs,color:i=>ms[i]<TODAY.slice(0,4)?css('--acc2'):css('--acc')}],fmtX:m=>MON[+m.slice(5)-1]+(m.slice(5)=='01'?" '"+m.slice(2,4):''),fmtTip:(m,i)=>MON[+m.slice(5)-1]+' '+m.slice(0,4)+' · '+cnt[i]+' trainingen',fmt:v=>nf(v,1)+' uur',maxLabels:16,dec:0})}
 
   const s=addD(TODAY,-364);const st=monday(s);const el=$('#c-heat');
-  mount(el,anim=>{const Wd=el.clientWidth;const cols=Math.min(53,Math.floor((Wd-24)/8));const st0=addD(st,7*(Math.ceil((daysBetween(st,TODAY)+1)/7)-cols));const cs=Math.max(6,Math.min(22,(Wd-30)/cols-2));const g=2;const H=7*(cs+g)+18;el.style.height=H+'px';
+  mount(el,()=>{const Wd=el.clientWidth;const cols=Math.min(53,Math.floor((Wd-24)/8));const st0=addD(st,7*(Math.ceil((daysBetween(st,TODAY)+1)/7)-cols));const cs=Math.max(6,Math.min(22,(Wd-30)/cols-2));const g=2;const H=7*(cs+g)+18;el.style.height=H+'px';
     let sv=`<svg viewBox="0 0 ${Wd} ${H}" width="${Wd}" height="${H}">`;const acc=css('--acc');
     for(let c=0;c<cols;c++)for(let r=0;r<7;r++){const d=addD(st0,c*7+r);if(d<s||d>TODAY)continue;const xs=actsIn(d,d);const m=xs.reduce((a,x)=>a+x.min,0);const op=m?Math.min(1,.25+m/150):0;
       sv+=`<rect class="hc" x="${24+c*(cs+g)}" y="${r*(cs+g)}" width="${cs}" height="${cs}" rx="2" fill="${m?acc:'var(--faint)'}" fill-opacity="${m?op:1}" data-tip="${esc('<b>'+fdl(d)+'</b><br>'+(m?hm(m)+' · '+xs.map(x=>sname(x.sport)).join(', '):'geen training'))}"/>`;
-      if(r==0&&pd(d).getDate()<=7)sv+=`<text x="${24+c*(cs+g)}" y="${7*(cs+g)+12}" font-size="11" fill="var(--mute)">${MON[pd(d).getMonth()]}</text>`}
-    ['ma','wo','vr'].forEach((l,i)=>sv+=`<text x="0" y="${(i*2)*(cs+g)+cs-1}" font-size="10" fill="var(--mute)">${l}</text>`);
-    el.innerHTML=sv+'</svg>';if(anim&&!RM)el.querySelectorAll('.hc').forEach((r,k)=>{r.style.opacity=0;r.style.transition=`opacity .4s ease ${Math.floor(k/7)*12}ms`;r.getBoundingClientRect();r.style.opacity=1})});
+      if(r==0&&pd(d).getDate()<=7)sv+=`<text x="${24+c*(cs+g)}" y="${7*(cs+g)+12}" font-size="12" fill="var(--mute)">${MON[pd(d).getMonth()]}</text>`}
+    ['ma','wo','vr'].forEach((l,i)=>sv+=`<text x="0" y="${(i*2)*(cs+g)+cs-1}" font-size="12" fill="var(--mute)">${l}</text>`);
+    el.innerHTML=sv+'</svg>';});
   const mo={};A.filter(x=>x.d>=s).forEach(x=>{const k=x.d.slice(0,7);mo[k]=(mo[k]||0)+x.min/60});const ks=Object.keys(mo).sort();
   barChart($('#c-mo'),{labels:ks,stacks:[{vals:ks.map(k=>mo[k]),color:css('--acc')}],fmtX:k=>MON[+k.slice(5)-1],fmtTip:k=>MON[+k.slice(5)-1]+' '+k.slice(0,4),fmt:v=>nf(v,1)+' u',maxLabels:13});
   const by={};A.filter(x=>x.d>=s).forEach(x=>by[x.sport]=(by[x.sport]||0)+x.min/60);
@@ -586,68 +562,33 @@ R.year.after=()=>{
 
 R.memory=()=>{
   const P=DATA.profile;
-  return head('Dit weet je coach over je.',P.goals.length+' doelen.',[[P.goals.length+'','doelen'],[P.checklist.length+'','dagelijkse regels'],[fd(DATA.pulled.slice(0,10))+' '+DATA.pulled.slice(0,4),'laatst bijgewerkt']])+
+  return head('Doelen en notities')+
   `<div class="grid">`+
-  card({t:'Geheugenwolk',pill:'beweeg over een punt',cls:'c3 r2',body:`<div class="ch" style="min-height:420px"><canvas id="cloud" aria-label="3D wolk van doelen, regels en workouts"></canvas></div><div class="lg"><span><i style="background:${css('--acc')}"></i>Doelen en race</span><span><i style="background:${css('--acc2')}"></i>Workouts</span><span><i style="background:#8C6BB1"></i>Regels en notities</span><span><i style="background:#B88A2E"></i>Plannen</span></div>`})+
-  card({t:'Doelen',pill:'jouw woorden',body:`<div class="list">${P.goals.map(g=>`<div class="li"><span class="dot" style="background:${css('--acc')}"></span><span class="nm">${esc(g)}</span></div>`).join('')}</div>${P.quote?`<div class="note">"${esc(P.quote)}"</div>`:''}`})+
-  card({t:'Wat ik verder weet',pill:'',body:`<div class="list">${P.weetjes.map(w=>`<div class="li"><span class="nm" style="white-space:normal">${esc(w)}</span></div>`).join('')}</div>`})+
+  card({t:'Doelen',pill:'',cls:'c2',body:`<div class="list">${P.goals.map(g=>`<div class="li"><span class="dot" style="background:${css('--acc')}"></span><span class="nm" style="white-space:normal">${esc(g)}</span></div>`).join('')}</div>${P.quote?`<div class="note">"${esc(P.quote)}"</div>`:''}`})+
+  card({t:'Notities',pill:'',cls:'c2',body:`<div class="list">${P.weetjes.map(w=>`<div class="li"><span class="nm" style="white-space:normal">${esc(w)}</span></div>`).join('')}</div>`})+
   `</div>`;
 };
-let cloudStop=null;
-R.memory.after=()=>{
-  const cv=$('#cloud');const ctx=cv.getContext('2d');const P=DATA.profile;
-  const C={goal:css('--acc'),wo:css('--acc2'),note:'#8C6BB1',plan:'#B88A2E'};
-  const nodes=[...(race?[{l:race.name+(goalT?' '+goalT:'')+' · '+fd(race.date)+' '+race.date.slice(0,4),k:'goal'}]:[]),...P.goals.map(g=>({l:g,k:'goal'})),
-    ...P.checklist.map(c=>({l:'Checklist: '+c,k:'note'})),...P.weetjes.map(w=>({l:w,k:'note'})),
-    {l:'Doel '+nf(DATA.nutrition.target_kcal)+' kcal, eiwit '+DATA.nutrition.protein_min+'+ g',k:'plan'},
-    ...A.slice(0,16).map(x=>({l:fd(x.d)+' · '+x.name+' · '+hm(x.min),k:'wo',sp:x.sport}))];
-  const n=nodes.length;nodes.forEach((p,i)=>{const y=1-2*(i+.5)/n,r=Math.sqrt(1-y*y),t=i*2.399963;p.x=Math.cos(t)*r;p.y=y;p.z=Math.sin(t)*r});
-  // Workouts en notities vormen elk een ketting, runs en plannen hangen aan een doel.
-  const links=[],goals=nodes.map((p,i)=>i).filter(i=>nodes[i].k=='goal'),prev={};
-  nodes.forEach((a,i)=>{if(a.k=='goal')return;if(prev[a.k]!=null)links.push([i,prev[a.k]]);prev[a.k]=i;if(goals.length&&(a.sp=='run'||a.k=='plan'))links.push([i,goals[0]])});
-  if(goals.length)Object.values(prev).forEach(i=>links.push([i,goals[goals.length-1]]));
-  goals.forEach((a,x)=>goals.slice(x+1).forEach(b=>links.push([a,b])));
-  let rot=0,spd=RM?0:.0025,hov=-1,proj=[],raf;
-  const draw=()=>{const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!=W*dpr){cv.width=W*dpr;cv.height=H*dpr}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-    const R0=Math.min(W,H)*.38,cs=Math.cos(rot),sn=Math.sin(rot),tl=.35,ct=Math.cos(tl),st=Math.sin(tl);
-    proj=nodes.map(p=>{let x=p.x*cs+p.z*sn,z=-p.x*sn+p.z*cs,y=p.y*ct-z*st;z=p.y*st+z*ct;const f=2.6/(2.6+z);return{x:W/2+x*R0*f,y:H/2+y*R0*f,z,f}});
-    const lit=new Set();if(hov>=0){lit.add(hov);links.forEach(([a,b])=>{if(a==hov)lit.add(b);if(b==hov)lit.add(a)})}
-    ctx.lineWidth=1;links.forEach(([a,b])=>{const on=hov>=0&&(a==hov||b==hov);ctx.strokeStyle=on?C[nodes[hov].k]:css('--line');ctx.globalAlpha=on?.9:.6;ctx.beginPath();ctx.moveTo(proj[a].x,proj[a].y);ctx.lineTo(proj[b].x,proj[b].y);ctx.stroke()});
-    ctx.globalAlpha=1;nodes.map((p,i)=>i).sort((a,b)=>proj[b].z-proj[a].z).forEach(i=>{const q=proj[i];const r=(nodes[i].k=='goal'?7:4.5)*q.f*(lit.has(i)?1.4:1);ctx.globalAlpha=hov>=0&&!lit.has(i)?.25:(.55+.45*(1-q.z)/2);ctx.fillStyle=C[nodes[i].k];ctx.beginPath();ctx.arc(q.x,q.y,r,0,7);ctx.fill()});
-    ctx.globalAlpha=1;if(hov>=0){const q=proj[hov];ctx.font='600 13px "Plus Jakarta Sans",sans-serif';const t=nodes[hov].l;const w=ctx.measureText(t).width+16;let x=Math.min(W-w-4,Math.max(4,q.x+10));ctx.fillStyle=css('--ink');ctx.beginPath();ctx.roundRect(x,q.y-30,w,24,8);ctx.fill();ctx.fillStyle=css('--bg');ctx.fillText(t,x+8,q.y-13)}
-    rot+=hov>=0?spd*.15:spd;raf=requestAnimationFrame(draw)};
-  cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let b=-1,bd=196;proj.forEach((q,i)=>{const d=(q.x-mx)**2+(q.y-my)**2;if(d<bd){bd=d;b=i}});hov=b;if(RM)draw1()});
-  cv.addEventListener('pointerleave',()=>{hov=-1});
-  const draw1=()=>{cancelAnimationFrame(raf);draw();cancelAnimationFrame(raf)};
-  if(RM)draw1();else draw();cloudStop=()=>cancelAnimationFrame(raf);
-};
-
 R.wear=()=>{
   const S=DATA.sources[0];
-  return head('Je horloge en je app.','Meer is er niet nodig.',[[pulledNL(),'laatst bijgewerkt'],[String(S.coverage.Workouts),'workouts'],[String(S.coverage.Rusthartslag),'dagen rusthartslag']])+
+  return head('Bronnen',[[pulledNL(),'laatst bijgewerkt']])+
   `<div class="grid">`+
-  card({t:'Garmin',pill:'via intervals.icu',pc:'ok',cls:'c2',body:`<div class="sub" style="margin-bottom:10px">${esc(DATA.device)}, laatste 365 dagen</div><div class="rows" id="c-cov"></div>`})+
-  card({t:'Eten & training',pill:'deze app',pc:'ok',cls:'c2',body:`<p class="empty">Je eten, workouts, doelen en hardloopschema komen rechtstreeks uit de app. Wat je daar logt, staat hier meteen.</p>`})+
+  card({t:'Garmin',pill:'via intervals.icu',cls:'c2',body:`<div class="sub" style="margin-bottom:10px">${esc(DATA.device)}, laatste 365 dagen</div><div class="rows" id="c-cov"></div>`})+
+  card({t:'Eten & training',pill:'deze app',cls:'c2',body:`<p class="empty">Eten, workouts, doelen en hardloopschema.</p>`})+
   `</div>`;
 };
 R.wear.after=()=>{const c=DATA.sources[0].coverage;hbars($('#c-cov'),Object.entries(c).map(([k,v])=>({l:k,v,f:v+' d'})),css('--acc2'))};
 
 /* ---------- shell ---------- */
-const rail=$('#rail');$('#badge').textContent=DATA.profile.initials;
-rail.insertAdjacentHTML('beforeend',SCREENS.map(([k,n])=>`<button class="nav" id="nav-${k}" data-k="${k}" aria-label="${esc(n)}"><svg viewBox="0 0 24 24">${ICON[k]}</svg><span class="tip">${esc(n)}</span></button>`).join(''));
+const rail=$('#rail');
+rail.insertAdjacentHTML('beforeend',SCREENS.map(([k,n])=>`<button class="nav" id="nav-${k}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(n)}</span></button>`).join(''));
 const main=$('#main');
-function countUp(){main.querySelectorAll('.cu').forEach(el=>{const v=+el.dataset.v,d=+el.dataset.d;if(RM||!isFinite(v)){el.textContent=nf(v,d);return}const t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/900),e=1-(1-p)**3;el.textContent=nf(v*e,d);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
-function tilt(){main.querySelectorAll('.card').forEach(c=>{c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',px*100+'%');c.style.setProperty('--my',py*100+'%');if(RM||e.target.closest('canvas'))return;c.style.transform=`perspective(900px) translateY(-4px) rotateX(${(.5-py)*4}deg) rotateY(${(px-.5)*4}deg)`;c.style.boxShadow='0 14px 30px rgba(0,0,0,.09),0 2px 4px rgba(0,0,0,.05)'});c.addEventListener('pointerleave',()=>{c.style.transform='';c.style.boxShadow=''})})}
 function show(k){
-  if(!SCREENS.some(x=>x[0]==k))k='today';if(cloudStop){cloudStop();cloudStop=null}
+  if(!SCREENS.some(x=>x[0]==k))k='today';
   charts.length=0;
-  rail.querySelectorAll('.nav').forEach(b=>b.classList.toggle('on',b.dataset.k==k));
+  rail.querySelectorAll('.nav').forEach(b=>{const op=b.dataset.k==k;b.classList.toggle('on',op);if(op)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   main.innerHTML=`<div class="scr on">${R[k]()}</div>`;
   if(R[k].after)R[k].after();
-  // first draws with animation
-  requestAnimationFrame(()=>{charts.forEach(c=>c.draw(true));main.querySelectorAll('.row .bar i').forEach(i=>i.style.transform=`scaleX(${i.style.getPropertyValue('--w')||0})`)});
-  main.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=RM?'0ms':i*50+'ms';c.classList.add('in')});
-  countUp();tilt();window.scrollTo(0,0);
+  requestAnimationFrame(()=>charts.forEach(teken=>teken()));window.scrollTo(0,0);
   if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
 }
 rail.addEventListener('click',e=>{const b=e.target.closest('.nav');if(b)show(b.dataset.k)});
@@ -655,7 +596,7 @@ rail.addEventListener('click',e=>{const b=e.target.closest('.nav');if(b)show(b.d
 const buur=kant=>rail.querySelector('.on')[kant>0?'nextElementSibling':'previousElementSibling']?.closest('.nav');
 window.Vegen?.start(()=>null,null,{vlak:t=>t.closest('main'),mag:kant=>!!buur(kant),ga:kant=>{
   const b=buur(kant);b.click();
-  rail.scrollTo({left:b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2,behavior:RM?'auto':'smooth'});
+  rail.scrollTo({left:b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }});
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1)||'today');

@@ -19,7 +19,8 @@ const known=o=>Object.fromEntries(EXTRA.filter(([k])=>o[k]!=null).map(([k])=>[k,
 let all=[],byCode=new Map(),own=[],loading=null,ready=false,failed=false;
 // ownId: het gekozen eigen product. edit: wat er openstond toen je op het pennetje tikte, en het eigen product (o) als dat er al is.
 // terug: bij eten dat al is gelogd, wat de terugpijl doet. Anders gaat die terug naar het zoeken.
-let ownId='',edit=null,terug=null,delT=null,mineOpen=false;
+// hand: zelf invullen zonder product.
+let hand=false,ownId='',edit=null,terug=null,delT=null,mineOpen=false;
 let db=null,sel=null,found=[],timer=null,stream=null,scanT=null,scanNo=0,zx=null;
 
 function rows(txt){return txt.split('\n').slice(1).filter(Boolean).map(l=>l.replace(/\r$/,'').split('|'))}
@@ -108,7 +109,7 @@ function search(){
   if(/^[\d\s]{8,18}$/.test(q)){barcode(q.replace(/\s/g,''));return}
   show(match(q));
   $('vown').hidden=false;
-  msg(failed?'De producten laden lukt niet. Controleer je verbinding en typ opnieuw.':found.length?'':ready?'Niets gevonden. Probeer een ander woord of voeg het product zelf toe.':'Producten laden…');
+  msg(failed?'De producten laden lukt niet. Controleer je verbinding en typ opnieuw.':found.length?'':ready?'Niets gevonden. Probeer een ander woord.':'Producten laden…');
 }
 function show(l){
   found=l;$('vmine').hidden=true;
@@ -137,7 +138,7 @@ async function barcode(c){
 
 const vol=o=>(o.brand?o.brand+' ':'')+o.name;
 function pick(o,amt){
-  asked++;ownId=o.own?o.id:'';
+  asked++;hand=false;ownId=o.own?o.id:'';
   sel={code:o.code||'',name:o.name,brand:o.brand||'',k:o.k,p:o.p,c:o.c,f:o.f,s:o.s||0,sl:o.sl||'',ml:!!o.ml,...known(o)};
   clearRes();msg('');$('vnew').hidden=true;$('vq').value='';
   $('vamt').value=nl(amt||sel.s||100);
@@ -147,8 +148,8 @@ function pick(o,amt){
 // Drie standen van het formulier: zoeken, een gekozen product (prod) en dat product aanpassen (bew).
 function stand(){
   const bew=!!edit&&!$('vnew').hidden;
-  $('ff').classList.toggle('prod',!!sel);$('ff').classList.toggle('bew',bew);
-  $('vtit').textContent=bew?'Product aanpassen':terug?'Ingrediënt aanpassen':'Ingrediënt toevoegen';
+  $('ff').classList.toggle('prod',!!sel);$('ff').classList.toggle('hand',hand&&!sel&&!bew);$('ff').classList.toggle('bew',bew);
+  $('vtit').textContent=bew?'Product aanpassen':terug?'Ingrediënt aanpassen':hand&&!sel?'Zelf invullen':'Ingrediënt toevoegen';
   $('vedit').hidden=!sel;
 }
 function drawSel(){
@@ -169,11 +170,10 @@ function calc(){
   showMac();
 }
 // De ringetjes tonen welk deel van de calorieën uit koolhydraten, eiwit en vet komt.
-const VLAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.500 5 5.500 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.500 2C11.500 9 10.500 6 12 3z"/></svg>';
 function showMac(){
   if(!sel)return;
   const g={c:num($('fc').value),p:num($('fp').value),f:num($('ffat').value)},e={c:g.c*4,p:g.p*4,f:g.f*9},som=e.c+e.p+e.f;
-  $('vmac').innerHTML=`<div><i>${VLAM}</i><b>${Math.round(num($('fkcal').value))}</b><span>kcal</span></div>`+[['c','Koolhydr.'],['p','Eiwitten'],['f','Vetten']].map(([k,l])=>{
+  $('vmac').innerHTML=`<div><b>${Math.round(num($('fkcal').value))}</b><span>kcal</span></div>`+[['p','Eiwit'],['c','Koolhydraten'],['f','Vet']].map(([k,l])=>{
     const pc=som?Math.round(e[k]/som*100):0;
     return `<div><i><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/>${pc?`<circle class="vr" cx="24" cy="24" r="21" pathLength="100" stroke-dasharray="${pc} 100"/>`:''}</svg><em>${pc}%</em></i><b>${nl(g[k])} g</b><span>${l}</span></div>`}).join('');
   // Alleen wat bekend is, omgerekend naar de gekozen hoeveelheid.
@@ -186,7 +186,7 @@ const VAKKEN=[['vnk','k'],['vnp','p'],['vnc','c'],['vnf','f'],['vns','s'],...EXT
 // van: het product waar het pennetje bij hoort. o: het eigen product daarvan, als dat er al is.
 function ownForm(code,van,o){
   edit=van?{o,van,sel,ownId,amt:num($('vamt').value)}:null;sel=null;$('vmine').hidden=true;
-  $('vnok').textContent=van?'Product aanpassen':'Product bewaren en gebruiken';
+  $('vnok').textContent='Product opslaan';
   $('vndel').hidden=!o;askDel(false);
   $('vnew').hidden=false;$('vcode').value=code||'';$('vcodew').textContent=code?'Barcode '+code:'';
   $('vnper').textContent='Waarden per 100 '+(van?van.ml?'ml':'gram':'g of ml');
@@ -316,7 +316,7 @@ $('vedit').addEventListener('click',()=>{
 });
 $('vndel').addEventListener('click',delOwn);
 $('vnok').addEventListener('click',saveOwn);
-function los(){sel=null;ownId='';for(const i of['fname','fgr','fkcal','fp','fc','ffat'])$(i).value='';drawSel();offerMine()}
+function los(){hand=false;sel=null;ownId='';for(const i of['fname','fgr','fkcal','fp','fc','ffat'])$(i).value='';drawSel();offerMine()}
 $('vselx').addEventListener('click',()=>{msg('');if(edit)herstel();else if(terug)terug();else{los();$('vq').focus()}});
 $('ff').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -328,7 +328,7 @@ window.Voeding={
   setDb(d){db=d;db.collection('products').onSnapshot(s=>{own=s.docs.map(x=>mk({...x.data(),id:x.id,own:true}))},()=>{})},
   // item: gelogd eten of een favoriet met src (waarden per 100) en amt (hoeveelheid). naar: wat de terugpijl doet.
   open(item,naar){
-    stop();clearTimeout(timer);$('vq').value='';clearRes();msg('');$('vnew').hidden=true;edit=null;ownId='';terug=naar||null;
+    hand=false;stop();clearTimeout(timer);$('vq').value='';clearRes();msg('');$('vnew').hidden=true;edit=null;ownId='';terug=naar||null;
     sel=item&&item.src?{...item.src}:null;
     if(sel)$('vamt').value=nl(item.amt||100);
     drawSel();offerMine();
@@ -340,6 +340,7 @@ window.Voeding={
       try{await db.collection('products').add({code:'',name,ml:false,k:src.k,p:src.p,c:src.c,f:src.f,s:amt})}catch(e){}
     }
   },
+  hand(v){hand=v;clearRes();msg('');$('vnew').hidden=true;stand()},
   meta(){return sel?{src:{...sel},amt:num($('vamt').value)}:{}},
   stop
 };
