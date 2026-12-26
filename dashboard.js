@@ -26,17 +26,19 @@ function inside(saved,screen){
   history.replaceState=()=>{};
   document.addEventListener('DOMContentLoaded',()=>{
     const rail=document.getElementById('rail');
-    if(screen)document.getElementById('nav-'+screen)?.click();
+    const naar=k=>window.toonScherm?window.toonScherm(k):document.getElementById('nav-'+k)?.click();
+    if(screen)naar(screen);
     rail?.querySelector('.on')?.scrollIntoView({inline:'center',block:'nearest'});
-    rail?.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)send({dash:'scherm',k:b.dataset.k})});
+    rail?.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!window.toonScherm)send({dash:'scherm',k:b.dataset.k})});
     // Een link als #plan zou hier de app zelf in het kader openen.
     document.addEventListener('click',e=>{
       const a=e.target.closest('a[href^="#"]');if(!a)return;
-      e.preventDefault();document.getElementById('nav-'+a.getAttribute('href').slice(1))?.click();
+      e.preventDefault();naar(a.getAttribute('href').slice(1));
     });
     let btn=null;
     window.gewicht=()=>send({dash:'gewicht'});
     window.manualCheck=b=>{btn=b;b.textContent='Kijken…';send({dash:'ververs'})};
+    addEventListener('message',e=>{if(e.source===parent&&e.data?.dash==='toon')naar(e.data.k)});
     addEventListener('message',e=>{if(e.source===parent&&btn&&e.data?.dash==='antwoord')btn.textContent=e.data.tekst});
   });
 }
@@ -134,10 +136,10 @@ function render(){
   $('dset').hidden=$('doff').hidden=!!eigen||!link;
   if(eigen)delete $('dform').dataset.open;
   $('dform').hidden=!!eigen||(!!link&&!$('dform').dataset.open);
-  $('dhelp').textContent=geenSheet?'Koppel eerst je Google Sheet. Dat doe je bovenaan Eten, bij Instellingen.':'Je Google Sheet heeft nog een ouder script. Zet daar het nieuwe script in, dan verschijnt je dashboard hier vanzelf. Tot die tijd kun je de link van je losse dashboard plakken.';
+  $('dhelp').textContent=geenSheet?'Koppel eerst je Google Sheet. Dat doe je bovenaan Vandaag, bij Instellingen.':'Je Google Sheet heeft nog een ouder script. Zet daar het nieuwe script in, dan verschijnen je cijfers hier vanzelf. Tot die tijd kun je de link van je losse dashboard plakken.';
   $('dhelp').hidden=!geenSheet&&!oud;
   if(page&&!frame){
-    frame=document.createElement('iframe');frame.id='dframe';frame.title='2027 dashboard';frame.setAttribute('sandbox','allow-scripts');
+    frame=document.createElement('iframe');frame.id='dframe';frame.title='Cijfers';frame.setAttribute('sandbox','allow-scripts');
     document.querySelector('.dash').append(frame);
   }
   if(frame)frame.hidden=!$('dform').hidden;
@@ -157,7 +159,7 @@ async function load(url){
   return t;
 }
 async function eerst(){
-  if(!garmin)say('Dashboard ophalen…');
+  if(!garmin)say('Cijfers ophalen…');
   await haal();
   if(oud||geenSheet)return'';
   await stuur();
@@ -188,7 +190,7 @@ function refresh(tik){
     render();
     if(!link){checked=Date.now();say('');return''}
     const from=link;
-    if(!page)say('Dashboard ophalen…');
+    if(!page)say('Cijfers ophalen…');
     try{
       const t=await load(from);
       if(link!==from)return'';
@@ -203,19 +205,20 @@ function refresh(tik){
       return net?'Geen verbinding':'Laden mislukt';
     }
   })().finally(()=>{
-    busy=null;zelf=false;tijd();
-    if(geenSheet&&!garmin){$('gwst').textContent='Je gewicht blijft alleen op dit toestel. Koppel je Google Sheet bij Eten om het te bewaren en je Garmin-gewichten te zien.';$('gwst').hidden=false}
+    busy=null;zelf=false;tijd();dispatchEvent(new Event('cijfers'));
+    if(geenSheet&&!garmin){$('gwst').textContent='Je gewicht blijft alleen op dit toestel. Koppel je Google Sheet bij Instellingen om het te bewaren en je Garmin-gewichten te zien.';$('gwst').hidden=false}
     if(gOn){if(!zelfGetypt&&!$('gwkg').value)kiesDag($('gwdate').value||vandaag());tekenGewicht()}
   });
   tijd();return busy;
 }
 const maybe=()=>{if((on||gOn||Object.keys(wacht).length)&&!document.hidden&&Date.now()-checked>EVERY)refresh()};
+const bewaarLijst=o=>put(STORE,JSON.stringify(Object.fromEntries(Object.entries(o).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
 addEventListener('message',async e=>{
   const f=frame?.contentWindow,d=e.data;if(!f||e.source!==f||!d)return;
   if(d.dash==='opslag'&&d.saved&&typeof d.saved==='object'){
     // Elke dag heeft een eigen lijstje. Alleen de laatste blijven staan.
-    put(STORE,JSON.stringify(Object.fromEntries(Object.entries(d.saved).map(([k,v])=>[k,String(v)]).sort(([a],[b])=>a<b?-1:1).slice(-30))));
-  }else if(d.dash==='gewicht')$('tab-gewicht').click();
+    bewaarLijst(d.saved);
+  }else if(d.dash==='gewicht')location.hash='gewicht';
   else if(d.dash==='scherm'){screen=String(d.k);adres()}
   else if(d.dash==='ververs'){const tekst=await refresh(true);frame?.contentWindow?.postMessage({dash:'antwoord',tekst},'*')}
 });
@@ -352,6 +355,19 @@ function herstel(){
 }
 maybe();vanzelf();
 // Het gekozen scherm staat in het adres, zodat je na opnieuw laden op hetzelfde scherm terugkomt.
-const adres=()=>{if(on&&screen)try{history.replaceState(null,'','#dashboard/'+screen)}catch(e){}};
-window.Dashboard={herstel,vergeet,kracht:(dag,workouts)=>window.Horloge.open({act:garmin?.act,klaar,workouts,dag,vandaag:vandaag()}),gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;adres();try{await bouw()}catch(e){}render();maybe()}};
+const adres=()=>{if(on&&screen)try{history.replaceState(null,'',screen==='index'?'#dashboard':'#dashboard/'+screen)}catch(e){}};
+// Voor het startscherm: herstel, slaap, gewicht en de checklist van vandaag.
+let lijfOp='',lijfWas={};
+function lijf(){
+  const d=vandaag(),m=metingen().pop(),k=d+garmin?.op,s=saved()['checklist-'+d];
+  if(garmin?.garmin&&lijfOp!==k){
+    const g=window.Gegevens.maak({garmin});lijfOp=k;
+    lijfWas={titel:g.hersteltitel,score:(g.garmin_readiness||g.readiness).score,slaap:Math.round((g.daily.sleep_h.at(-1)||0)*10)/10,lijst:g.profile.checklist};
+  }
+  let vink={};try{vink=JSON.parse(s)||{}}catch(e){}
+  return{...lijfWas,vink,kg:m&&nl(m.kg),kgDag:m?.d};
+}
+function vink(i,aan){const o=saved(),k='checklist-'+vandaag();let v={};try{v=JSON.parse(o[k])||{}}catch(e){}v[i]=aan;bewaarLijst({...o,[k]:JSON.stringify(v)})}
+function kies(k){screen=k;frame?.contentWindow?.postMessage({dash:'toon',k},'*')}
+window.Dashboard={lijf,vink,kies,herstel,vergeet,kracht:(dag,workouts)=>window.Horloge.open({act:garmin?.act,klaar,workouts,dag,vandaag:vandaag()}),gewicht(v){if(v&&!gOn)kiesDag(vandaag());gOn=v;if(v){tekenGewicht();maybe()}},async show(v){on=v;if(!v)return;adres();try{await bouw()}catch(e){}render();maybe()}};
 }

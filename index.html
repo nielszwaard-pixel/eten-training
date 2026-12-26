@@ -92,8 +92,19 @@ body[data-tab=training] .eat,body[data-tab=eten] .trn{display:none!important}
 @media(max-width:360px){.tabs button{padding:0;font-size:12px}}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--acc)}
-body:is([data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
-.gew .dbar{max-width:var(--kolom);margin:0 auto}
+body:is([data-tab=vandaag],[data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-tab=vandaag])>.van,body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
+:is(.gew,.van) .dbar{max-width:var(--kolom);margin:0 auto}
+.terug{display:flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;padding:0 8px 0 0;color:var(--acc);font-weight:600}
+.gew .terug{margin:-8px 0 0}
+.vanin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}
+.vanin .card{margin-bottom:12px}
+.veten{display:flex;align-items:center;gap:12px}
+.vt{flex:1;border:0;background:none;padding:0;text-align:left;color:inherit;min-height:44px}
+.vt b{display:block;font-size:28px;font-weight:700;line-height:1.1}.vt span{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.vbar{height:8px;border-radius:8px;background:var(--spoor);margin:12px 0 8px;overflow:hidden}.vbar i{display:block;height:100%;border-radius:8px;background:var(--balk)}.vbar .over{background:var(--over)}
+.veten .pri{flex:none;border:0;min-height:48px;border-radius:var(--rb);padding:0 16px;font-weight:600}
+.veiw{color:var(--mut);font-size:14px}
+.pijl{flex:none;color:var(--mut)}
 .gewin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}
 .gwf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 8px}
 .gwf .btns,.gwf .hint{grid-column:1/-1}.gwf .btns{margin-top:12px}
@@ -119,7 +130,7 @@ body:is([data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-t
 .dk{display:block;width:100%;border:0;border-radius:var(--rk);box-shadow:var(--schaduw);background:var(--card);padding:0;margin-bottom:12px;text-align:left;overflow:hidden}
 .dkk{display:flex;align-items:center;gap:12px;width:100%;min-height:76px;border:0;background:none;padding:12px 16px;text-align:left}
 .dkt{flex:1}.dkt b{display:block;font-size:18px;font-weight:700;line-height:1.25}.dkt span{display:block;color:var(--mut);font-size:14px;margin-top:2px}
-.dkk i{flex:none;font-style:normal;font-weight:600;font-size:16px;border-radius:var(--rb);padding:10px 16px;background:var(--tint);color:var(--acc)}
+.dkk i{white-space:nowrap;flex:none;font-style:normal;font-weight:600;font-size:16px;border-radius:var(--rb);padding:10px 16px;background:var(--tint);color:var(--acc)}
 /* Alleen de eerste kaart van de dag heeft de gevulde knop. */
 #wlist .dk:first-child .dkk i{background:var(--acc);color:var(--opacc)}
 .dkk .okw{flex:none}.dkk .okw svg{width:32px;height:32px}
@@ -391,6 +402,7 @@ body[data-tab=training] main>*{grid-column:1}body[data-tab=training] main>.note{
 body[data-tab=training] main>:is(#week7,#spg){grid-column:2}#week7{grid-row:2/span 5}#spg{grid-row:7}
 .gewin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}
 .gewin>*{grid-column:1}.gewin>.card:last-child{grid-column:2;grid-row:1/span 4}
+.vanin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
 .wks{margin-right:0;padding-right:0;flex-wrap:wrap}.wks button{flex:0 0 calc(50% - 6px)}
 }
 .top{padding-top:calc(12px + env(safe-area-inset-top))}
@@ -444,11 +456,15 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <div id="week" class="week"></div>
   </section>
 </main>
-<section class="dash" aria-label="Dashboard">
-  <div class="dbar"><h2>Dashboard</h2><button type="button" id="dref" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button><button type="button" id="dset" aria-label="Dashboard koppelen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg></button></div>
+<section class="van" aria-label="Vandaag">
+  <div class="dbar"><h2>Vandaag</h2><button type="button" id="vgear" aria-label="Instellingen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+  <div class="vanin"><div id="vdoen"></div><div id="vlijf"></div></div>
+</section>
+<section class="dash" aria-label="Cijfers">
+  <div class="dbar"><h2>Cijfers</h2><button type="button" id="dref" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button><button type="button" id="dset" aria-label="Los dashboard koppelen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 6 0l4-4a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-4 4a4 4 0 0 0 6 6l1-1"/></svg></button></div>
   <p id="dmsg" class="note" role="status" hidden></p>
   <form id="dform" class="card" hidden>
-    <h2>Dashboard</h2>
+    <h2>Cijfers</h2>
     <p id="dhelp" class="hint"></p>
     <label for="dlink">Link van je losse dashboard</label><input type="url" id="dlink" placeholder="https://" autocomplete="off" autocapitalize="off" required>
     <p id="dhint" class="hint" role="status" hidden></p>
@@ -458,6 +474,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <section class="gew" aria-label="Gewicht">
   <div class="dbar"><h2>Gewicht</h2></div>
   <div class="gewin">
+    <button type="button" class="terug" id="gwterug"></button>
     <p id="gwst" class="note" role="status" hidden></p>
     <form id="gw" class="card gwf" novalidate>
       <div><label for="gwkg">Gewicht (kg)</label><input type="text" inputmode="decimal" id="gwkg" autocomplete="off"></div>
@@ -475,10 +492,10 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
   </div>
 </section>
 <nav class="tabs" role="tablist" aria-label="Onderdelen">
-  <button type="button" role="tab" id="tab-eten" data-tab="eten" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-4 4-4 8h4"/></svg>Eten</button>
+  <button type="button" role="tab" id="tab-vandaag" data-tab="vandaag" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM9 20v-6h6v6"/></svg>Vandaag</button>
+  <button type="button" role="tab" id="tab-eten" data-tab="eten" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-4 4-4 8h4"/></svg>Eten</button>
   <button type="button" role="tab" id="tab-training" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Training</button>
-  <button type="button" role="tab" id="tab-dashboard" data-tab="dashboard" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>Dashboard</button>
-  <button type="button" role="tab" id="tab-gewicht" data-tab="gewicht" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 10a7 7 0 0 1 10 0l-2.500 2.500a3.500 3.500 0 0 0-5 0zM12 11V8.500"/></svg>Gewicht</button>
+  <button type="button" role="tab" id="tab-dashboard" data-tab="dashboard" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg>Cijfers</button>
 </nav>
 <div id="flow" class="flow" hidden role="dialog" aria-modal="true" aria-labelledby="flt">
   <div class="flh"><button type="button" class="ib" id="flback" aria-label="Terug naar overzicht">‹</button><h2 id="flt">Set</h2><span style="width:44px"></span></div>
@@ -1175,18 +1192,54 @@ function vulKracht(id){
 }
 addEventListener('horloge',()=>renderDag());
 // De workouts van de gekozen dag. Een kaart opent pas na een tik.
-function renderDag(){
-  const d=ds(cur),tw=work.filter(x=>x.date===d).sort((a,b)=>(a.ts||0)-(b.ts||0)),bezig=tw.filter(x=>x.live),af=tw.filter(x=>!x.live);
+function dagKaarten(d){
+  const tw=work.filter(x=>x.date===d).sort((a,b)=>(a.ts||0)-(b.ts||0)),bezig=tw.filter(x=>x.live),af=tw.filter(x=>!x.live);
   const nog=weekDag(d).filter(x=>x.p&&!x.ok&&!bezig.some(w=>gelijk(w.name,x.t)));
   const l=bezig.map(w=>{const e=w.exercises||[],n=e.filter(x=>x.done).length;return kaart(`data-wi="${esc(w.id)}"`,'Vervolg',kleur(e),w.name||w.type,n+' van '+e.length+(e.length===1?' oefening':' oefeningen')+' gedaan','<i>Vervolg</i>')})
     .concat(nog.map(x=>{const t=tpls.find(y=>gelijk(y.name,x.t));return t?kaart(`data-start="${esc(t.id)}" data-plan="${esc(x.p)}"`,'Open',kleur(t.exercises),t.name,watErin(t.exercises||[]),'<i>Open</i>'):kaart(`data-pli="${esc(x.p)}" data-soort="plan" data-plan="${esc(x.p)}"`,'Open',kleur(),x.t,'Deze workout staat niet meer bij Mijn workouts','')}))
     .concat(af.map(w=>kaart(`data-wi="${esc(w.id)}"`,'Workout afgerond:',w.type==='Hardlopen'?'var(--acc)':kleur(w.exercises),w.name||w.type,['Afgerond',num(w.min)?r(w.min)+' min':'',/^[\d,]+ k?m$/.test(w.note||'')?w.note:'',num(w.kcal)?r(w.kcal)+' kcal':''].filter(Boolean).join(' · '),'<span class="okw">'+ICON.check+'</span>')))
     .concat(horlogeKracht(d).map(a=>kaart(`data-hk="${esc(a.id)}"`,'Vul in:','#51647c','Kracht op je horloge',[a.min+' min',a.kcal?a.kcal+' kcal':'','nog niet ingevuld'].filter(Boolean).join(' · '),'<i>Vul in</i>')));
-  $('wlist').innerHTML=l.join('')||(runs.some(x=>x.date===d)?'':'<p class="dleeg">Niets gepland. Kies hieronder een workout.</p>');
+  return l.join('');
+}
+function renderDag(){
+  const d=ds(cur);
+  $('wlist').innerHTML=dagKaarten(d)||(runs.some(x=>x.date===d)?'':'<p class="dleeg">Niets gepland. Kies hieronder een workout.</p>');
+  renderVandaag();
 }
 let runOpen='';
+const dagRuns=d=>runs.filter(x=>x.date===d&&!work.some(w=>w.date===d&&window.Horloge.telt(w,x)));
+// Het startscherm. Het toont altijd vandaag, want setTab zet de gekozen dag dan terug.
+const PIJL='<svg class="pijl" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+// Het eetmoment dat nu aan de beurt is. Staat daar al iets, dan het eerste lege tussendoortje.
+function nuMoment(tf){
+  const u=new Date().getHours(),leeg=k=>!tf.some(x=>(x.meal||'snack')===k),m=u<11?'ontbijt':u<16?'lunch':u<22?'diner':'snack';
+  return [m,'snack','snack2','snack3'].find(leeg)||'snack3';
+}
+function renderVandaag(){
+  if(document.body.dataset.tab!=='vandaag')return;
+  const d=ds(today()),tf=food.filter(x=>x.date===d),som=k=>tf.reduce((a,x)=>a+num(x[k]),0);
+  const verbrand=work.filter(x=>x.date===d).reduce((a,x)=>a+num(x.kcal),0),doel=num(cfg.goal)+(cfg.addBurn?verbrand:0),op=som('kcal'),over=doel-op;
+  const m=nuMoment(tf),l=window.Dashboard?.lijf()||{};
+  const kracht=dagKaarten(d)+dagRuns(d).map(x=>kaart(`data-runopen="${esc(x.id)}"`,'Open',"var(--acc)",x.name,runSub(x),'<i>Open</i>')).join('');
+  const straks=runs.filter(x=>x.date>d).sort(byDate)[0],morgen=straks&&straks.date===ds(addD(today(),1));
+  $('vdoen').innerHTML=(kracht||kaart('data-naar="training"','Naar Training:','','Niets gepland','Kies een workout bij Training',PIJL))+
+    `<section class="card"><div class="veten"><button type="button" class="vt" data-naar="eten"><b>${doelOk?dz(Math.abs(over)):'–'}</b><span>${over>=0?'kcal over':'kcal te veel'}${doelOk?' van '+dz(doel):''}</span></button><button type="button" class="pri" data-m="${m}">+ ${esc(MEALS.find(x=>x[0]===m)[1])}</button></div><div class="vbar"><i class="${over<0?'over':''}" style="width:${Math.min(100,op/Math.max(1,doel)*100)}%"></i></div><div class="veiw">${doelOk?'Eiwit '+r(som('p'))+' / '+r(cfg.p)+' g':''}</div></section>`;
+  $('vlijf').innerHTML=(l.titel?kaart('data-cijfer="health"','Slaap en herstel:','',l.titel,[l.score+' van 100',l.slaap?String(l.slaap).replace('.',',')+' u slaap':''].filter(Boolean).join(' · '),PIJL):'')+
+    kaart('data-naar="gewicht"','Gewicht:','',l.kg?l.kg+' kg':'Gewicht',!l.kg?'Nog niet ingevuld':l.kgDag===d?'Gewogen vandaag':'Gewogen op '+dayTxt(l.kgDag),`<i>${l.kgDag===d?'Wijzig':'Invullen'}</i>`)+
+    (straks?kaart('data-runs="1"','Hardloopschema:','',(morgen?'Morgen: ':'')+(morgen?straks.name.replace(/^./,c=>c.toLowerCase()):straks.name),[morgen?'':dayTxt(straks.date),num(straks.km)?km(straks.km):straks.kind].filter(Boolean).join(' · '),PIJL):'')+
+    (l.lijst?.length?`<section class="card"><h2>Checklist</h2>${l.lijst.map((x,i)=>`<label class="chk"><input type="checkbox" data-vink="${i}"${l.vink[i]?' checked':''}> ${esc(x)}</label>`).join('')}</section>`:'');
+}
+// Een training openen gebeurt op het scherm Training. Daarna doet de gewone knop zijn werk.
+document.querySelector('.van').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+  if(x.naar){setTab(x.naar);render()}
+  else if(x.cijfer){window.Dashboard?.kies(x.cijfer);setTab('dashboard')}
+  else if(x.start||x.wi||x.hk||x.pli||x.runopen){setTab('training');if(x.runopen)runOpen='';render()}
+},true);
+document.querySelector('.van').addEventListener('change',e=>{const i=e.target.dataset.vink;if(i!==undefined)window.Dashboard?.vink(+i,e.target.checked)});
+addEventListener('cijfers',()=>renderVandaag());
 function renderRun(){
-  const d=ds(cur),l=runs.filter(x=>x.date===d&&!work.some(w=>w.date===d&&window.Horloge.telt(w,x)));
+  const l=dagRuns(ds(cur));
   $('runday').innerHTML=l.map(x=>{const o=runOpen===x.id;return `<div class="dk"><button type="button" class="dkk" data-runopen="${esc(x.id)}" aria-expanded="${o}" style="--k:var(--acc)"><span class="dkt"><b>${esc(x.name)}</b><span>${esc(runSub(x))}</span></span><i>${o?'Sluiten':'Open'}</i></button>${o?`<div class="rb run"><ol>${steps(x.plan).map(s=>'<li>'+esc(s)+'</li>').join('')}</ol>${x.date<=ds(today())?`<div class="btns"><button type="button" class="pri" data-rundone="${esc(x.id)}">Training afronden</button></div>`:''}</div>`:''}</div>`}).join('');
 }
 function openRuns(){
@@ -1455,7 +1508,7 @@ function go(d){cur=d;if(live&&live.date!==ds(d))undock();render();subRange()}
 
 // Een open venster houdt de focus vast: de rest van de app doet dan niet mee, en bij sluiten kom je terug waar je was.
 let vanaf=null;
-const achter=dicht=>document.querySelectorAll('body>:is(.top,main,.tabs,.dash,.gew,#flow)').forEach(e=>{e.inert=dicht});
+const achter=dicht=>document.querySelectorAll('body>:is(.top,main,.tabs,.van,.dash,.gew,#flow)').forEach(e=>{e.inert=dicht});
 function open(id){
   Vegen.weg(true);
   if($('ov').hidden)vanaf=document.activeElement;
@@ -1732,15 +1785,24 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)dis
 $('prev').onclick=()=>go(addD(cur,-1));
 $('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
-$('gear').onclick=openSet;
+$('gear').onclick=$('vgear').onclick=openSet;
 function setTab(t){
-  t=String(t).split('/')[0];if(!['training','dashboard','gewicht'].includes(t))t='eten';
+  t=String(t).split('/')[0];if(!['eten','training','dashboard','gewicht'].includes(t))t='vandaag';
+  const was=document.body.dataset.tab;
+  if(t==='gewicht'&&was!==t){const v=was==='vandaag';$('gwterug').dataset.terug=v?'vandaag':'dashboard';$('gwterug').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>'+(v?'Vandaag':'Alle cijfers')}
   document.body.dataset.tab=t;
-  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===t))});
+  // De meldingen over een update en over de Sheet horen bij het scherm dat je ziet.
+  if(t==='vandaag')document.querySelector('.van .dbar').after($('upd'),$('note'));else document.querySelector('main').prepend($('upd'),$('note'));
+  if(t==='vandaag'&&ds(cur)!==ds(today()))go(today());
+  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===(t==='gewicht'?'dashboard':t)))});
   if(location.hash.split('/')[0]!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}
   scrollTo(0,0);window.Dashboard?.show(t==='dashboard');window.Dashboard?.gewicht(t==='gewicht');
 }
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){setTab(b.dataset.tab);render()}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+  // Nog een keer op Cijfers tikken brengt je terug naar het overzicht.
+  if(b.dataset.tab==='dashboard'&&document.body.dataset.tab!=='vandaag'&&b.getAttribute('aria-selected')==='true')window.Dashboard?.kies('index');
+  setTab(b.dataset.tab);render()});
+$('gwterug').onclick=()=>{setTab($('gwterug').dataset.terug);render()};
 addEventListener('hashchange',()=>{setTab(location.hash.slice(1));render()});
 setTab(location.hash.slice(1));
 

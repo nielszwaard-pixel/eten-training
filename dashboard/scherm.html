@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Dashboard</title>
+<title>Cijfers</title>
 <style>
 /*FONT*/
 :root{color-scheme:light dark;
@@ -27,7 +27,13 @@ button{font:inherit;color:inherit}
 .nav.on{background:color-mix(in srgb,var(--acc) 7%,transparent);color:var(--acc)}
 button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .nav:focus-visible{outline-offset:-2px}
-@media(min-width:1000px){.rail{position:fixed;inset:0 auto 0 0;width:212px;flex-direction:column;padding:12px;border-bottom:0;border-right:1px solid var(--line)}.nav svg{display:block}}
+.rail{display:none}
+.terug{display:flex;align-items:center;gap:4px;min-height:44px;border:0;background:none;padding:0 8px 0 0;margin-top:-12px;color:var(--acc);font:inherit;font-weight:600;cursor:pointer}
+.subs{display:flex;gap:4px;margin:0 0 12px}
+.subs .nav.on{background:var(--card)}
+.ond{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;border:0;background:none;padding:8px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.ond+.ond{border-top:1px solid var(--line)}.ond span{flex:1}.ond b{display:block;font-size:18px;font-weight:700;line-height:1.3}.ond small{display:block;font-size:14px;color:var(--mute)}.ond svg{flex:none;color:var(--mute)}
+@media(min-width:1000px){.terug{display:none}.rail{display:flex;position:fixed;inset:0 auto 0 0;width:212px;flex-direction:column;padding:12px;border-bottom:0;border-right:1px solid var(--line)}.nav svg{display:block}}
 main{touch-action:pan-y;min-height:calc(100vh - 53px);padding:16px 16px 32px}
 @media(min-width:1000px){main{margin-left:212px;padding:20px 24px 32px}}
 .scr{display:none}.scr.on{display:block}
@@ -252,7 +258,6 @@ const marathon=A.filter(x=>x.sport=='run'&&x.km>41.5)[0];
 
 /* ---------- screens ---------- */
 const ICON={
-today:'<path d="M4 11l8-7 8 7v9H4z"/><path d="M9 20v-6h6v6"/>',
 strength:'<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',
 health:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/><path d="M5 12h3l2-3 3 6 2-3h4"/>',
 workouts:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
@@ -262,9 +267,12 @@ plan:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 14h2M
 race:'<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
 year:'<rect x="3" y="4" width="5" height="5" rx="1"/><rect x="10" y="4" width="5" height="5" rx="1"/><rect x="17" y="4" width="4" height="5" rx="1"/><rect x="3" y="11" width="5" height="5" rx="1"/><rect x="10" y="11" width="5" height="5" rx="1"/><rect x="3" y="18" width="5" height="3" rx="1"/>',
 memory:'<circle cx="12" cy="12" r="2"/><circle cx="5" cy="6" r="1.5"/><circle cx="19" cy="7" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="17" r="1.5"/><path d="M6.2 7l4.4 3.8M17.8 8l-4.5 2.9M7.2 17l3.4-3.6M16.8 16l-3.4-2.7"/>',
+gewicht:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 10a7 7 0 0 1 10 0l-2.5 2.5a3.5 3.5 0 0 0-5 0zM12 11V8.5"/>',
 wear:'<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6l1-3h4l1 3M9 18l1 3h4l1-3M12 10v2.5l1.5 1"/>'};
-const SCREENS=[
-['today','Vandaag'],['strength','Kracht'],['health','Gezondheid'],['workouts','Workouts'],['analyzer','Runs'],['nutrition','Voeding'],['plan','Hardloopschema'],['race','Race'],['year','Jaar'],['memory','Doelen'],['wear','Bronnen']].filter(([k])=>(k!='race'||DATA.races.some(x=>x.date>=DATA.today))&&(k!='plan'||DATA.plan.sessions.length));
+// Onderwerpen op het overzicht, elk met een of meer schermen.
+const TOPICS=[['strength','Kracht',[['strength']]],['plan','Hardlopen',[['plan','Schema'],['analyzer','Runs'],['race','Race']]],['nutrition','Voeding',[['nutrition']]],['health','Slaap en herstel',[['health']]],['gewicht','Gewicht',[]],['workouts','Alle trainingen',[['workouts','Laatste weken'],['year','Jaar']]],['memory','Doelen en notities',[['memory']]],['wear','Bronnen',[['wear']]]]
+  .map(([k,n,l])=>[k,n,l.filter(([s])=>(s!='race'||DATA.races.some(x=>x.date>=DATA.today))&&(s!='plan'||DATA.plan.sessions.length))]);
+const SCREENS=TOPICS.flatMap(x=>x[2].map(s=>s[0]));
 
 const APP=DATA.app||{food:[],workouts:[],targets:null};
 const appDay=d=>APP.food.filter(x=>x.d==d);
@@ -287,45 +295,34 @@ const lijfCharts=n=>{
   if(last(D.stress,n).some(v=>v!=null))lineChart($('#c-stress'),{labels:l,series:[{name:'Gemiddelde stress',vals:last(D.stress,n),color:css('--acc')}],refs:gem?[{v:gem,label:'gem. '+Math.round(gem)}]:[],ticks:n>14?5:3});
 };
 const R={};
-R.today=()=>{
-  const tz=lastRun;const wkMin=weekActs.reduce((a,x)=>a+x.min,0);
-  const wk=weeks(1)[0];const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
-  const prev=weeks(9).slice(0,8);const avg8=avg(prev.map(w=>w.min));
-  const lw=A[0];if(!lw)return head('Nog geen trainingen gevonden');
-  const z=lw.z||[];const zt=z.reduce((a,b)=>a+b,0);
+const herstelKaart=()=>{
   const has=hoofd!=null;const verdict=has&&{PRIME:['Uitstekend','ok'],HIGH:['Hoog','ok'],MODERATE:['Gemiddeld','ok'],LOW:['Laag','warn'],POOR:['Slecht','bad'],go_hard:['Klaar om hard te gaan','ok'],normal:['Normaal','ok'],easy:['Rustig aan','warn'],rest:['Rust','bad']}[oordeel]||['','ok'];
-  return head(!has?'Nog geen herstelcijfers van vandaag':({PRIME:'Herstel is top',HIGH:'Je herstel is goed',MODERATE:'Je herstel is redelijk',LOW:'Doe vandaag rustig aan',POOR:'Je lijf vraagt om rust',go_hard:'Herstel is top',normal:'Herstel is op koers',easy:'Doe vandaag rustig aan',rest:'Je lijf vraagt om rust'})[oordeel]||'Je herstel vandaag',[[nf(D.hrv[idx[TODAY]])+' ms','HRV'],[nf(D.rhr[idx[TODAY]])+' bpm','rusthartslag'],[nf(sleepLast,1)+' u','slaap']])+
-  `<div class="grid">`+
-  (!has?'':card({t:gr?'Training Readiness':'Readiness, eigen berekening',pill:verdict[0],pc:verdict[1],big:hoofd,unit:'/ 100',cls:'r2',body:`${gr?garminRows()+(rd.score==null?'':`<div class="sub" style="margin-top:16px"><b>Eigen berekening: ${rd.score}</b> / 100</div>`):''}${rd.score==null?'':`<div class="rows">${ownRows()}</div><div class="note">Rond de 50 is normaal voor jou.${gr?` Garmins score is van ${gr.time}.`:' De score van Garmin is nog niet binnen, die komt rond 8, 12 en 18 uur.'}</div>`}`}))+
-  (!race?'':card({t:'Tot je race',pill:race.name.replace(/^NN /,''),big:daysToRace,unit:'dagen',body:`<div class="sub">${fdl(race.date)} ${race.date.slice(0,4)}${goalT?` · doel ${goalT} · ${pace(race.goal_s/race.dist_km)} /km`:''}</div>`}))+
-  card({t:'Volgende run',pill:nextS?(nextS.d==TODAY?'vandaag':fdl(nextS.d)):'klaar',big:nextS?nextS.km:null,dec:1,unit:'km',body:nextS?`<div class="sub"><b>${esc(nextS.n)}</b></div><p class="empty" style="margin-top:6px">${esc(nextS.desc)}</p><div class="sub"><a href="#plan" style="display:inline-flex;align-items:center;min-height:44px;color:var(--acc);font-weight:600">Naar je hardloopschema</a></div>`:'<p class="empty">Schema klaar.</p>'})+
-  card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} training${weekActs.length==1?'':'en'} sinds maandag</div><div class="ch" id="c-week"></div>`})+
-  (lw.src=='app'?card({t:'Laatste workout',pill:fdl(lw.d),big:lw.app.sets,unit:'sets',body:`<div class="sub">${esc(lw.name)} · uit je app${lw.min?' · '+hm(lw.min):''}</div><div class="note">${esc(lw.app.list.join(', '))}</div><div class="note">Nog niet in Garmin.</div>`}):
-  card({t:'Laatste workout',pill:fdl(lw.d),big:Math.round(lw.min),unit:'min',body:`<div class="sub">${esc(lw.name)}${lw.name.toLowerCase()==sname(lw.sport).toLowerCase()?'':' · '+sname(lw.sport)}${lw.km?' · '+nf(lw.km,1)+' km':''} ${lw.hr?` · gem. ${lw.hr} bpm · max ${lw.maxhr} bpm`:''}</div>${zt?`<div class="rows" style="margin-top:12px">${z.slice(0,5).map((v,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+hm(v/60)+' · '+nf(v/zt*100)+'%')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${v/zt};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${hm(v/60)}</span></div>`).join('')}</div>`:''}<div class="note">${tz?`Laatste run: ${fdl(tz.d)}, ${nf(tz.km,1)} km in ${hm(tz.min)}, ${pace(tz.min*60/tz.km)} /km.`:''}</div>`}))+
-  card({t:'Gewicht',pill:!wNow?'':!wOld?fd(wNow[0]):(wNow[1]-wOld[1]>0?'+':'')+nf(wNow[1]-wOld[1],1)+' kg sinds '+fd(wOld[0]),big:wNow&&wNow[1],dec:1,unit:'kg',cls:'c2',body:`${wNow?`<div class="sub">Laatste weging ${fdl(wNow[0])}</div><div class="ch" id="c-w"></div>`:'<p class="empty">Nog geen gewicht bekend.</p>'}<button class="btn" type="button" onclick="gewicht()" style="margin-top:12px">Gewicht invullen</button>`})+
-  (!DATA.profile.checklist.length?'':card({t:'Dagelijkse checklist',pill:'',cls:'r2',body:`<div id="cl"></div><div class="note">${esc(DATA.profile.bedtekst||'')}</div>`}))+
-  card({t:'Slaap vannacht',pill:sleepLast==null?'nog niet binnen':sleepLast>=8?'Doel gehaald':'Onder 8 u',pc:sleepLast==null?'':sleepLast>=8?'ok':'warn',big:sleepLast,dec:1,unit:'uur',body:`<div class="sub">Slaapscore ${D.sleep_score[idx[TODAY]]??'-'} · normaal ${nf(sleep28,1)} u</div>${sg(TODAY)?`<div class="note" style="margin-top:4px">${tNL(sg(TODAY).start)} tot ${tNL(sg(TODAY).end)} · diep ${hm(sg(TODAY).deep/60)} · REM ${hm(sg(TODAY).rem/60)} · wakker ${hm(sg(TODAY).awake/60)}</div>`:''}<div class="ch" id="c-s7"></div>`})+
-  bbCard('')+stCard('')+
-  card({t:'Stappen vandaag',pill:stepsNow==null?'nog niet binnen':'loopt nog op',big:stepsNow,unit:'/ 10.000',body:`<div class="ch" id="c-st7"></div>`})+
-  voedKaart('')+
-  `</div>`;
+  return (!has?'':card({t:gr?'Training Readiness':'Readiness, eigen berekening',pill:verdict[0],pc:verdict[1],big:hoofd,unit:'/ 100',cls:'r2',body:`${gr?garminRows()+(rd.score==null?'':`<div class="sub" style="margin-top:16px"><b>Eigen berekening: ${rd.score}</b> / 100</div>`):''}${rd.score==null?'':`<div class="rows">${ownRows()}</div><div class="note">Rond de 50 is normaal voor jou.${gr?` Garmins score is van ${gr.time}.`:' De score van Garmin is nog niet binnen, die komt rond 8, 12 en 18 uur.'}</div>`}`}));
 };
-R.today.after=()=>{
-  if(!A.length)return;
-  lijfCharts(14);
-  const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
-  const sports=[...new Set(A.map(x=>x.sport))];
-  barChart($('#c-week'),{labels:wkDays,stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wkDays.map(d=>actsIn(d,d).filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)),fmt:v=>Math.round(v)+' min'})).filter(st=>st.vals.some(v=>v)),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>Math.round(v)+' min',zeroMark:true,max:60});
-  const ws=W.filter(x=>x[0]>=addD(TODAY,-200));
-  if(ws.length)lineChart($('#c-w'),{labels:ws.map(x=>x[0]),series:[{name:'Gewicht',vals:ws.map(x=>x[1]),color:css('--acc'),dots:true,fmt:v=>nf(v,1)+' kg'}],dec:1,connect:true});
-  const s7=last(D.days,7);
-  barChart($('#c-s7'),{labels:s7,stacks:[{vals:s7.map(d=>D.sleep_h[idx[d]]),color:i=>D.sleep_h[idx[s7[i]]]>=8?css('--acc2'):css('--gray')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?nf(v,1)+' u':'geen data',refs:[{v:8,label:'8 u'}],dec:0,zeroMark:true});
-  const st7=last(DATA.steps,7);barChart($('#c-st7'),{labels:st7.map(x=>x[0]),stacks:[{vals:st7.map(x=>x[1]),color:i=>st7[i][1]>=10000?css('--acc2'):css('--gray')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>nf(v)+' stappen',refs:[{v:10000,label:'10.000'}],noAxis:true});
-  // checklist
-  if(!$('#cl'))return;
-  const key='checklist-'+iso(new Date());let st={};try{st=JSON.parse(localStorage.getItem(key)||'{}')}catch(e){}
-  $('#cl').innerHTML=DATA.profile.checklist.map((c,i)=>`<label class="chk ${st[i]?'done':''}"><input type="checkbox" id="chk-${i}" ${st[i]?'checked':''}><span>${esc(c)}</span></label>`).join('');
-  $('#cl').addEventListener('change',e=>{const i=+e.target.id.split('-')[1];st[i]=e.target.checked;e.target.parentNode.classList.toggle('done',e.target.checked);try{localStorage.setItem(key,JSON.stringify(st))}catch(_){}});
+// De laatste training en de minuten van deze week.
+const weekKaart=()=>{
+  const wkMin=weekActs.reduce((a,x)=>a+x.min,0),avg8=avg(weeks(9).slice(0,8).map(w=>w.min));
+  return card({t:'Deze week',pill:'gem. '+hm(avg8)+' per week',big:Math.round(wkMin),unit:'min',body:`<div class="sub">${weekActs.length} training${weekActs.length==1?'':'en'} sinds maandag</div><div class="ch" id="c-week"></div>`});
+};
+const laatsteKaart=()=>{
+  const lw=A[0];if(!lw)return '';const tz=lastRun,z=lw.z||[],zt=z.reduce((a,b)=>a+b,0);
+  return (lw.src=='app'?card({t:'Laatste workout',pill:fdl(lw.d),big:lw.app.sets,unit:'sets',body:`<div class="sub">${esc(lw.name)} · uit je app${lw.min?' · '+hm(lw.min):''}</div><div class="note">${esc(lw.app.list.join(', '))}</div><div class="note">Nog niet in Garmin.</div>`}):
+  card({t:'Laatste workout',pill:fdl(lw.d),big:Math.round(lw.min),unit:'min',body:`<div class="sub">${esc(lw.name)}${lw.name.toLowerCase()==sname(lw.sport).toLowerCase()?'':' · '+sname(lw.sport)}${lw.km?' · '+nf(lw.km,1)+' km':''} ${lw.hr?` · gem. ${lw.hr} bpm · max ${lw.maxhr} bpm`:''}</div>${zt?`<div class="rows" style="margin-top:12px">${z.slice(0,5).map((v,i)=>`<div class="row" data-tip="${esc('<b>Zone '+(i+1)+'</b><br>'+hm(v/60)+' · '+nf(v/zt*100)+'%')}"><span class="l">Zone ${i+1}</span><span class="bar"><i style="--w:${v/zt};background:${i<2?css('--acc2'):css('--acc')}"></i></span><span class="v">${hm(v/60)}</span></div>`).join('')}</div>`:''}<div class="note">${tz?`Laatste run: ${fdl(tz.d)}, ${nf(tz.km,1)} km in ${hm(tz.min)}, ${pace(tz.min*60/tz.km)} /km.`:''}</div>`}));
+};
+// Op het overzicht staat per onderwerp het cijfer waar je het vaakst voor komt.
+const nuCijfer={
+  strength:()=>{const n=actsIn(addD(TODAY,-27),TODAY).filter(x=>x.sport=='strength').length;return n+' krachttraining'+(n==1?'':'en')+' in 4 weken'},
+  plan:()=>nextS?`${nf(nextS.km,1)} km ${nextS.d==TODAY?'vandaag':'op '+fdl(nextS.d)}`:'Runs en race',
+  nutrition:()=>T.protein_g>=NN.protein_min?'Eiwit van vandaag gehaald':'Nog '+(NN.protein_min-T.protein_g)+' g eiwit vandaag',
+  health:()=>[hoofd==null?'':hoofd+' van 100',sleepLast==null?'':nf(sleepLast,1)+' u slaap'].filter(Boolean).join(' · ')||'Nog geen cijfers van vandaag',
+  gewicht:()=>wNow?nf(wNow[1],1)+' kg':'Nog niet ingevuld',
+  workouts:()=>weekActs.length+' deze week',
+  memory:()=>DATA.profile.goals[0]||'',
+  wear:()=>'Bijgewerkt '+pulledNL()
+};
+R.index=()=>{
+  const rij=([k,n])=>`<button type="button" class="ond" data-k="${k}"><span><b>${esc(n)}</b><small>${esc(nuCijfer[k]())}</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+  return `<section class="card">${TOPICS.slice(0,-1).map(rij).join('')}</section><section class="card" style="margin-top:12px">${rij(TOPICS.at(-1))}</section>`;
 };
 
 const MUS={'voorkant schouders':['deltFL','deltFR'],'midden schouders':['deltFL','deltFR','deltBL','deltBR'],'achterkant schouders':['deltBL','deltBR'],borst:['chestL','chestR'],'bovenkant borst':['chestL','chestR'],schouders:['deltFL','deltFR','deltBL','deltBR'],triceps:['triL','triR'],biceps:['biL','biR'],onderarmen:['foreFL','foreFR'],rug:['latL','latR','trap'],lats:['latL','latR'],latissimus:['latL','latR'],bovenrug:['trap'],trapezius:['trap'],onderrug:['lowB'],buik:['abs'],buikspieren:['abs'],core:['abs'],schuine:['oblL','oblR'],benen:['quadL','quadR','hamL','hamR'],quadriceps:['quadL','quadR'],bovenbenen:['quadL','quadR'],hamstrings:['hamL','hamR'],bilspieren:['gluL','gluR'],billen:['gluL','gluR'],kuiten:['calfL','calfR','calfFL','calfFR']};
@@ -371,10 +368,10 @@ R.health=()=>{
   const s90=last(D.sleep_h,90);const short=s90.filter(v=>v!=null&&v<6).length;const hit=s90.filter(v=>v!=null&&v>=8).length;const n=s90.filter(v=>v!=null).length;
   const rhr=D.rhr[idx[TODAY]],hrv=D.hrv[idx[TODAY]];
   const s7=avg(last(D.sleep_h,7)),ss7=avg(last(D.sleep_score,7));
-  return head('Je slaapt '+nf(s7,1)+' uur per nacht, je doel is 8',[[nf(hit)+' van '+n,'nachten 8 u of meer (90 d)'],[String(short),'nachten onder 6 u'],[nf(rhr)+' bpm','rusthartslag']])+
-  `<div class="grid">`+
-  card({t:'Slaap, 90 nachten',pill:'doel 8 u',big:s7,dec:1,unit:'u gem. 7 nachten',cls:'c3',body:`<div class="ch" id="c-sl" style="min-height:190px"></div>`})+
-  card({t:'Slaapscore',pill:'7 nachten',big:ss7&&Math.round(ss7),unit:'gem.',body:`<div class="ch" id="c-ss"></div>`})+
+  return head(DATA.hersteltitel||'Je slaapt '+nf(s7,1)+' uur per nacht',[[nf(sleepLast,1)+' u','slaap'],[nf(hrv)+' ms','HRV'],[nf(rhr)+' bpm','rusthartslag']])+
+  `<div class="grid">`+herstelKaart()+
+  card({t:'Slaap, 90 nachten',pill:'doel 8 u',big:s7,dec:1,unit:'u gem. 7 nachten',cls:'c2',body:`<div class="sub">${hit} van ${n} nachten 8 u of meer, ${short} onder 6 u</div><div class="ch" id="c-sl" style="min-height:190px"></div>`})+
+  card({t:'Slaapscore',pill:'7 nachten',big:ss7&&Math.round(ss7),unit:'gem.',body:`${D.sleep_score[idx[TODAY]]==null?'':`<div class="sub">Vannacht ${D.sleep_score[idx[TODAY]]}</div>`}<div class="ch" id="c-ss"></div>`})+
   (()=>{const ld=Object.keys(DATA.sleep_g||{}).pop();const n=ld&&sg(ld);if(!n)return '';const hv=Object.keys(DATA.sleep_g).slice(-28).map(sg);
    return card({t:'Slaapfases '+(ld==TODAY?'vannacht':fdl(ld)),pill:tNL(n.start)+' tot '+tNL(n.end),big:n.sec/3600,dec:1,unit:'uur geslapen',cls:'c2',body:stageBar(n)})+
    card({t:'Slaapfases, 14 nachten',pill:'uren',cls:'c2',body:`<div class="ch" id="c-stg" style="min-height:190px"></div><div style="display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px">${STG.map(s=>`<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:9px;height:9px;border-radius:50%;background:${s[2]}"></i>${s[1]}</span>`).join('')}</div>`})+
@@ -386,7 +383,7 @@ R.health=()=>{
   (!FIT?'':card({t:'Fitnessleeftijd',pill:FIT.echt==null?'':FIT.nu<FIT.echt?nf(FIT.echt-FIT.nu,1)+' jaar jonger':FIT.nu>FIT.echt?nf(FIT.nu-FIT.echt,1)+' jaar ouder':'gelijk',pc:FIT.echt==null||FIT.nu<=FIT.echt?'ok':'warn',big:FIT.nu,dec:1,unit:'jaar',cls:'c2',body:`<div class="sub">${[FIT.echt==null?'':'Je bent '+FIT.echt,FIT.vorige==null?'':'vorige stand '+nf(FIT.vorige,1),FIT.haalbaar==null?'':'haalbaar volgens Garmin '+nf(FIT.haalbaar,1),FIT.op?'stand van '+fd(FIT.op):''].filter(Boolean).join(' · ')}</div>`}))+
   card({t:'HRV',pill:hrv==null?'nog niet binnen':hrv>=hrv60?'Boven normaal':'Onder normaal',pc:hrv==null?'':hrv>=hrv60?'ok':'warn',big:hrv,unit:'ms',cls:'c2',body:`<div class="ch" id="c-hrv"></div>`})+
   card({t:'Rusthartslag',pill:rhr==null?'nog niet binnen':rhr<=rhr60?'Onder normaal':'Boven normaal',pc:rhr==null?'':rhr<=rhr60?'ok':'warn',big:rhr,unit:'bpm',cls:'c2',body:`<div class="ch" id="c-rhr"></div>`})+
-  card({t:'Stappen, 30 dagen',pill:'doel 10.000',big:DATA.steps.length?Math.round(avg(last(DATA.steps,30).map(x=>x[1]))):null,unit:'gem. per dag',cls:'c2',body:`<div class="ch" id="c-st"></div>`})+
+  card({t:'Stappen, 30 dagen',pill:'doel 10.000',big:DATA.steps.length?Math.round(avg(last(DATA.steps,30).map(x=>x[1]))):null,unit:'gem. per dag',cls:'c2',body:`${stepsNow==null?'':`<div class="sub">Vandaag ${nf(stepsNow)}</div>`}<div class="ch" id="c-st"></div>`})+
   card({t:'VO2max',pill:'',big:DATA.vo2.length?DATA.vo2[DATA.vo2.length-1][1]:null,unit:'ml/kg/min',cls:'c2',body:`<div class="ch" id="c-vo"></div>`})+
   `</div>`;
 };
@@ -409,6 +406,7 @@ R.workouts=()=>{
   const runs=two.filter(x=>x.sport=='run');
   return head(two.length+' trainingen in 2 weken',[[hm(mins),'totaal'],[nf(runs.reduce((a,x)=>a+(x.km||0),0),1)+' km','gelopen']])+
   `<div class="grid">`+
+  weekKaart()+laatsteKaart()+
   card({t:'Laatste 2 weken',pill:'',cls:'c2',body:`<div class="list">${two.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+' '+x.t+'<br>'+hm(x.min)+(x.km?' · '+nf(x.km,1)+' km':'')+(x.hr?' · gem. '+x.hr+' bpm':'')+(x.load!=null?'<br>belasting '+x.load:'')+(x.app?'<br>'+(x.src=='app'?'Alleen in je app gelogd':'Horloge + app, één training')+': '+x.app.ex+' oefeningen, '+x.app.sets+' sets<br>'+x.app.list.join(', '):''))}"><span class="dot" style="background:${scol(x.sport)}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fd(x.d)}</span><span class="mt">${hm(x.min)}</span><span class="mt">${x.km?nf(x.km,1)+' km':''}</span></div>`).join('')}</div>`})+
   card({t:'Fitheid en vermoeidheid',pill:'verschil '+(DATA.state.tsb>0?'+':'')+nf(DATA.state.tsb,1),big:DATA.state.ctl,dec:1,unit:'fitheid',cls:'c2',body:`<div class="ch" id="c-load"></div><div class="lg"><span><i style="background:${css('--acc')}"></i>Fitheid</span><span><i style="background:${css('--acc2')}"></i>Vermoeidheid</span></div><div class="note">Fitheid dit jaar tussen ${nf(DATA.state.ctl_min,1)} en ${nf(DATA.state.ctl_max,1)}.</div>`})+
   card({t:'Uren per sport',pill:'90 dagen',cls:'',body:`<div class="rows" id="c-sport"></div>`})+
@@ -417,13 +415,16 @@ R.workouts=()=>{
   `</div>`;
 };
 R.workouts.after=()=>{
+  const wkDays=[...Array(7)].map((_,i)=>addD(weekStart,i));
+  const sports=[...new Set(A.map(x=>x.sport))];
+  barChart($('#c-week'),{labels:wkDays,stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wkDays.map(d=>actsIn(d,d).filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)),fmt:v=>Math.round(v)+' min'})).filter(st=>st.vals.some(v=>v)),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>Math.round(v)+' min',zeroMark:true,max:60});
   const d120=last(D.days,120);
   lineChart($('#c-load'),{labels:d120,series:[{name:'Fitheid',vals:last(D.ctl,120),color:css('--acc'),fmt:v=>nf(v,1)},{name:'Vermoeidheid',vals:last(D.atl,120),color:css('--acc2'),fmt:v=>nf(v,1)}],dec:0,zero:true});
   const xs=actsIn(addD(TODAY,-89),TODAY);const by={};xs.forEach(x=>by[x.sport]=(by[x.sport]||0)+x.min);
   const parts=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({name:sname(k),v:v/60,c:scol(k)}));
   hbars($('#c-sport'),parts.map(p=>({l:p.name,v:p.v,f:nf(p.v,1)+' u',c:p.c})));
-  const wk=weeks(12);const sports=[...new Set(wk.flatMap(w=>w.xs.map(x=>x.sport)))];
-  barChart($('#c-wh'),{labels:wk.map(w=>w.s),stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wk.map(w=>w.xs.filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)/60),fmt:v=>nf(v,1)+' u'})),fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>nf(v,1)+' u',dec:0,maxLabels:4,zeroMark:true});
+  const wk=weeks(12);const sp12=[...new Set(wk.flatMap(w=>w.xs.map(x=>x.sport)))];
+  barChart($('#c-wh'),{labels:wk.map(w=>w.s),stacks:sp12.map(sp=>({name:sname(sp),color:scol(sp),vals:wk.map(w=>w.xs.filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)/60),fmt:v=>nf(v,1)+' u'})),fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>nf(v,1)+' u',dec:0,maxLabels:4,zeroMark:true});
 };
 
 let anaSel=null;
@@ -498,7 +499,7 @@ R.plan=()=>{
   return head(PS.length&&PS[0].d>TODAY?'Je schema start '+fdl(PS[0].d):'Week '+(nextS?nextS.cw:'–')+' van '+NCW,[[nf(tot,0)+' km','gepland'],[String(toGo.length),'runs te gaan']])+
   `<div class="grid">`+
   `<section class="card c4"><div class="hd"><h2 class="t" id="cal-t">${esc(c.title)}</h2><span style="display:flex;gap:6px;align-items:center"><button class="pbtn" id="cal-p" aria-label="Vorige maand">‹</button><button class="pbtn" id="cal-n" aria-label="Volgende maand">›</button>${PL.proposal?'<span class="pill warn">Voorstel</span>':''}</span></div><div id="cal-b">${c.html}</div>${legend()}</section>`+
-  card({t:'Volgende run',pill:nextS?'week '+nextS.cw:'klaar',cls:'c2',body:nextS?`<div class="big">${esc(nextS.n)}</div><div class="sub" style="margin-bottom:8px">${fdl(nextS.d)} · ~${nf(nextS.km,1)} km</div><p class="empty">${esc(nextS.desc)}</p>`:'<p class="empty">Alle runs gedaan.</p>'})+
+  card({t:'Volgende run',pill:nextS?'week '+nextS.cw:'klaar',cls:'c2',body:nextS?`<div class="big">${esc(nextS.n)}</div><div class="sub" style="margin-bottom:8px">${nextS.d==TODAY?'Vandaag':fdl(nextS.d)} · ~${nf(nextS.km,1)} km</div><p class="empty">${esc(nextS.desc)}</p>`:'<p class="empty">Alle runs gedaan.</p>'})+
   card({t:'Kilometers per week',pill:'piek '+nf(Math.max(...wkKm),0)+' km',cls:'c2',body:`<div class="ch" id="c-wkm"></div>`})+
   card({t:'Elke week tot de race',pill:NCW+' weken',cls:'c4',body:`<div class="wk">${wk}</div><div class="lgd">${PL.phases.map((p,i)=>`<span><i style="background:${phcol(i)}"></i>${p.n} (week ${p.from}–${p.to})</span>`).join('')}</div><div class="note">${Object.entries(PL.notes).map(([k,v])=>'<b>Week '+k+':</b> '+esc(v)).join('<br>')}</div>`})+
   `</div>`;
@@ -513,7 +514,7 @@ R.race=()=>{
   const ws=weekStart;let thisWeek=PS.filter(s=>s.d>=ws&&s.d<=addD(ws,6));let wkLabel='Deze week';if(!thisWeek.length&&nextS){thisWeek=PS.filter(s=>s.cw==nextS.cw);wkLabel='Week '+nextS.cw+' (vanaf '+fdl(cwStart(nextS.cw))+')'}
   const segs=PL.ski.map(([a,b])=>`<div class="mk ph" style="left:${(fx(a)+fx(addD(b,1)))/2}%;top:44px"><span class="sub">ski</span></div>`).join('')+PL.phases.map((p,i)=>{const a=cwStart(p.from),b=addD(PL.start,7*p.to);return `<div class="seg" style="left:${fx(a)}%;width:${fx(b)-fx(a)}%;background:${phcol(i)}" data-tip="${esc('<b>'+p.n+'</b><br>week '+p.from+'–'+p.to+'<br>'+fdl(a)+' tot '+fdl(addD(b,-1))+'<br>~'+nf(wkKm.slice(p.from-1,p.to).reduce((x,y)=>x+y,0),0)+' km')}"></div><div class="mk ph" style="left:${(fx(a)+fx(b))/2}%;top:56px"><span class="sub">${p.n}</span></div>`}).join('');
   const PZ=PL.tempo||[];
-  return head('Nog '+Math.ceil(daysBetween(TODAY,race.date)/7)+' weken tot '+race.name,[[marathon?hms(marathon.min*60):'–','vorige marathon'],[marathon?pace(marathon.min*60/marathon.km)+' /km':'–','toen'],[marathon&&race.goal_s?nf((marathon.min*60-race.goal_s)/60)+' min':'–','sneller nodig']])+
+  return head('Nog '+daysToRace+' dagen tot '+race.name,[[marathon?hms(marathon.min*60):'–','vorige marathon'],[marathon?pace(marathon.min*60/marathon.km)+' /km':'–','toen'],[marathon&&race.goal_s?nf((marathon.min*60-race.goal_s)/60)+' min':'–','sneller nodig']])+
   `<div class="grid">`+
   card({t:'Tijdlijn',pill:'',cls:'c4',body:`<div class="tl" id="tl" style="height:100px"><div class="ax"></div>${segs}<div class="mk" style="left:0%;transform:none"><i style="background:var(--acc2)"></i>Vandaag<br><span class="sub">${fd(TODAY)}</span></div>${TODAY<PL.start?`<div class="mk" style="left:${fx(PL.start)}%;top:-8px"><span class="sub">start ${fd(PL.start)}</span></div>`:''}<div class="mk" style="left:100%;transform:translateX(-100%)"><i style="background:var(--acc)"></i>${esc(race.name)}<br><span class="sub">${fd(race.date)} ${race.date.slice(0,4)}${goalT?' · '+goalT:''}</span></div></div><div class="lgd">${PL.phases.map((p,i)=>`<span><i style="background:${phcol(i)}"></i>${esc(p.n)}</span>`).join('')}</div>`})+
   card({t:wkLabel,pill:thisWeek.length+' runs',cls:'c2',body:`<div class="list">${thisWeek.map(s=>`<div class="li" data-tip="${esc(sTip(s))}"><span class="dot" style="background:${kcol(s.k)}"></span><span class="nm">${esc(s.n)}</span><span class="mt">${fdl(s.d)}</span><span class="mt">~${nf(s.km,1)} km</span></div><div class="sub" style="padding:0 0 8px 22px">${esc(s.desc)}</div>`).join('')}</div>`})+
@@ -580,26 +581,29 @@ R.wear.after=()=>{const c=DATA.sources[0].coverage;hbars($('#c-cov'),Object.entr
 
 /* ---------- shell ---------- */
 const rail=$('#rail');
-rail.insertAdjacentHTML('beforeend',SCREENS.map(([k,n])=>`<button class="nav" id="nav-${k}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(n)}</span></button>`).join(''));
-const main=$('#main');
+rail.insertAdjacentHTML('beforeend',TOPICS.map(([k,n])=>`<button class="nav" id="nav-${k}" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg><span>${esc(n)}</span></button>`).join(''));
+const main=$('#main'),breed=matchMedia('(min-width:1000px)');let nu='';
 function show(k){
-  if(!SCREENS.some(x=>x[0]==k))k='today';
-  charts.length=0;
-  rail.querySelectorAll('.nav').forEach(b=>{const op=b.dataset.k==k;b.classList.toggle('on',op);if(op)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
-  main.innerHTML=`<div class="scr on">${R[k]()}</div>`;
+  // Een onderwerp zonder eigen eerste scherm, zoals Hardlopen zonder schema, opent het volgende.
+  const o=TOPICS.find(x=>x[0]==k);if(o&&o[2].length&&!SCREENS.includes(k))k=o[2][0][0];
+  if(k=='gewicht'){window.gewicht();return}
+  // Op een breed scherm staan de onderwerpen al links, dan is het overzicht dubbel.
+  if(!SCREENS.includes(k))k=breed.matches?'health':'index';
+  nu=k;charts.length=0;
+  const topic=TOPICS.find(x=>x[2].some(s=>s[0]==k));
+  rail.querySelectorAll('.nav').forEach(b=>{const op=b.dataset.k==topic?.[0];b.classList.toggle('on',op);if(op)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  main.innerHTML=(topic?`<button type="button" class="terug" data-k="index"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Alle cijfers</button>`+
+    (topic[2].length>1?`<nav class="subs" aria-label="${esc(topic[1])}">${topic[2].map(([s,n])=>`<button type="button" class="nav${s==k?' on':''}" id="sub-${s}" data-k="${s}"${s==k?' aria-current="page"':''}>${esc(n)}</button>`).join('')}</nav>`:''):'')+`<div class="scr on">${R[k]()}</div>`;
   if(R[k].after)R[k].after();
   requestAnimationFrame(()=>charts.forEach(teken=>teken()));window.scrollTo(0,0);
-  if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);
+  parent.postMessage({dash:'scherm',k},'*');
 }
-rail.addEventListener('click',e=>{const b=e.target.closest('.nav');if(b)show(b.dataset.k)});
+window.toonScherm=show;
+document.addEventListener('click',e=>{const b=e.target.closest('.nav,.terug,.ond');if(b)show(b.dataset.k)});
 // Opzij vegen gaat naar het volgende of vorige scherm. De code daarvoor is dezelfde als voor het wisselen van dag in de app.
-const buur=kant=>rail.querySelector('.on')[kant>0?'nextElementSibling':'previousElementSibling']?.closest('.nav');
-window.Vegen?.start(()=>null,null,{vlak:t=>t.closest('main'),mag:kant=>!!buur(kant),ga:kant=>{
-  const b=buur(kant);b.click();
-  rail.scrollTo({left:b.offsetLeft-(rail.clientWidth-b.offsetWidth)/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
-}});
-addEventListener('hashchange',()=>show(location.hash.slice(1)));
-show(location.hash.slice(1)||'today');
+const buur=kant=>SCREENS[SCREENS.indexOf(nu)+kant];
+window.Vegen?.start(()=>null,null,{vlak:t=>t.closest('main'),mag:kant=>nu!='index'&&!!buur(kant),ga:kant=>show(buur(kant))});
+show('index');
 }
 </script>
 </body>

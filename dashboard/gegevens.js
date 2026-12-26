@@ -79,6 +79,9 @@ function schema(runs,p,today){
   return{source:'Hardloopschema in de app',start,calweeks,phases,ski:p.ski||[],notes:p.notes||{},tempo:p.tempo||[],proposal:false,
     sessions:l.map(r=>({d:r.date,cw:Math.max(1,Math.floor(diff(start,r.date)/7)+1),n:r.name,km:num(r.km),desc:r.plan||'',k:soort(r)}))};
 }
+const HERSTELTITEL={PRIME:'Herstel is top',HIGH:'Je herstel is goed',MODERATE:'Je herstel is redelijk',LOW:'Doe vandaag rustig aan',POOR:'Je lijf vraagt om rust',go_hard:'Herstel is top',normal:'Herstel is op koers',easy:'Doe vandaag rustig aan',rest:'Je lijf vraagt om rust'};
+// Garmins eigen score gaat voor, anders de eigen berekening.
+const hersteltitel=(gr,rd)=>gr||rd.score!=null?HERSTELTITEL[gr?gr.level:rd.verdict]||'Je herstel vandaag':'';
 function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
   const today=ds(now),delen=garmin.delen||{},P=delen.profiel||{};
   const days=[...Array(365)].map((_,i)=>add(today,i-364));
@@ -109,6 +112,7 @@ function maak({now=new Date(),garmin={},food=[],workouts=[],runs=[],goal={}}){
     steps:steps.sort((x,y)=>x[0]<y[0]?-1:1).slice(-90),weight:weight.sort((x,y)=>x[0]<y[0]?-1:1),vo2:vo2.sort((x,y)=>x[0]<y[0]?-1:1).slice(-60),
     body:garmin.lijf?{hoog:vd?.[0]??null,laag:vd?.[1]??null,nu:vd?.[2]??null,stress:vd?.[3]??null,piek:vd?.[4]??null,tijd:vd?.[5]||''}:null,fit:garmin.fit||delen.fitnessleeftijd||null,
     direct:garmin.direct==='ok',weight_own:zelf.map(x=>x[0]),
+    get hersteltitel(){return hersteltitel(this.garmin_readiness,this.readiness)},
     acts,readiness:herstel(today,ser),garmin_readiness:delen.readiness&&delen.readiness.date===today&&delen.readiness.score!=null?delen.readiness:null,state:{ctl:c,tsb:c!=null&&a!=null?Math.round(c-a):0,ctl_min:ctl.length?Math.min(...ctl):null,ctl_max:ctl.length?Math.max(...ctl):null},
     nutrition:{target_kcal:num(goal.goal)||2000,protein_min:num(goal.p),carbs_g:num(goal.c),fat_floor_g:num(goal.f),math:'De doelen die je in de app hebt ingesteld.'},
     profile:{initials:P.initialen||'',goals:P.doelen||[],quote:P.citaat||'',checklist:P.checklist||[],bedtekst:P.bedtijd||'',weetjes:P.weetjes||[]},
