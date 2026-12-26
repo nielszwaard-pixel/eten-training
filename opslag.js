@@ -403,7 +403,7 @@ function status(){
   const n=queue.size;
   document.getElementById('soff').hidden=!sheet;
   document.getElementById('snew').hidden=!!sheet;
-  el.textContent=!sheet?'Niet gekoppeld. Plak je koppelcode om alles wat je logt automatisch naar je Google Sheet te sturen.'
+  el.textContent=!sheet?'Niet gekoppeld. Je gegevens staan alleen op dit toestel. Koppel je Sheet, of maak af en toe een back-up.'
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
     :pulling&&sheet.fresh?'Bezig met ophalen…'

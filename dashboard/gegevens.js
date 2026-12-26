@@ -57,7 +57,7 @@ function herstel(today,ser){
   };
   const hrv=uit('hrv',2),rhr=uit('rhr',1),slaap=uit('sleep_h',.3),c=ser.ctl[today],a=ser.atl[today],tsb=c!=null&&a!=null?c-a:null;
   const base={hrv:hrv.base&&Math.round(hrv.base),rhr:rhr.base&&Math.round(rhr.base)};
-  const alle=[['HRV',hrv,'ms',40,1],['Rusthartslag',rhr,'bpm',20,-1],['Slaap',slaap,'u',20,1],['Vorm (TSB)',{v:rond(tsb),base:null,z:tsb==null?null:Math.max(-2,Math.min(2,tsb/10))},'',20,1]];
+  const alle=[['HRV',hrv,'ms',40,1],['Rusthartslag',rhr,'bpm',20,-1],['Slaap',slaap,'u',20,1],['Vorm',{v:rond(tsb),base:null,z:tsb==null?null:Math.max(-2,Math.min(2,tsb/10))},'',20,1]];
   const inputs=alle.filter(([,x])=>x.z!=null).map(([k,x,u,w,t])=>({k,v:x.v,u,base:x.base,z:rond(x.z*t,2),w}));
   // Zonder HRV of rusthartslag van vandaag zegt de rest te weinig.
   if(hrv.z==null||rhr.z==null)return{score:null,inputs,base,date:today};
