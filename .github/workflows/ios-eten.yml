@@ -1,0 +1,69 @@
+name: iPhone-app Eten
+on:
+  push:
+    branches: [main]
+    paths: ['ios-eten/**', '.github/workflows/ios-eten.yml']
+  workflow_dispatch:  # met de hand starten op een ander type Mac, als er van het vaste type geen vrij is
+    inputs:
+      mac:
+        type: choice
+        default: macos-26-intel
+        options: [macos-26-intel, macos-26, macos-15-intel, macos-15]
+permissions:
+  contents: write
+concurrency:
+  group: ios-eten-${{ inputs.mac || 'macos-26-intel' }}
+  cancel-in-progress: true
+jobs:
+  bouw:
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}  # van de arm64-Macs zijn er te weinig: bouwen bleven in de wachtrij hangen
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios-eten
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP: io.github.nielszwaard-pixel.etenlos
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dezelfde app als in ios/, met een ander adres en icoon
+        run: |
+          cp -R ../ios/App App
+          sed -i '' 's#github.io/eten-training/"#github.io/eten-training/eten/"#' App/App.swift
+          grep -q 'github.io/eten-training/eten/"' App/App.swift
+          cp icoon.png App/Assets.xcassets/AppIcon.appiconset/icoon.png
+      - run: brew install xcodegen && xcodegen generate
+      - name: App voor de iPhone, zonder handtekening (die zet AltStore)
+        run: |
+          mkdir uit
+          xcodebuild -project Eten.xcodeproj -scheme Eten -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tee uit/bouw.txt | tail -30
+          test "${PIPESTATUS[0]}" = 0
+          mkdir Payload && cp -R dd/Build/Products/Release-iphoneos/Eten.app Payload/
+          zip -qry uit/Eten.ipa Payload
+      - name: Test in de simulator, ook zonder internet
+        run: |
+          xcodebuild -project Eten.xcodeproj -scheme Eten -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -15
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" dd/Build/Products/Debug-iphonesimulator/Eten.app
+          stap() {
+            xcrun simctl terminate "$ID" "$APP" || true
+            xcrun simctl launch "$ID" "$APP" -zelftest "$1"
+            sleep 40
+            xcrun simctl io "$ID" screenshot "uit/$1.png"
+            cp "$(xcrun simctl get_app_container "$ID" "$APP" data)/Documents/zelftest-$1.txt" uit/ || echo "geen uitkomst" > "uit/zelftest-$1.txt"
+            cat "uit/zelftest-$1.txt"; echo
+          }
+          stap schrijf
+          stap lees
+          echo '127.0.0.1 nielszwaard-pixel.github.io' | sudo tee -a /etc/hosts
+          sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder || true
+          curl -sm 5 https://nielszwaard-pixel.github.io/eten-training/eten/ >/dev/null && echo "LET OP: site nog bereikbaar"
+          stap offline
+          grep -q '"gegeten":"321"' uit/zelftest-offline.txt
+          grep -q 'eten-app-' uit/zelftest-offline.txt
+          grep -q '"schudden":false' uit/zelftest-offline.txt
+      - name: Uitkomst klaarzetten
+        run: |
+          gh release view iphone-eten >/dev/null 2>&1 || gh release create iphone-eten --prerelease --target "$GITHUB_SHA" --title "Eten voor iPhone" --notes "Automatisch gemaakt."
+          gh release upload iphone-eten uit/* --clobber
