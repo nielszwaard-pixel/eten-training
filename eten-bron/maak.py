@@ -45,8 +45,14 @@ h = ruil(h, [
     ("doelGelezen=true;render();", "doelGelezen=true;$('begin').hidden=s.exists;render();"),
     ("$('gear').onclick=openSet;", "$('gear').onclick=$('begin').onclick=openSet;"),
     ("if(Object.keys(o).some(k=>o[k]!==cfg[k]))", "if(!$('begin').hidden||Object.keys(o).some(k=>o[k]!==cfg[k]))"),
-    ('id="son">Koppelen</button></div></div>', 'id="son">Koppelen</button></div><p class="hint"><a href="koppelen.html" target="_blank" rel="noopener" style="color:var(--acc)">Zo maak je een eigen Google Sheet</a></p></div>'),
+    ('id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p></div>', 'id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p><p class="hint"><a href="koppelen.html" target="_blank" rel="noopener" style="color:var(--acc)">Zo maak je een eigen Google Sheet</a></p></div>'),
     ("localStorage.getItem('dashboard-garmin')", "localStorage.getItem('eten-garmin')"),
+    ('<button type="button" class="sec" id="rcdeel" hidden>Recepten delen</button>', ''),
+    ('<p id="rcdeelm" class="hint" role="status" style="overflow-wrap:anywhere" hidden></p>', '''<h3>Recepten van iemand anders</h3>
+    <p id="rbmsg" class="hint" role="status"></p>
+    <div id="rbnew"><label for="rbcode">Receptcode</label><div class="vrow"><input type="text" id="rbcode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="rbon">Koppelen</button></div></div>
+    <div class="btns"><button type="button" class="sec" id="rboff" hidden>Stoppen</button></div>'''),
+    ('<script src="gewicht.js"></script>', '<script src="gewicht.js"></script>\n<script src="receptbron.js"></script>'),
     ("const HALTER='halter';", "const HALTER='eten-halter';"),
     ("const RUIL='loop-geruild';", "const RUIL='eten-loop-geruild';"),
 ])
@@ -74,7 +80,7 @@ o = ruil(o, [
 ])
 v = ruil(lees('voeding/voeding.js'), [("KEEP='voeding-online'", "KEEP='eten-voeding-online'")])
 
-for naam, t in (('index.html', h), ('opslag.js', o), ('voeding.js', v), ('gewicht.js', (BRON / 'gewicht.js').read_text())):
+for naam, t in (('index.html', h), ('opslag.js', o), ('voeding.js', v), ('gewicht.js', (BRON / 'gewicht.js').read_text()), ('receptbron.js', (BRON / 'receptbron.js').read_text())):
     for k in re.findall(r"localStorage\.\w+Item\('([^']+)'", t):
         assert k.startswith('eten-'), f'{naam}: sleutel {k} is niet eigen'
 
@@ -93,7 +99,7 @@ for f, t in {'index.html': h, 'opslag.js': o, 'voeding/voeding.js': v, 'koppelen
 for f in ('vast.js', 'training.js', 'kracht.js', 'vegen.js', 'recepten.js', 'jakarta.woff2',
           'voeding/basis.csv', 'voeding/producten.csv', 'voeding/voeding.css', 'voeding/zxing.min.js'):
     shutil.copyfile(APP / f, UIT / f)
-for f in ('gewicht.js', 'icoon-180.png', 'icoon-192.png', 'icoon-512.png'):
+for f in ('gewicht.js', 'receptbron.js', 'icoon-180.png', 'icoon-192.png', 'icoon-512.png'):
     shutil.copyfile(BRON / f, UIT / f)
 
 # De service worker van de hoofdmap, met een eigen cache.

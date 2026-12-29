@@ -10,8 +10,9 @@ function start() {
   const sleutel = props.getProperty('sleutel') || (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   props.setProperty('sleutel', sleutel);
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Koppelcode') || ss.insertSheet('Koppelcode');
-  sh.getRange(1, 1, 4, 1).setValues([['Plak hier de URL van de web-app'], ['Je koppelcode'], [''], ['De koppelcode is een wachtwoord. Deel hem met niemand.']]);
-  sh.getRange(2, 2).setFormula('=IF(B1="","",TRIM(B1)&"#' + sleutel + '")');
+  sh.getRange(1, 1, 4, 1).setValues([['Plak hier de URL van de web-app'], ['Je koppelcode: kopieer dit hele vak naar de app'], [''], ['De koppelcode is een wachtwoord. Deel hem met niemand.']]);
+  // Zonder scheidingstekens: een Nederlandse Sheet wil een puntkomma waar een Engelse een komma wil.
+  sh.getRange(2, 2).setFormula('=B1&"#' + sleutel + '"');
   sh.getRange(1, 2).setBackground('#fff2cc');
   sh.setColumnWidth(1, 340);
   sh.setColumnWidth(2, 700);

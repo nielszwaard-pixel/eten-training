@@ -53,6 +53,7 @@ const split=p=>{const i=p.indexOf('/');return[p.slice(0,i),p.slice(i+1)]};
 // Onder welke sleutel iets naar de Sheet gaat. Trainingen en maaltijden staan daar op naam:
 // bij een nieuwe naam moet ook de oude worden bijgewerkt.
 function paths([c,id,d]){
+  if(c==='recepten')return sheet?.rec?[c+'/'+id]:[]; // pas als het script recepten kent
   if(SHEETS.includes(c))return d?.live?[]:[c+'/'+id];
   const k=c==='templates'?'schema':c==='favorites'?'maaltijd':'';if(!k)return[];
   return[mem[c].get(id),d].filter(x=>x&&low(x.name)&&(k==='schema'||x.isMeal)).map(x=>k+'/'+low(x.name));
@@ -183,7 +184,9 @@ async function flush(inPull){
       });
       to.last=Date.now();
       // Staat nu in de Sheet. Is het bij het volgende ophalen weg, dan is het ergens anders verwijderd.
-      to.seen=[...new Set([...to.seen||[],...part.filter((x,i)=>items[i].d).map(([p])=>p)])];to.stand='';
+      const er=part.filter((x,i)=>items[i].d).map(([p])=>p),isRec=p=>p.startsWith('recepten/');
+      to.seen=[...new Set([...to.seen||[],...er.filter(p=>!isRec(p))])];to.stand='';
+      if(to.rec)to.rec.seen=[...new Set([...to.rec.seen,...er.filter(isRec).map(p=>split(p)[1])])];
       await tx(['wacht','sync'],st=>{for(const p of done)st('wacht').delete(p);st('sync').put(to,'sheet')});
       part.forEach(([p,m])=>{if(done.includes(p)&&queue.get(p)===m)queue.delete(p)});
     }
@@ -221,12 +224,13 @@ async function pull(){
   const to=sheet;
   try{
     if(queue.size)await flush(true);
-    const j=await call(to,{actie:'lees',stand:to.v===6&&mem.settings.has('main')&&to.stand||''});
+    const j=await call(to,{actie:'lees',stand:to.v===6&&mem.settings.has('main')&&to.stand||'',recstand:to.rec?.stand||''});
     readFails=0;
     if(sheet!==to)return;
     if(!j.ok){if(j.fout==='sleutel')problem='De koppelcode klopt niet.';if(/^kolom /.test(j.fout))hint='In je Sheet ontbreekt '+j.fout+'. Zet die kolomnaam terug.';return}
     hint=j.open?j.open+(j.open===1?' regel in je Sheet is':' regels in je Sheet zijn')+' nog niet compleet. Vul minstens de datum en de naam in.':'';
     if(!queue.size)problem='';
+    if(j.recstand)await mergeRec(j,to);
     if(j.herstel&&JSON.stringify(j.herstel)!==JSON.stringify(herstel)){herstel=j.herstel;try{localStorage.setItem('eten-herstel',JSON.stringify(herstel))}catch(e){}dispatchEvent(new Event('eten-herstel'))}
     if(j.gelijk||!j.schema){if(j.gelijk)gelezen=Date.now();return}
     const all=await merge(j,to);
@@ -261,6 +265,37 @@ function toExercises(rows,old){
   }
   return g.map(({no,...x})=>{const o=(old||[]).find(e=>low(e.name)===low(x.name));return{...x,note:o?.note||'',done:!!o?.done}})
     .concat((old||[]).filter(e=>!e.sets?.length&&!g.some(x=>low(x.name)===low(e.name))));
+}
+// Een recept uit de Sheet. Wat daar geen eigen kolom heeft, staat als JSON in de laatste.
+const REC=['naam','categorie','porties','tijd','kcal','p','c','f','ingredienten','stappen','bron'];
+const recNum=v=>{const n=typeof v==='number'?v:parseFloat(str(v).replace(',','.'));return isFinite(n)&&n>=0?n:null};
+const recLijst=(v,t)=>(Array.isArray(v)?v:str(v).split(t)).map(str).filter(Boolean);
+function recept(r,o){
+  let rest;try{rest=JSON.parse(r[12])}catch(e){}
+  if(!rest||typeof rest!=='object'||Array.isArray(rest)){rest={...o};for(const k of REC)delete rest[k]}
+  return{...rest,naam:str(r[1]),categorie:recLijst(r[2],','),porties:recNum(r[3]),tijd:recNum(r[4]),kcal:recNum(r[5]),p:recNum(r[6]),c:recNum(r[7]),f:recNum(r[8]),ingredienten:recLijst(r[9],'\n'),stappen:recLijst(r[10],'\n'),bron:str(r[11])};
+}
+// Zelfde inhoud, ook als een leeg veld ontbreekt of de volgorde anders is.
+const recTekst=d=>JSON.stringify([str(d.naam),recLijst(d.categorie,','),...['porties','tijd','kcal','p','c','f'].map(k=>recNum(d[k])),recLijst(d.ingredienten,'\n'),recLijst(d.stappen,'\n'),str(d.bron),Object.keys(d).filter(k=>!REC.includes(k)&&d[k]!==undefined).sort().map(k=>[k,d[k]])]);
+// Recepten staan los van de rest: het script stuurt ze alleen mee als ze zijn veranderd. to.rec onthoudt wat er in de Sheet stond.
+async function mergeRec(j,to){
+  if(!Array.isArray(j.recepten))return;
+  const quiet=[],send=[],lost=[],here=new Set(),old=new Set(to.rec?.seen);let all=true;
+  for(const r of j.recepten){
+    const id=str(r[0]);here.add(id);
+    if(queue.has('recepten/'+id)){all=false;continue}
+    if(!str(r[1]))continue;
+    const o=mem.recepten.get(id),d=recept(r,o);
+    if(!o||recTekst(o)!==recTekst(d))quiet.push(['recepten',id,d]);
+  }
+  for(const [id,d] of mem.recepten)if(!here.has(id)&&!queue.has('recepten/'+id))(old.has(id)?lost:send).push(['recepten',id,d]);
+  // Zoveel tegelijk weg, of alles, is eerder een vergissing.
+  if(lost.length>20||(lost.length>2&&!here.size)){send.push(...lost);hint='Er waren '+lost.length+' recepten tegelijk uit je Sheet verdwenen. De app heeft ze bewaard en zet ze terug.'}
+  else for(const [c,id] of lost)quiet.push([c,id,null]);
+  if(quiet.length)await write(quiet,true);
+  to.rec={seen:[...here],stand:all&&!send.length?j.recstand:''};
+  await tx('sync',st=>st('sync').put(to,'sheet'));
+  if(send.length&&sheet===to)await write(send);
 }
 async function merge(j,to){
   const hasProd=Array.isArray(j.producten),hasGew=Array.isArray(j.gewicht);
@@ -389,9 +424,9 @@ async function merge(j,to){
   if(send.length)await write(send);
   return full&&all&&!send.length;
 }
-// Koppelcode: het adres van het script, een # en de sleutel.
+// Koppelcode: het adres van het script, een # en de sleutel. Aanhalingstekens en spaties eromheen, van het kopiëren uit een cel, mogen.
 function parseLink(s){
-  const m=/^(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)#([\w-]{16,})$/.exec(String(s||'').trim());
+  const m=/^["'\s]*(https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec)\s*#\s*([\w-]{16,})["'\s]*$/.exec(String(s||''));
   return m&&{url:m[1],key:m[2],last:0,seen:[],stand:'',fresh:true};
 }
 async function connect(link){
@@ -410,6 +445,7 @@ function status(){
   const n=queue.size;
   document.getElementById('soff').hidden=!sheet;
   document.getElementById('snew').hidden=!!sheet;
+  const rd=document.getElementById('rcdeel');if(rd)rd.hidden=!sheet;
   el.textContent=!sheet?'Niet gekoppeld. Je gegevens staan alleen op dit toestel. Koppel je Sheet, of maak af en toe een back-up.'
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
@@ -452,7 +488,13 @@ async function bij(){
   }
   return false;
 }
-window.Opslag={bij,gekoppeld:()=>ready.then(()=>!!sheet),herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf},[2,6]),bewaar:delen=>vraagSheet({actie:'bewaar',delen},[RUNS/1000])};
+// De code waarmee iemand anders alleen je recepten kan lezen. Het script rekent dezelfde sleutel uit.
+async function receptcode(){
+  await ready;if(!sheet)return'';
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('recepten:'+sheet.key));
+  return sheet.url+'#'+[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+window.Opslag={receptcode,receptenKlaar:()=>!!sheet?.rec,recept,recTekst,parseLink,call,schrijf:async l=>{await ready;await write(l)},bij,gekoppeld:()=>ready.then(()=>!!sheet),herstel:()=>herstel,dashboard:vanaf=>vraagSheet({actie:'dashboard',vanaf},[2,6]),bewaar:delen=>vraagSheet({actie:'bewaar',delen},[RUNS/1000])};
 window.claude={use:async n=>{if(n!=='db')return null;await ready;return{collection:c=>query(c),doc}}};
 
 const $=i=>document.getElementById(i);
@@ -491,12 +533,30 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('bload').onclick=()=>$('bfile').click();
   $('bfile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(f)};
   $('gear').addEventListener('click',()=>{say('');status()});
-  $('son').onclick=()=>{
-    const l=parseLink($('scode').value);
-    if(!l){$('smsg').textContent='Deze koppelcode klopt niet. Kopieer hem in zijn geheel en probeer het opnieuw.';return}
-    $('scode').value='';connect(l);
+  // Eerst kijken of de Sheet antwoordt. Zo zie je meteen wat er mis is, in plaats van een koppeling die niets doet.
+  const meld=t=>{$('slet').textContent=t;$('slet').hidden=!t;if(t)$('slet').scrollIntoView({block:'nearest'})};
+  $('son').onclick=async()=>{
+    const v=$('scode').value.trim(),l=parseLink(v);
+    if(!l){meld(!v?'Plak hier eerst je koppelcode.':/\/exec["'\s]*$/.test(v)?'Dit is alleen de URL van de web-app. De koppelcode is langer: dezelfde URL met een # en een sleutel erachter.'+(document.querySelector('#snew a')?' Plak de URL in je Sheet in het gele vak van het tabblad Koppelcode en kopieer het vak eronder.':'')
+      :/\/dev\b/.test(v)?'Dit is een testadres dat eindigt op /dev. Gebruik de URL onder Web-app, die eindigt op /exec.'
+      :/docs\.google\.com/.test(v)?'Dit is de link van je spreadsheet zelf. Je hebt de koppelcode nodig, die begint met https://script.google.com.'
+      :'Deze koppelcode klopt niet. Kopieer hem in zijn geheel en probeer het opnieuw.');return}
+    if(!navigator.onLine){meld('Koppelen kan alleen met internet.');return}
+    $('son').disabled=true;meld('Verbinding met je Sheet maken…');
+    let j=null;try{j=await call(l,{items:[]})}catch(e){}
+    $('son').disabled=false;
+    if(!j){meld('Je Sheet geeft geen antwoord. Kijk in Apps Script bij Implementeren, Implementaties beheren of Wie heeft toegang op Iedereen staat, en probeer het opnieuw.');return}
+    if(!j.ok){meld(j.fout==='sleutel'?'De sleutel in deze koppelcode past niet bij je Sheet. Kopieer de koppelcode opnieuw.':'Je Sheet geeft een fout. Probeer het over een minuut opnieuw.');return}
+    meld('');$('scode').value='';connect(l);
   };
   $('soff').onclick=()=>connect(null);
+  if($('rcdeel'))$('rcdeel').onclick=async()=>{
+    const zeg=t=>{$('rcdeelm').textContent=t;$('rcdeelm').hidden=false};
+    if(!sheet?.rec){zeg('Je Google Sheet kent nog geen recepten. Zet daar eerst het nieuwe script in.');return}
+    const code=await receptcode();
+    try{await navigator.clipboard.writeText(code);zeg('Receptcode gekopieerd. Wie deze code heeft, kan alleen je recepten lezen. Plak hem in de app Eten bij Instellingen, Receptcode.')}
+    catch(e){zeg('Kopieer deze receptcode: '+code)}
+  };
 });
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }

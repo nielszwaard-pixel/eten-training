@@ -27,14 +27,14 @@ textarea{width:100%;height:140px;margin-top:12px;padding:10px;border:1px solid v
 <p>Daarna staan je eten, producten, maaltijden, gewicht en doel ook in je spreadsheet. Wat je daar aanpast, komt in de app. Recepten blijven alleen op je telefoon en in je back-up. Zet de app eerst op je beginscherm: open hem in Safari, tik op Deel en kies Zet op beginscherm. Verder heb je één keer een computer en een Google-account nodig.</p>
 <ol class="st">
 <li><h2>1. Maak een spreadsheet</h2><p>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> en geef het bestand een naam, bijvoorbeeld Eten.</p></li>
-<li><h2>2. Zet het script erin</h2><p>Kies in de spreadsheet <b>Extensies</b> en dan <b>Apps Script</b>. Haal alles weg wat daar staat, plak dit script en klik op het diskette-icoon om op te slaan.</p>
+<li><h2>2. Zet het script erin</h2><p>Kies in de spreadsheet <b>Uitbreidingen</b> (soms heet het Extensies) en dan <b>Apps Script</b>. Haal alles weg wat daar staat, plak dit script en klik op het diskette-icoon om op te slaan.</p>
 <button type="button" id="kopie">Script kopiëren</button> <span id="ok" role="status"></span>
 <textarea id="script" readonly aria-label="Het script" spellcheck="false">__SCRIPT__</textarea></li>
 <li><h2>3. Voer het script één keer uit</h2><ul><li>Kies bovenaan de functie <b>start</b> en klik op <b>Uitvoeren</b>.</li><li>Google vraagt om toestemming. Kies je account. Bij de waarschuwing dat de app niet is geverifieerd kies je <b>Geavanceerd</b> en dan <b>Ga naar … (onveilig)</b>. Klik op <b>Toestaan</b>.</li></ul>
 <p class="mut">Die waarschuwing komt omdat het je eigen script is, dat Google niet kent. Het kan alleen bij deze ene spreadsheet.</p></li>
-<li><h2>4. Maak er een web-app van</h2><ul><li>Klik rechtsboven op <b>Implementeren</b> en dan <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel en kies <b>Web-app</b>.</li><li>Uitvoeren als: <b>Ik</b>. Wie heeft toegang: <b>Iedereen</b>.</li><li>Klik op <b>Implementeren</b> en kopieer de <b>URL</b> onder Web-app. Die eindigt op /exec.</li></ul>
+<li><h2>4. Maak er een web-app van</h2><ul><li>Klik rechtsboven op <b>Implementeren</b> en dan <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel en kies <b>Web-app</b>.</li><li>Uitvoeren als: <b>Ik</b>. Wie heeft toegang: <b>Iedereen</b>. Kies dus niet Alleen ikzelf of Iedereen met een Google-account.</li><li>Klik op <b>Implementeren</b> en kopieer de <b>URL</b> onder Web-app. Die eindigt op /exec.</li></ul>
 <p class="mut">Iedereen betekent hier: iedereen met jouw koppelcode. Zonder die code geeft het script niets terug.</p></li>
-<li><h2>5. Haal je koppelcode op</h2><p>Ga terug naar de spreadsheet, naar het tabblad <b>Koppelcode</b>. Plak de URL in het gele vak. Eronder verschijnt je koppelcode.</p></li>
+<li><h2>5. Haal je koppelcode op</h2><p>Ga terug naar de spreadsheet, naar het tabblad <b>Koppelcode</b>. Plak de URL in het gele vak. Eronder verschijnt je koppelcode: dezelfde URL, met een # en een sleutel erachter. <b>De URL alleen is niet genoeg.</b></p></li>
 <li><h2>6. Plak de code in de app</h2><p>Kopieer de hele koppelcode op je iPhone, bijvoorbeeld in de Google Spreadsheets-app. Open dan Eten vanaf je beginscherm, tik rechtsboven op Instellingen, plak de code bij <b>Koppelcode</b> en tik op <b>Koppelen</b>.</p>
 <p class="mut">De koppelcode is een wachtwoord. Deel hem met niemand.</p></li>
 </ol>
