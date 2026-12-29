@@ -182,7 +182,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .fav button{background:none;border:0;min-height:44px;padding:0 6px 0 14px;font-size:14px;font-weight:600}
 .fav button:only-child{padding-right:14px}
 .fav button+button{min-width:44px;padding:0 12px 0 4px;color:var(--mut);font-weight:400}
-.hint{color:var(--mut);font-size:14px;margin:4px 0 0}
+.hint{color:var(--mut);font-size:14px;margin:4px 0 0}.hint.let{margin-top:8px;padding:8px 12px;border-radius:var(--rb);background:color-mix(in srgb,var(--let) 18%,transparent);color:var(--ink)}
 #wf{background:var(--bg)}
 #wf input[type=text],#wf select{background:var(--card)}
 .wtop{display:flex;align-items:center;gap:10px;margin:-4px 0 6px}
@@ -660,20 +660,23 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
       <div class="vhead"><p><span id="vnt">Nieuw product</span><small id="vcodew"></small></p><button type="button" class="vx" id="vnx" aria-label="Nieuw product sluiten"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <input type="hidden" id="vcode">
       <label for="vnn">Naam</label><input type="text" id="vnn" autocomplete="off">
-      <h3 id="vnper">Waarden per 100 g of ml</h3>
-      <div class="vlijst">
+      <h3 id="vnper">Waarden per</h3>
+      <div class="schk vper" role="group" aria-labelledby="vnper"><button type="button" data-vper="100" id="vn100">100 g of ml</button><button type="button" data-vper="portie">Portie</button></div>
+      <div class="vlijst" id="vnhoofd">
         <div><label for="vnk">Calorieën</label><input type="text" inputmode="decimal" id="vnk" autocomplete="off"><span>kcal</span></div>
         <div><label for="vnp">Eiwit</label><input type="text" inputmode="decimal" id="vnp" autocomplete="off"><span>g</span></div>
         <div><label for="vnc">Koolhydraten</label><input type="text" inputmode="decimal" id="vnc" autocomplete="off"><span>g</span></div>
         <div><label for="vnf">Vet</label><input type="text" inputmode="decimal" id="vnf" autocomplete="off"><span>g</span></div>
       </div>
+      <p class="hint" id="vnom" role="status" hidden></p>
+      <p class="hint let" id="vnlet" role="status" hidden></p>
       <h3>Niet verplicht</h3>
-      <div class="vlijst">
+      <div class="vlijst" id="vnrest">
         <div><label for="vnvv">Verzadigd vet</label><input type="text" inputmode="decimal" id="vnvv" autocomplete="off"><span>g</span></div>
         <div><label for="vnsu">Suikers</label><input type="text" inputmode="decimal" id="vnsu" autocomplete="off"><span>g</span></div>
         <div><label for="vnvz">Vezels</label><input type="text" inputmode="decimal" id="vnvz" autocomplete="off"><span>g</span></div>
         <div><label for="vnzt">Zout</label><input type="text" inputmode="decimal" id="vnzt" autocomplete="off"><span>g</span></div>
-        <div><label for="vns">Eén portie</label><input type="text" inputmode="decimal" id="vns" autocomplete="off"><span>g</span></div>
+        <div id="vnsr"><label for="vns" id="vnsl">Eén portie</label><input type="text" inputmode="decimal" id="vns" autocomplete="off"><span id="vnsu2">g</span></div>
       </div>
       <div class="btns"><button type="button" class="del" id="vndel" hidden>Verwijderen</button><button type="button" class="pri" id="vnok">Product opslaan</button></div>
     </div>
@@ -699,6 +702,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
         <div><label for="ffat">Vet (g)</label><input type="text" inputmode="decimal" id="ffat"></div>
       </div>
       <p class="hint">Vul de waarden in voor wat je at, niet per 100 gram.</p>
+      <p class="hint let" id="flet" role="status" hidden></p>
     </div>
     <label class="chk nopick" id="ffavl"><input type="checkbox" id="ffav"> Opslaan als favoriet</label>
     <div class="btns"><button type="button" class="del" id="fdel" hidden>Verwijderen</button><button type="button" class="sec" data-close="1" id="fann">Annuleren</button><button class="pri" id="fsave">Opslaan</button></div>
@@ -1483,10 +1487,16 @@ const macTxt=x=>r(x.kcal)+' kcal · E '+r(x.p)+' · K '+r(x.c)+' · V '+r(x.f);
 function renderItems(){
   $('eitems').innerHTML=eitems.map((x,i)=>eblok&&x.src?`<div class="eit kort"><div>${!x.id?'':`<button type="button" class="nmb" data-elos="${i}" aria-label="${esc(x.name)} openen">`}<b>${esc(x.name)}</b><span class="mm" id="emac${i}">${macTxt(x)}</span>${!x.id?'':'</button>'}</div><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span class="mm">${unit(x)}</span><button type="button" class="mx" data-edel="${i}" aria-label="${esc(x.name)} verwijderen">${KRUIS}</button></div>`:`<div class="eit"><div class="mli"><input type="text" value="${esc(x.name)}" data-ei="${i}.name" placeholder="Onderdeel, bijv. 1 banaan" aria-label="Onderdeel ${i+1}" autocomplete="off"><button type="button" class="mx" data-edel="${i}" aria-label="Onderdeel ${i+1} verwijderen">${KRUIS}</button></div>${
     x.src?`<div class="iamt"><input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" aria-label="Hoeveelheid ${esc(x.name)}" autocomplete="off"><span>${unit(x)}</span><span class="mm" id="emac${i}">${macTxt(x)}</span></div>`
-    :`<label>Gewicht in gram (mag leeg)<input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" autocomplete="off"></label><div class="g4">${[['kcal','Calorieën (kcal)'],['p','Eiwit (g)'],['c','Koolhydraten (g)'],['f','Vet (g)']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div><p class="hint">Voor dit hele gewicht, niet per 100 gram.</p>`}</div>`).join('')||'<p class="empty">Nog geen ingrediënten.</p>';
-  eTotal();
+    :`<label>Gewicht in gram (mag leeg)<input type="text" inputmode="decimal" value="${esc(dec(x.amt))}" data-ei="${i}.amt" autocomplete="off"></label><div class="g4">${[['kcal','Calorieën (kcal)'],['p','Eiwit (g)'],['c','Koolhydraten (g)'],['f','Vet (g)']].map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" value="${esc(dec(x[k]))}" data-ei="${i}.${k}"></label>`).join('')}</div><p class="hint">Voor dit hele gewicht, niet per 100 gram.</p><p class="hint let" id="elet${i}" role="status" hidden></p>`}</div>`).join('')||'<p class="empty">Nog geen ingrediënten.</p>';
+  eTotal();eControle();
 }
-$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;const x=eitems[i];x[k]=k==='name'?e.target.value:num(e.target.value);if(k==='amt'&&x.src){calcItem(x);$('emac'+i).textContent=macTxt(x)}eTotal()});
+// Alleen bij wat je zelf invult. De waarschuwing houdt opslaan niet tegen.
+let eletT=null;
+function eControle(){
+  clearTimeout(eletT);
+  eitems.forEach((x,i)=>{const p=$('elet'+i);if(p)window.Voeding?.meld(p,k=>$('eitems').querySelector(`[data-ei="${i}.${k}"]`))});
+}
+$('eitems').addEventListener('input',e=>{const [i,k]=(e.target.dataset.ei||'').split('.');if(!k)return;const x=eitems[i];x[k]=k==='name'?e.target.value:num(e.target.value);if(k==='amt'&&x.src){calcItem(x);$('emac'+i).textContent=macTxt(x)}eTotal();clearTimeout(eletT);eletT=setTimeout(eControle,700)});
 $('eadd').onclick=()=>{eitems.push({name:''});renderItems();$('eitems').querySelector(`[data-ei="${eitems.length-1}.name"]`).focus()};
 // Ingrediënt zoeken voor een maaltijd: hetzelfde zoekscherm als bij eten toevoegen, maar het resultaat gaat naar de maaltijd.
 let picking=false;
