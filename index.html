@@ -762,8 +762,9 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <label class="chk"><input type="checkbox" id="sburn"> Verbrande kcal van workouts optellen bij je dagdoel</label>
     <h3>Google Sheet</h3>
     <p id="smsg" class="hint" role="status"></p>
-    <div id="snew"><label for="scode">Koppelcode</label><div class="vrow"><input type="text" id="scode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="son">Koppelen</button></div></div>
-    <div class="btns"><button type="button" class="sec" id="soff" hidden>Ontkoppelen</button></div>
+    <div id="snew"><label for="scode">Koppelcode</label><div class="vrow"><input type="text" id="scode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p></div>
+    <div class="btns"><button type="button" class="sec" id="soff" hidden>Ontkoppelen</button><button type="button" class="sec" id="rcdeel" hidden>Recepten delen</button></div>
+    <p id="rcdeelm" class="hint" role="status" style="overflow-wrap:anywhere" hidden></p>
     <h3>Back-up</h3>
     <p class="hint">Terugzetten overschrijft wat ook in de back-up staat.</p>
     <div class="btns"><button type="button" class="sec" id="bmake">Back-up maken</button><button type="button" class="sec" id="bload">Back-up terugzetten</button></div>

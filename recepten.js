@@ -2,7 +2,8 @@
 // Een recept is {naam, porties, tijd (min), kcal, p, c, f (per portie), ingredienten:[tekst], stappen:[tekst], bron, ts}.
 // Mag erbij: ondertitel, categorie:[naam], wachttijd (min, komt boven op tijd), kj, allergenen:[tekst] en kanBevatten:[tekst] (sporen; [] is geen, null is onbekend) en bewaard.
 // Andere velden, zoals prijs of zout uit een ingelezen bestand, blijven bewaard maar komen niet in beeld.
-// Wat niet bekend is, ontbreekt of is leeg. Recepten staan alleen op dit toestel en gaan mee in de back-up, niet naar de Sheet.
+// Wat niet bekend is, ontbreekt of is leeg. Recepten gaan mee in de back-up en naar het tabblad Recepten in de Sheet.
+// Een recept met gedeeld:true komt van iemand anders en is hier alleen te lezen.
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -96,7 +97,7 @@ function toon(x){
   $('rcvt').textContent=x.naam;$('rconder').textContent=x.ondertitel||'';ster();
   const bron=String(x.bron||'').trim(),g=(k,e='g')=>getal(x[k])===null?'':nl(getal(x[k]))+' '+e;
   $('rcinfo').innerHTML=[[duurTxt(x),getal(x.wachttijd)?'koken + wachten':'totaal'],[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'','per portie']].filter(y=>y[0]).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
-  tekenBood();tab('b');
+  $('rcbew').hidden=!!x.gedeeld;tekenBood();tab('b');
   const rijen=[['Energie',[g('kj','kJ'),g('kcal','kcal')].filter(Boolean).join(' / ')],['Vetten',g('f')],['Koolhydraten',g('c')],['Eiwitten',g('p')]].filter(y=>y[1]),al=allerg(x);
   $('rcp-w').innerHTML=(rijen.length?`<p class="hint">Per portie</p><table class="rcwt">${rijen.map(([n,w])=>`<tr><th scope="row">${n}</th><td>${w}</td></tr>`).join('')}</table>`:'<p class="empty">Nog geen voedingswaarden.</p>')
     +[['Bevat',al],['Kan bevatten',sporen(x)]].map(([n,l])=>`<p class="hint">${n}: ${l?esc(l.join(', '))||'geen allergenen':'onbekend'}</p>`).join('');

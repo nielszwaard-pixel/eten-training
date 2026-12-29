@@ -36,7 +36,7 @@ let n=0;const ok=(naam,a,b=true)=>{assert.deepEqual(a,b,naam);n++;console.log('o
   ok('sleutel blijft gelijk na nog een keer start',[S.props.sleutel===sleutel,sleutel.length],[true,64]);
   ok('verkeerde sleutel wordt geweigerd',JSON.parse(S.post('{"actie":"lees","sleutel":"x"}')).fout,'sleutel');
   ok('tabbladen',Object.keys(S.sheets).sort(),['Doelen','Eten','Gewicht','Koppelcode','Maaltijden','Producten']);
-  ok('koppelcode in de Sheet',S.sheets.Koppelcode.raw()[1][1].includes('"#'+sleutel+'"'));
+  ok('koppelcode in de Sheet',S.sheets.Koppelcode.raw()[1][1],'=B1&"#'+sleutel+'"');
   const toestel=async(o={})=>{const c=await browser.newContext({viewport:{width:402,height:874},deviceScaleFactor:2,timezoneId:'Europe/Amsterdam',serviceWorkers:'block',...o});
     await c.route(u=>u.hostname!=='127.0.0.1',r=>r.request().url().startsWith('https://script.google.com/')?r.fulfill({status:200,headers:{'access-control-allow-origin':'*'},body:S.post(r.request().postData())}):r.abort());return c};
   const pagina=async(c,u)=>{const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>fouten.push(e.message));await p.goto(U+u);await p.waitForFunction(()=>window.claude&&window.Voeding);await p.waitForTimeout(400);return p};
@@ -61,7 +61,10 @@ let n=0;const ok=(naam,a,b=true)=>{assert.deepEqual(a,b,naam);n++;console.log('o
   // gewicht, zonder Sheet
   await p.click('#tab-gewicht');await p.fill('#gwkg','80,5');await p.click('#gw .pri');await p.waitForTimeout(300);
   ok('gewicht bewaard',await docs(p,'gewicht'),{[vandaag]:{kg:80.5}});ok('gewicht in beeld',await p.innerText('#gwnu'),'80,5 kg');
-  // koppelen
+  // koppelen: elke fout zegt wat er mis is
+  await p.click('#tab-eten');await p.click('#gear');
+  for(const [code,re] of [['',/eerst je koppelcode/],['https://script.google.com/macros/s/ABC/exec',/alleen de URL/],['https://script.google.com/macros/s/ABC/dev',/\/dev/],['https://docs.google.com/spreadsheets/d/x',/spreadsheet zelf/],['https://script.google.com/macros/s/ABC/exec#'+'x'.repeat(64),/past niet/]]){await p.fill('#scode',code);await p.click('#son');await p.waitForTimeout(300);ok('melding bij '+(code.slice(0,50)||'leeg'),re.test(await p.innerText('#slet')))}
+  await foto(p,'koppelfout');await p.click('#sf [data-close]');
   await koppel(p);
   ok('eten naar de Sheet',S.sheets.Eten.rows().map(r=>[r[1],r[2],r[4]]),[[vandaag,'lunch',120]]);
   ok('gewicht naar de Sheet',S.sheets.Gewicht.rows(),[[vandaag,80.5]]);ok('doel naar de Sheet',S.sheets.Doelen.rows(),[['main',2000,150,220,70]]);

@@ -750,8 +750,12 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <label class="chk" hidden><input type="checkbox" id="sburn"> Verbrande kcal van workouts optellen bij je dagdoel</label>
     <h3>Google Sheet</h3>
     <p id="smsg" class="hint" role="status"></p>
-    <div id="snew"><label for="scode">Koppelcode</label><div class="vrow"><input type="text" id="scode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="son">Koppelen</button></div><p class="hint"><a href="koppelen.html" target="_blank" rel="noopener" style="color:var(--acc)">Zo maak je een eigen Google Sheet</a></p></div>
+    <div id="snew"><label for="scode">Koppelcode</label><div class="vrow"><input type="text" id="scode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p><p class="hint"><a href="koppelen.html" target="_blank" rel="noopener" style="color:var(--acc)">Zo maak je een eigen Google Sheet</a></p></div>
     <div class="btns"><button type="button" class="sec" id="soff" hidden>Ontkoppelen</button></div>
+    <h3>Recepten van iemand anders</h3>
+    <p id="rbmsg" class="hint" role="status"></p>
+    <div id="rbnew"><label for="rbcode">Receptcode</label><div class="vrow"><input type="text" id="rbcode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="rbon">Koppelen</button></div></div>
+    <div class="btns"><button type="button" class="sec" id="rboff" hidden>Stoppen</button></div>
     <h3>Back-up</h3>
     <p class="hint">Terugzetten overschrijft wat ook in de back-up staat.</p>
     <div class="btns"><button type="button" class="sec" id="bmake">Back-up maken</button><button type="button" class="sec" id="bload">Back-up terugzetten</button></div>
@@ -772,6 +776,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <script src="vegen.js"></script>
 <script src="recepten.js"></script>
 <script src="gewicht.js"></script>
+<script src="receptbron.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
