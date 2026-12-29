@@ -474,7 +474,9 @@ async function restore(file){
     list=COLS.flatMap(c=>Object.entries(j.data[c]||{}).filter(([id,d])=>id&&d&&typeof d==='object'&&!Array.isArray(d)).map(([id,d])=>[c,id,d]));
   }catch(e){say('Dit is geen back-up van deze app. Er is niets veranderd.');return}
   if(!list.length){say('Deze back-up is leeg. Er is niets veranderd.');return}
-  try{await ready;await write(list);if(link)await connect(link);say(count(list.length)+' teruggezet.'+(link?' Je Google Sheet is gekoppeld.':''))}
+  // Recepten opnieuw inlezen mag niet wissen welke je hebt bewaard.
+  try{await ready;for(const x of list)if(x[0]==='recepten'&&x[2].bewaard===undefined&&mem.recepten.get(x[1])?.bewaard)x[2]={...x[2],bewaard:true};
+    await write(list);if(link)await connect(link);say(count(list.length)+' teruggezet.'+(link?' Je Google Sheet is gekoppeld.':''))}
   catch(e){say('Terugzetten is mislukt. Er is niets veranderd.')}
 }
 document.addEventListener('DOMContentLoaded',()=>{

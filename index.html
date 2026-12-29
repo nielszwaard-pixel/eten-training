@@ -94,11 +94,27 @@ body[data-tab=training] .eat,body[data-tab=eten] .trn{display:none!important}
 .tabs button[aria-selected=true]{color:var(--acc)}
 body:is([data-tab=dashboard],[data-tab=gewicht],[data-tab=recepten])>:is(.top,main),body:not([data-tab=recepten])>.rec,body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
 .rec .dbar{max-width:var(--kolom);margin:0 auto}.rec .dbar #rcterug{margin-left:-12px}.rec .dbar #rcnieuw{margin-right:-10px}
-.recin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}#rczoek{margin-bottom:12px}#rcq{background:var(--card)}#rclijst{margin:0}
-.rcw{display:grid;grid-template-columns:repeat(4,auto);gap:8px;margin-top:8px}.rcw :is(b,span){display:block}.rcw span{color:var(--mut);font-size:14px}
-.rcing{list-style:none;margin:4px 0 0;padding:0}.rcing li{padding:8px 0;overflow-wrap:anywhere}.rcing li+li{border-top:1px solid var(--line)}
-.rcst{margin:8px 0 0;padding-left:24px}.rcst li{margin-bottom:10px;overflow-wrap:anywhere}#rcvt{overflow-wrap:anywhere}#rcv .wtop{align-items:flex-start}
-@media(max-width:360px){.rcw{grid-template-columns:repeat(2,1fr)}}
+.recin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}#rczoek{margin-bottom:12px}#rcq{background:var(--card)}.rec :is(h2,h3){font-size:18px;margin:0}.rec .dbar h2{font-size:28px}
+.rckop{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:12px}.rckop button{background:none;border:0;color:var(--acc);font-weight:600;min-height:44px;padding:0}
+.rcrij{display:flex;gap:12px;overflow-x:auto;margin:0 -16px;padding:4px 16px 8px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}.rcrij .rck{flex:0 0 min(70%,260px);scroll-snap-align:start}
+.rcgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px;padding-top:4px}
+.rck{position:relative;display:flex;background:var(--card);border-radius:var(--rk);box-shadow:var(--schaduw)}
+.rck>button:first-child{flex:1;display:flex;flex-direction:column;gap:2px;padding:14px;border:0;background:none;text-align:left;border-radius:var(--rk)}
+.rck i{display:grid;place-items:center;width:40px;height:40px;margin-bottom:8px;border-radius:var(--rb);background:var(--tint);color:var(--acc)}.rck i svg,.rctg svg{width:24px;height:24px}
+.rck b{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.rck span{font-size:14px;line-height:1.35;color:var(--mut);overflow-wrap:anywhere}.rck b+span:not(.m){color:var(--ink)}.rck .m{margin-top:auto;padding-top:4px}.rck .m+.m{margin:0;padding:0}
+.rcs{position:absolute;top:8px;right:6px;display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--acc);padding:0}.rcs svg{width:22px;height:22px}[aria-pressed=true]>.bwz{fill:currentColor}
+.rctgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-top:4px}.rctg{display:flex;flex-direction:column;gap:2px;min-height:96px;padding:12px;border:0;border-radius:var(--rk);background:var(--card);box-shadow:var(--schaduw);text-align:left;font-size:14px}.rctg svg{color:var(--acc);margin-bottom:auto}.rctg b{font-weight:600}.rctg span{color:var(--mut)}
+.rccats,.rcsel{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.rccats{gap:20px;border-bottom:1px solid var(--line)}.rccats button{flex:none;min-height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font-weight:600}.rccats button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+.rcsel{padding:12px 16px 0}.rcsel select{flex:none;width:auto;min-height:44px;border-radius:999px;background:var(--card);font-size:14px;font-weight:600}.rcsel select.aan{background:var(--acc);color:var(--opacc);border-color:var(--acc)}.rcsel button{flex:none;border:0;background:none;color:var(--acc);font-weight:600;font-size:14px;min-height:44px}#rcaantal{margin:10px 0 4px}
+#rcvt{overflow-wrap:anywhere}#rcv .wtop{align-items:flex-start;gap:4px}#rcv .wtop h2{padding-top:8px}#rcv #rcbew{flex:none}#rconder{margin:-4px 0 0;color:var(--mut)}#rconder:empty,.rcinfo:empty,#rcbr:empty{display:none}
+.rcinfo{display:flex;margin-top:12px}.rcinfo div{padding:0 14px}.rcinfo div:first-child{padding-left:0}.rcinfo div+div{border-left:1px solid var(--line)}.rcinfo :is(b,span){display:block}.rcinfo span{color:var(--mut);font-size:14px}
+.rctabs{display:flex;gap:20px;margin:16px 0 0;border-bottom:1px solid var(--line)}.rctabs button{min-height:48px;padding:0;border:0;border-bottom:3px solid transparent;background:none;color:var(--mut);font-weight:600}.rctabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+.rcstep{display:flex;align-items:center;gap:4px;margin-top:8px}.rcstep span{flex:1;font-weight:600}.rcstep b{min-width:32px;text-align:center;font-size:18px}.rcstep button{width:44px;height:44px;border:0;border-radius:var(--rb);background:var(--bg);color:var(--acc);font-size:24px;line-height:1;padding:0}.rcstep button:disabled{opacity:.3}
+.rcing{list-style:none;margin:4px 0 0;padding:0}.rcing li+li{border-top:1px solid var(--line)}.rcing .chk{margin:0;font-weight:400;padding:6px 0}.rcing .chk input{flex:none}.rcing span{overflow-wrap:anywhere}.rcing :checked+span{color:var(--mut);text-decoration:line-through}
+.rcst{list-style:none;counter-reset:st;margin:16px 0 0;padding:0}.rcst li{counter-increment:st;position:relative;min-height:32px;padding:3px 0 0 44px;margin-bottom:16px;overflow-wrap:anywhere}.rcst li::before{content:counter(st);position:absolute;left:0;top:0;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--tint);color:var(--acc);font-weight:700;font-size:14px}
+.rcwt{width:100%;border-collapse:collapse;margin-top:8px}.rcwt :is(th,td){padding:10px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}.rcwt tr:first-child>*{border-top:0}.rcwt td{text-align:right;font-weight:600;white-space:nowrap}.rcwt .w th{padding-left:12px;color:var(--mut)}
+#rcmeer{margin-top:16px}#rcmeer summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
+.rctabs button{flex:none}@media(max-width:420px){.rctabs{gap:16px}.rctabs button{font-size:14px}}@media(max-width:360px){.rctabs{gap:12px}.rctabs button{font-size:12px}.rcinfo div{padding:0 8px}}
 .gew .dbar{max-width:var(--kolom);margin:0 auto}
 .gewin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}
 .gwf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 8px}
@@ -484,8 +500,9 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <section class="rec" aria-label="Recepten">
   <div class="dbar"><button type="button" class="ib" id="rcterug" aria-label="Terug naar Eten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Recepten</h2><button type="button" class="ib" id="rcnieuw" aria-label="Nieuw recept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <div class="recin">
-    <div id="rczoek" hidden><input type="text" id="rcq" placeholder="Zoek op naam of ingrediënt" aria-label="Recept zoeken" autocomplete="off" enterkeyhint="search"></div>
-    <div class="card"><ul id="rclijst" class="list"></ul></div>
+    <div id="rczoek" hidden><input type="text" id="rcq" placeholder="Zoek een gerecht of ingrediënt" aria-label="Recept zoeken" autocomplete="off" enterkeyhint="search"></div>
+    <div id="rcfil" hidden><div id="rccats" class="rccats" role="group" aria-label="Categorie"></div><div id="rcsel" class="rcsel" role="group" aria-label="Filters"></div><p class="hint" id="rcaantal" role="status"></p></div>
+    <div id="rclijst"></div>
   </div>
 </section>
 <nav class="tabs" role="tablist" aria-label="Onderdelen">
@@ -543,12 +560,19 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
   </form>
 
   <form id="rcv" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rcvt" tabindex="-1" novalidate hidden>
-    <div class="wtop"><h2 id="rcvt"></h2><button type="button" class="vlink" id="rcbew">Bewerken</button></div>
-    <p class="hint" id="rcinfo"></p>
-    <div id="rcwaarde"></div>
-    <div id="rctekst"></div>
-    <button type="button" class="vlink" id="rcnot">Ingrediënten naar Notities</button>
-    <div id="rclog"><h3 id="rclogt"></h3><div class="g2"><div><label for="rcmom">Moment</label><select id="rcmom"></select></div><div><label for="rcpor">Porties</label><input type="text" inputmode="decimal" id="rcpor" autocomplete="off"></div></div></div>
+    <div class="wtop"><h2 id="rcvt"></h2><button type="button" class="ib" id="rcster"></button><button type="button" class="vlink" id="rcbew">Bewerken</button></div>
+    <p id="rconder"></p>
+    <div id="rcinfo" class="rcinfo"></div>
+    <div class="rctabs" role="tablist" aria-label="Recept"><button type="button" role="tab" id="rct-b" data-rct="b" aria-controls="rcp-b">Boodschappen</button><button type="button" role="tab" id="rct-s" data-rct="s" aria-controls="rcp-s">Bereiding</button><button type="button" role="tab" id="rct-w" data-rct="w" aria-controls="rcp-w">Voedingswaarde</button></div>
+    <div role="tabpanel" id="rcp-b" aria-labelledby="rct-b">
+      <div class="rcstep" id="rcstep"><span>Porties</span><button type="button" id="rcmin" aria-label="Minder porties">−</button><b id="rcaant" role="status"></b><button type="button" id="rcplus" aria-label="Meer porties">+</button></div>
+      <div id="rcbl"></div>
+      <button type="button" class="vlink" id="rcnot">Ingrediënten naar Notities</button>
+    </div>
+    <div role="tabpanel" id="rcp-s" aria-labelledby="rct-s"></div>
+    <div role="tabpanel" id="rcp-w" aria-labelledby="rct-w"></div>
+    <p class="hint" id="rcbr"></p>
+    <div id="rclog"><h3 id="rclogt"></h3><div class="g2"><div><label for="rcmom">Moment</label><select id="rcmom"></select></div><div><label for="rcpor">Porties die je eet</label><input type="text" inputmode="decimal" id="rcpor" autocomplete="off"></div></div></div>
     <p class="hint" id="rcgeen" hidden>Vul bij Bewerken de calorieën in om dit recept aan je dag toe te voegen.</p>
     <p class="hint" id="rcvm" role="status" hidden></p>
     <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button class="pri" id="rcvok">Toevoegen</button></div>
@@ -563,6 +587,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
       <div><label for="rcporties">Aantal porties</label><input type="text" inputmode="decimal" id="rcporties" autocomplete="off"></div>
       <div><label for="rctijd">Tijd (min)</label><input type="text" inputmode="decimal" id="rctijd" autocomplete="off"></div>
     </div>
+    <label>Categorie</label><div class="schk" id="rccat" role="group" aria-label="Categorie"></div>
     <label for="rcing">Ingrediënten, één per regel</label><textarea id="rcing" rows="6" placeholder="200 g kipfilet"></textarea>
     <label for="rcstap">Bereiding, één stap per regel</label><textarea id="rcstap" rows="6"></textarea>
     <h3>Per portie (mag leeg)</h3>
@@ -572,6 +597,19 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
       <div><label for="rcc">Koolhydraten (g)</label><input type="text" inputmode="decimal" id="rcc" autocomplete="off"></div>
       <div><label for="rcf">Vet (g)</label><input type="text" inputmode="decimal" id="rcf" autocomplete="off"></div>
     </div>
+    <details id="rcmeer"><summary>Meer gegevens</summary>
+      <label for="rcond">Ondertitel</label><input type="text" id="rcond" placeholder="Bijv. met yoghurt" autocomplete="off">
+      <div class="g2">
+        <div><label for="rcwacht">Wachttijd (min)</label><input type="text" inputmode="decimal" id="rcwacht" autocomplete="off"></div>
+        <div><label for="rcprijs">Prijs per portie (€)</label><input type="text" inputmode="decimal" id="rcprijs" autocomplete="off"></div>
+        <div><label for="rcvz">Verzadigd vet (g)</label><input type="text" inputmode="decimal" id="rcvz" autocomplete="off"></div>
+        <div><label for="rcsu">Suikers (g)</label><input type="text" inputmode="decimal" id="rcsu" autocomplete="off"></div>
+        <div><label for="rcve">Vezels (g)</label><input type="text" inputmode="decimal" id="rcve" autocomplete="off"></div>
+        <div><label for="rczo">Zout (g)</label><input type="text" inputmode="decimal" id="rczo" autocomplete="off"></div>
+      </div>
+      <label for="rcall">Allergenen, met komma's (leeg is onbekend)</label><input type="text" id="rcall" placeholder="Bijv. ei, melk, of geen" autocomplete="off" autocapitalize="off">
+      <label for="rckan">Kan sporen bevatten van (leeg is onbekend)</label><input type="text" id="rckan" placeholder="Bijv. noten, of geen" autocomplete="off" autocapitalize="off">
+    </details>
     <label for="rcbron">Bron (mag leeg)</label><input type="text" id="rcbron" autocomplete="off">
     <p class="hint" id="rcbm" role="status" hidden></p>
     <div class="btns"><button type="button" class="del" id="rcdel" hidden>Verwijderen</button><button type="button" class="sec" id="rcbx">Annuleren</button><button class="pri" id="rcbok">Opslaan</button></div>
