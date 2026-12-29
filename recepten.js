@@ -19,7 +19,7 @@ function teken(){
   $('rclijst').innerHTML=l.map(x=>`<li><button type="button" class="row" data-rc="${esc(x.id)}"><span class="nm">${esc(x.naam)}</span>${kort(x)?`<span class="mm">${esc(kort(x))}</span>`:''}<b aria-hidden="true">›</b></button></li>`).join('')
     ||`<li class="empty">${alle.length?'Geen recept gevonden.':'Je hebt nog geen recepten. Tik op + om er een toe te voegen.'}</li>`;
 }
-const zeg=(id,t)=>{$(id).textContent=t||'';$(id).hidden=!t};
+const zeg=(id,t)=>{$(id).textContent=t||'';$(id).hidden=!t;if(t)$(id).scrollIntoView({block:'center'})};
 
 function toon(x){
   nu=x;zeg('rcvm');
@@ -28,14 +28,24 @@ function toon(x){
   $('rcinfo').textContent=[por?nl(por)+(por===1?' portie':' porties'):'',getal(x.tijd)?nl(getal(x.tijd))+' min':''].filter(Boolean).join(' · ');
   const w=[['kcal','Calorieën','kcal'],['p','Eiwit','g'],['c','Koolhydraten','g'],['f','Vet','g']].filter(([k])=>getal(x[k])!==null);
   $('rcwaarde').innerHTML=w.length?`<h3>Per portie</h3><div class="rcw">${w.map(([k,n,e])=>`<div><b>${Math.round(getal(x[k]))} ${e}</b><span>${n}</span></div>`).join('')}</div>`:'';
+  // De knop staat onder de ingrediënten. Zet hem eerst terug, anders verdwijnt hij bij het vullen.
+  $('rctekst').after($('rcnot'));
   $('rctekst').innerHTML=(ing.length?`<h3>Ingrediënten</h3><ul class="rcing">${ing.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'')
     +(st.length?`<h3>Bereiding</h3><ol class="rcst">${st.map(i=>`<li>${esc(i)}</li>`).join('')}</ol>`:'')
     +(bron?`<p class="hint">Bron: ${/^https?:\/\//i.test(bron)?`<a href="${esc(bron)}" target="_blank" rel="noopener">${esc(bron)}</a>`:esc(bron)}</p>`:'');
+  $('rcnot').hidden=!ing.length;$('rctekst').querySelector('.rcing')?.after($('rcnot'));
   const kan=getal(x.kcal)!==null,u=new Date().getHours();
   $('rclog').hidden=$('rcvok').hidden=!kan;$('rcgeen').hidden=kan;
   $('rcmom').value=u<11?'ontbijt':u<15?'lunch':'diner';$('rcpor').value='1';
   $('rclogt').textContent='Toevoegen aan '+app.dag().toLowerCase();
   app.open('rcv');$('rcv').scrollTop=0;
+}
+// Een webpagina kan niet zelf in Apple Notities schrijven. Het deelscherm van iOS wel: daar kies je Notities.
+async function deel(){
+  const text=[nu.naam,'',...lijst(nu.ingredienten)].join('\n');zeg('rcvm');
+  if(navigator.share)try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);zeg('rcvm','Gekopieerd. Plak het in Notities.')}
+  catch(e){zeg('rcvm','Delen en kopiëren is niet gelukt.')}
 }
 const VELD={naam:'rcnaam',porties:'rcporties',tijd:'rctijd',kcal:'rckcal',p:'rcp',c:'rcc',f:'rcf',bron:'rcbron'};
 function bewerk(x){
@@ -125,7 +135,7 @@ function start(a){
   $('rcnieuw').onclick=()=>bewerk();$('rcq').oninput=teken;
   $('rcplak').onclick=()=>{$('rcplak').hidden=true;$('rcplakv').hidden=false;$('rcplakt').focus()};$('rcplakok').onclick=plak;
   $('rclijst').onclick=e=>{const b=e.target.closest('[data-rc]'),x=b&&alle.find(y=>y.id===b.dataset.rc);if(x)toon(x)};
-  $('rcbew').onclick=()=>bewerk(nu);$('rcdel').onclick=weg;
+  $('rcbew').onclick=()=>bewerk(nu);$('rcdel').onclick=weg;$('rcnot').onclick=deel;
   $('rcbx').onclick=()=>bew?toon(bew):a.close();
   $('rcb').addEventListener('submit',bewaar);$('rcv').addEventListener('submit',log);
   teken();

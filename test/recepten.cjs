@@ -52,6 +52,17 @@ let n=0;
     await s.p.fill('#rcpor','0');await s.p.click('#rcvok');assert.equal((await s.docs('food')).length,1);
     await s.p.click('#rcv [data-close]');await s.p.click('#rcterug');assert.match(await s.p.locator('#meals').innerText(),/Pasta met linzen/);
   });
+  await test('ingrediënten naar Notities: delen, annuleren en kopiëren',{},async s=>{
+    const {p}=s,t='Pasta met linzen\n\n300 g pasta\n200 g linzen\n1 blik tomaten';
+    await p.evaluate(()=>{window.uit=[];window.fout=null;
+      Object.defineProperty(navigator,'share',{configurable:true,value:async o=>{if(fout)throw new DOMException('x',fout);uit.push(['deel',o.text])}});
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async x=>{uit.push(['kopie',x])}}})});
+    await p.click('text=Crème');await p.click('#rcv [data-close]');await p.click('text=Pasta met linzen');await foto(s,'notities');
+    await p.click('#rcnot');assert.deepEqual(await p.evaluate(()=>uit),[['deel',t]]);
+    await p.evaluate(()=>{fout='AbortError'});await p.click('#rcnot');assert.equal(await p.evaluate(()=>uit.length),1);
+    await p.evaluate(()=>{fout='NotAllowedError'});await p.click('#rcnot');await p.locator('#rcvm:not([hidden])').waitFor();
+    assert.deepEqual(await p.evaluate(()=>uit[1]),['kopie',t]);
+  });
   await test('zonder calorieën kan het niet op de dag',{},async({p})=>{
     await p.click('text=Crème');assert.equal(await p.locator('#rcvok').isVisible(),false);assert.ok(await p.locator('#rcgeen').isVisible());
   });
