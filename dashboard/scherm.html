@@ -106,6 +106,9 @@ select{max-width:100%;height:48px;border-radius:var(--rb);border:1px solid var(-
 .tl .mk i{display:block;width:14px;height:14px;border-radius:50%;margin:10px auto 6px;border:3px solid var(--card)}
 .lg{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--mute);margin-top:8px}
 .lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:9px;height:9px;border-radius:50%}
+.per{display:flex;gap:6px;margin:6px 0 10px}
+.per button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:999px;background:none;font-size:14px;font-weight:600;padding:0 4px;white-space:nowrap;cursor:pointer}
+.per button[aria-pressed=true]{background:var(--acc);color:var(--opacc);border-color:var(--acc)}
 .note{font-size:14px;color:var(--mute);margin-top:8px}
 /* Vier kolommen pas als elke kaart breed genoeg is voor zijn titel. */
 @media(max-width:1400px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.c3,.c4{grid-column:span 2}}
@@ -404,6 +407,21 @@ R.health.after=()=>{
   if(vo.length)lineChart($('#c-vo'),{labels:vo.map(x=>x[0]),series:[{name:'VO2max',vals:vo.map(x=>x[1]),color:css('--acc'),dots:true,fmt:v=>v+' ml/kg/min'}],connect:true});
 };
 
+// De periode bij Uren per sport. 12 maanden telt dezelfde 365 dagen als het scherm Jaar.
+const PERIODE={90:['90 dagen',()=>addD(TODAY,-89)],jaar:['Dit jaar',()=>TODAY.slice(0,4)+'-01-01'],365:['12 mnd',()=>addD(TODAY,-364)]};
+let sportP='90';try{const p=localStorage.getItem('sportperiode');if(Object.hasOwn(PERIODE,p))sportP=p}catch(e){}
+const fdj=d=>fd(d)+(d.slice(0,4)==TODAY.slice(0,4)?'':' '+d.slice(0,4));
+function sportUren(){
+  const van=PERIODE[sportP][1](),by={};actsIn(van,TODAY).forEach(x=>by[x.sport]=(by[x.sport]||0)+x.min/60);
+  const l=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  document.querySelectorAll('#sportper button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p==sportP)));
+  $('#sportsom').textContent=(van==TODAY?'Alleen vandaag':'Sinds '+fdj(van))+' · '+nf(l.reduce((a,x)=>a+x[1],0),1)+' uur';
+  hbars($('#c-sport'),l.map(([k,v])=>({l:sname(k),v,f:nf(v,1)+' u',c:scol(k)})));
+  if(!l.length)$('#c-sport').innerHTML='<p class="empty">Nog geen trainingen in deze periode.</p>';
+  // Een paar dagen zonder training aan het begin is gewoon rust. Pas daarna is er echt te weinig geschiedenis.
+  const kort=A.length&&daysBetween(van,DATA.history_from)>14;
+  $('#sportkort').hidden=!kort;$('#sportkort').textContent=kort?'Je eerste training in de app is van '+fdj(DATA.history_from)+'.':'';
+}
 R.workouts=()=>{
   const two=actsIn(addD(TODAY,-13),TODAY);const mins=two.reduce((a,x)=>a+x.min,0);
   const runs=two.filter(x=>x.sport=='run');
@@ -411,7 +429,7 @@ R.workouts=()=>{
   `<div class="grid">`+
   card({t:'Laatste 2 weken',pill:'',cls:'c2',body:`<div class="list">${two.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+' '+x.t+'<br>'+hm(x.min)+(x.km?' · '+nf(x.km,1)+' km':'')+(x.hr?' · gem. '+x.hr+' bpm':'')+(x.load!=null?'<br>belasting '+x.load:'')+(x.app?'<br>'+(x.src=='app'?'Alleen in je app gelogd':'Horloge + app, één training')+': '+x.app.ex+' oefeningen, '+x.app.sets+' sets<br>'+x.app.list.join(', '):''))}"><span class="dot" style="background:${scol(x.sport)}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fd(x.d)}</span><span class="mt">${hm(x.min)}</span><span class="mt">${x.km?nf(x.km,1)+' km':''}</span></div>`).join('')}</div>`})+
   card({t:'Fitheid en vermoeidheid',pill:'verschil '+(DATA.state.tsb>0?'+':'')+nf(DATA.state.tsb,1),big:DATA.state.ctl,dec:1,unit:'fitheid',cls:'c2',body:`<div class="ch" id="c-load"></div><div class="lg"><span><i style="background:${css('--acc')}"></i>Fitheid</span><span><i style="background:${css('--acc2')}"></i>Vermoeidheid</span></div><div class="note">Fitheid dit jaar tussen ${nf(DATA.state.ctl_min,1)} en ${nf(DATA.state.ctl_max,1)}.</div>`})+
-  card({t:'Uren per sport',pill:'90 dagen',cls:'',body:`<div class="rows" id="c-sport"></div>`})+
+  card({t:'Uren per sport',pill:'',cls:'',body:`<div class="per" id="sportper" role="group" aria-label="Periode">${['90','jaar','365'].map(k=>`<button type="button" data-p="${k}">${PERIODE[k][0]}</button>`).join('')}</div><div class="sub" id="sportsom" role="status"></div><div class="rows" id="c-sport"></div><div class="note" id="sportkort" hidden></div>`})+
   card({t:'Uren per week',pill:'12 weken',cls:'',body:`<div class="ch" id="c-wh"></div>`})+
   (()=>{const ls=A.filter(x=>x.app&&x.sport=='strength').slice(0,6);return card({t:'Krachttrainingen',pill:'',cls:'c2',body:ls.length?`<div class="list">${ls.map(x=>`<div class="li" data-tip="${esc('<b>'+x.name+'</b><br>'+fdl(x.d)+'<br>'+x.app.list.join(', '))}"><span class="dot" style="background:${scol('strength')}"></span><span class="nm">${esc(x.name)}</span><span class="mt">${fdl(x.d)}</span><span class="mt">${x.src=='app'?'alleen app':hm(x.min)+(x.hr?' · '+x.hr+' bpm':'')}</span><span class="mt">${x.app.ex} oef. · ${x.app.sets} sets</span></div>`).join('')}</div>`:'<p class="empty">Nog geen krachttrainingen.</p>'})})()+
   `</div>`;
@@ -419,9 +437,8 @@ R.workouts=()=>{
 R.workouts.after=()=>{
   const d120=last(D.days,120);
   lineChart($('#c-load'),{labels:d120,series:[{name:'Fitheid',vals:last(D.ctl,120),color:css('--acc'),fmt:v=>nf(v,1)},{name:'Vermoeidheid',vals:last(D.atl,120),color:css('--acc2'),fmt:v=>nf(v,1)}],dec:0,zero:true});
-  const xs=actsIn(addD(TODAY,-89),TODAY);const by={};xs.forEach(x=>by[x.sport]=(by[x.sport]||0)+x.min);
-  const parts=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({name:sname(k),v:v/60,c:scol(k)}));
-  hbars($('#c-sport'),parts.map(p=>({l:p.name,v:p.v,f:nf(p.v,1)+' u',c:p.c})));
+  sportUren();
+  $('#sportper').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sportP=b.dataset.p;try{localStorage.setItem('sportperiode',sportP)}catch(_){}sportUren()});
   const wk=weeks(12);const sports=[...new Set(wk.flatMap(w=>w.xs.map(x=>x.sport)))];
   barChart($('#c-wh'),{labels:wk.map(w=>w.s),stacks:sports.map(sp=>({name:sname(sp),color:scol(sp),vals:wk.map(w=>w.xs.filter(x=>x.sport==sp).reduce((a,x)=>a+x.min,0)/60),fmt:v=>nf(v,1)+' u'})),fmtX:d=>fd(d),fmtTip:d=>'Week van '+fdl(d),fmt:v=>nf(v,1)+' u',dec:0,maxLabels:4,zeroMark:true});
 };
