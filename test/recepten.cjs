@@ -1,0 +1,89 @@
+// Test de receptentab in de echte app met verzonnen recepten.
+// Draaien: node test/recepten.cjs [map voor schermafbeeldingen]. Nodig: Playwright met Chromium.
+const http=require('http'),fs=require('fs'),path=require('path'),assert=require('assert');
+const {chromium}=require('playwright');
+const root=path.join(__dirname,'..'),shots=process.argv[2];
+const soort={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.csv':'text/csv','.webmanifest':'application/json'};
+const BESTAND={app:'eten-training',versie:1,data:{recepten:{
+  a:{naam:'Pasta met linzen',porties:4,tijd:25,kcal:520,p:28.5,c:70,f:12,ingredienten:['300 g pasta','200 g linzen','1 blik tomaten'],stappen:['Kook de pasta.','Verwarm de linzen met de tomaten.'],bron:'Voorbeeldboek',extra:'blijft'},
+  b:{naam:'Crème <b>soep</b>',ingredienten:['1 bloemkool']}}}};
+let n=0;
+(async()=>{
+  const srv=http.createServer((q,r)=>{
+    let f=path.join(root,decodeURIComponent(q.url.split('?')[0]));if(f.endsWith(path.sep))f+='index.html';
+    fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':soort[path.extname(f)]||'application/octet-stream'});r.end(e?'':b)});
+  });
+  await new Promise(ok=>srv.listen(0,'127.0.0.1',ok));
+  const url='http://127.0.0.1:'+srv.address().port+'/',browser=await chromium.launch();
+  async function open({breed=390,donker=false,vol=true}={}){
+    const c=await browser.newContext({viewport:{width:breed,height:844},deviceScaleFactor:2,colorScheme:donker?'dark':'light'});
+    const p=await c.newPage();p.fouten=[];p.on('pageerror',e=>p.fouten.push(e.message));
+    await p.clock.setFixedTime(new Date('2026-12-29T12:00:00'));
+    await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort());
+    await p.goto(url);
+    if(vol)await p.locator('#bfile').setInputFiles({name:'r.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(BESTAND))});
+    await p.locator('#recepten').click();
+    if(vol)await p.locator('#rclijst .row').nth(1).waitFor();
+    return{p,c,namen:()=>p.locator('#rclijst .nm').allInnerTexts(),docs:k=>p.evaluate(async k=>(await(await claude.use('db')).collection(k).get()).docs.map(d=>d.data()),k)};
+  }
+  const test=async(naam,o,fn)=>{const s=await open(o);await fn(s);assert.deepEqual(s.p.fouten,[]);await s.c.close();n++;console.log('ok',naam)};
+  const foto=(s,naam)=>shots&&s.p.screenshot({path:path.join(shots,naam+'.png')});
+
+  await test('knop staat naast de instellingen, alleen bij Eten',{},async({p})=>{
+    assert.equal(await p.locator('#tab-eten').getAttribute('aria-selected'),'true');
+    await p.locator('#rcterug').click();
+    const a=await p.locator('#recepten').boundingBox(),b=await p.locator('#gear').boundingBox();
+    assert.ok(a.y===b.y&&b.x-a.x-a.width<8);if(shots)await p.screenshot({path:path.join(shots,'eten.png')});
+    await p.locator('#tab-training').click();assert.equal(await p.locator('#recepten').isVisible(),false);assert.equal(await p.locator('.rec').isVisible(),false);
+    await p.locator('#tab-eten').click();assert.ok(await p.locator('#meals').isVisible());
+  });
+  await test('lijst, zoeken en HTML in een naam',{},async s=>{
+    assert.deepEqual(await s.namen(),['Crème <b>soep</b>','Pasta met linzen']);await foto(s,'lijst');
+    await s.p.fill('#rcq','creme');assert.deepEqual(await s.namen(),['Crème <b>soep</b>']);
+    await s.p.fill('#rcq','linzen');assert.deepEqual(await s.namen(),['Pasta met linzen']);
+    await s.p.fill('#rcq','zzz');assert.match(await s.p.locator('#rclijst').innerText(),/Geen recept gevonden/);
+  });
+  await test('recept op de dag zetten',{},async s=>{
+    await s.p.click('text=Pasta met linzen');await foto(s,'recept');
+    await s.p.selectOption('#rcmom','diner');await s.p.fill('#rcpor','1,5');await s.p.click('#rcvok');
+    await s.p.locator('#rcvm:not([hidden])').waitFor();
+    const [{ts,...x}]=await s.docs('food');
+    assert.deepEqual(x,{date:'2026-12-29',meal:'diner',name:'Pasta met linzen (1,5 porties)',kcal:780,p:42.8,c:105,f:18});
+    await s.p.fill('#rcpor','0');await s.p.click('#rcvok');assert.equal((await s.docs('food')).length,1);
+    await s.p.click('#rcv [data-close]');await s.p.click('#rcterug');assert.match(await s.p.locator('#meals').innerText(),/Pasta met linzen/);
+  });
+  await test('zonder calorieën kan het niet op de dag',{},async({p})=>{
+    await p.click('text=Crème');assert.equal(await p.locator('#rcvok').isVisible(),false);assert.ok(await p.locator('#rcgeen').isVisible());
+  });
+  await test('nieuw, bewerken, herladen en verwijderen',{vol:false},async s=>{
+    const {p}=s;assert.match(await p.locator('#rclijst').innerText(),/nog geen recepten/);
+    await p.click('#rcnieuw');await p.click('#rcbok');assert.ok(await p.locator('#rcb').isVisible());
+    await p.fill('#rcnaam','Omelet');await p.fill('#rcing','3 eieren\n\n melk ');await p.fill('#rckcal','veel');await p.click('#rcbok');
+    assert.equal(await p.locator('#rcbm').innerText(),'Calorieën is geen getal.');await foto(s,'nieuw');
+    await p.fill('#rckcal','310,5');await p.click('#rcbok');await p.locator('#rcv').waitFor();
+    assert.deepEqual((await s.docs('recepten')).map(({ts,...x})=>x),[{naam:'Omelet',ingredienten:['3 eieren','melk'],stappen:[],bron:'',porties:null,tijd:null,kcal:310.5,p:null,c:null,f:null}]);
+    await p.click('#rcbew');await p.fill('#rcnaam','Omelet met kaas');await p.click('#rcbok');await p.locator('#rcv').waitFor();
+    await p.reload();await p.locator('#rclijst .row').waitFor();assert.deepEqual(await s.namen(),['Omelet met kaas']);
+    await p.click('text=Omelet met kaas');await p.click('#rcbew');await p.click('#rcdel');await p.click('#rcdel');
+    await p.locator('#ov').waitFor({state:'hidden'});assert.deepEqual(await s.docs('recepten'),[]);
+  });
+  await test('heel recept plakken',{vol:false},async s=>{
+    const {p}=s;await p.click('#rcnieuw');await p.click('#rcplak');
+    await p.fill('#rcplakt','Kip met rijst\n4 personen · 30 minuten\n450 kcal, 35 g eiwit, koolhydraten: 50 g, vet 9,5 g\n\nIngrediënten:\n- 400 g kipfilet\n• 300 g rijst\n1 vetvrije bouillon\n\nBereiding\n1. Kook de rijst 10 minuten.\n2) Bak de kip.');
+    await p.click('#rcplakok');await foto(s,'plakken');await p.click('#rcbok');await p.locator('#rcv').waitFor();
+    assert.deepEqual((await s.docs('recepten')).map(({ts,...x})=>x),[{naam:'Kip met rijst',porties:4,tijd:30,kcal:450,p:35,c:50,f:9.5,ingredienten:['400 g kipfilet','300 g rijst','1 vetvrije bouillon'],stappen:['Kook de rijst 10 minuten.','Bak de kip.'],bron:''}]);
+    await p.click('#rcv [data-close]');await p.click('#rcnieuw');await p.click('#rcplak');await p.fill('#rcplakt','Alleen een naam');await p.click('#rcplakok');
+    assert.match(await p.locator('#rcbm').innerText(),/Niet alles is herkend/);
+  });
+  await test('bewerken bewaart onbekende velden',{},async s=>{
+    await s.p.click('text=Pasta met linzen');await s.p.click('#rcbew');await s.p.click('#rcbok');await s.p.locator('#rcv').waitFor();
+    const x=(await s.docs('recepten')).find(y=>y.extra);assert.equal(x.extra,'blijft');assert.equal(x.p,28.5);
+  });
+  for(const breed of [320,390,1000])await test('past op '+breed+' px',{breed,donker:breed===390},async s=>{
+    const past=()=>s.p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.sheet:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth));
+    assert.ok(await past());await s.p.click('text=Pasta met linzen');assert.ok(await past());await foto(s,'recept'+breed);
+    await s.p.click('#rcbew');assert.ok(await past());await foto(s,'bewerk'+breed);
+    await s.p.click('#rcbx');await s.p.click('#rcv [data-close]');await s.p.click('#rcterug');assert.ok(await past());await foto(s,'eten'+breed);
+  });
+  await browser.close();srv.close();console.log(n+' tests geslaagd');
+})().catch(e=>{console.error(e);process.exit(1)});

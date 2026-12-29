@@ -2,7 +2,7 @@
 // zodat de rest van de app ongewijzigd blijft. Daarnaast: back-up maken en terugzetten,
 // en nieuwe gegevens doorsturen naar een eigen Google Sheet (alleen als die gekoppeld is).
 {
-const COLS=['food','workouts','templates','favorites','products','settings','runs','plan'];
+const COLS=['food','workouts','templates','favorites','products','settings','runs','plan','recepten'];
 const mem=Object.fromEntries(COLS.map(c=>[c,new Map()]));
 const subs=new Set();
 const low=s=>String(s??'').trim().toLowerCase();

@@ -92,7 +92,13 @@ body[data-tab=training] .eat,body[data-tab=eten] .trn{display:none!important}
 @media(max-width:360px){.tabs button{padding:0;font-size:12px}}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-selected=true]{color:var(--acc)}
-body:is([data-tab=dashboard],[data-tab=gewicht])>:is(.top,main),body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
+body:is([data-tab=dashboard],[data-tab=gewicht],[data-tab=recepten])>:is(.top,main),body:not([data-tab=recepten])>.rec,body:not([data-tab=dashboard])>.dash,body:not([data-tab=gewicht])>.gew{display:none!important}
+.rec .dbar{max-width:var(--kolom);margin:0 auto}.rec .dbar #rcterug{margin-left:-12px}.rec .dbar #rcnieuw{margin-right:-10px}
+.recin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}#rczoek{margin-bottom:12px}#rcq{background:var(--card)}#rclijst{margin:0}
+.rcw{display:grid;grid-template-columns:repeat(4,auto);gap:8px;margin-top:8px}.rcw :is(b,span){display:block}.rcw span{color:var(--mut);font-size:14px}
+.rcing{list-style:none;margin:4px 0 0;padding:0}.rcing li{padding:8px 0;overflow-wrap:anywhere}.rcing li+li{border-top:1px solid var(--line)}
+.rcst{margin:8px 0 0;padding-left:24px}.rcst li{margin-bottom:10px;overflow-wrap:anywhere}#rcvt{overflow-wrap:anywhere}#rcv .wtop{align-items:flex-start}
+@media(max-width:360px){.rcw{grid-template-columns:repeat(2,1fr)}}
 .gew .dbar{max-width:var(--kolom);margin:0 auto}
 .gewin{max-width:calc(var(--kolom) + 32px);margin:0 auto;padding:12px 16px 16px}
 .gwf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:0 8px}
@@ -405,6 +411,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <button id="prev" aria-label="Vorige dag"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="dlabel" class="dl" aria-label="Naar vandaag">Vandaag</button>
     <button id="next" aria-label="Volgende dag"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="recepten" class="eat" aria-label="Recepten"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2-1.500-5-2-9-2v13c4 0 7 .5 9 2 2-1.500 5-2 9-2V5c-4 0-7 .5-9 2zM12 7v13"/></svg></button>
     <button id="gear" aria-label="Instellingen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
   </div>
   <div class="card sam eat">
@@ -474,6 +481,13 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     <div class="card"><h2>Geschiedenis</h2><ul id="gwlist" class="list gwl"></ul><div class="btns"><button type="button" class="sec" id="gwmeer" hidden>Toon alles</button></div></div>
   </div>
 </section>
+<section class="rec" aria-label="Recepten">
+  <div class="dbar"><button type="button" class="ib" id="rcterug" aria-label="Terug naar Eten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Recepten</h2><button type="button" class="ib" id="rcnieuw" aria-label="Nieuw recept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="recin">
+    <div id="rczoek" hidden><input type="text" id="rcq" placeholder="Zoek op naam of ingrediënt" aria-label="Recept zoeken" autocomplete="off" enterkeyhint="search"></div>
+    <div class="card"><ul id="rclijst" class="list"></ul></div>
+  </div>
+</section>
 <nav class="tabs" role="tablist" aria-label="Onderdelen">
   <button type="button" role="tab" id="tab-eten" data-tab="eten" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-4 4-4 8h4"/></svg>Eten</button>
   <button type="button" role="tab" id="tab-training" data-tab="training" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Training</button>
@@ -526,6 +540,40 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
       <div class="btns"><button class="pri">Opslaan als maaltijd</button></div>
     </div>
     <div class="btns"><button type="button" class="sec" id="mback">Terug</button><button type="button" class="sec" id="newmeal">+ Nieuwe maaltijd</button></div>
+  </form>
+
+  <form id="rcv" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rcvt" tabindex="-1" novalidate hidden>
+    <div class="wtop"><h2 id="rcvt"></h2><button type="button" class="vlink" id="rcbew">Bewerken</button></div>
+    <p class="hint" id="rcinfo"></p>
+    <div id="rcwaarde"></div>
+    <div id="rctekst"></div>
+    <div id="rclog"><h3 id="rclogt"></h3><div class="g2"><div><label for="rcmom">Moment</label><select id="rcmom"></select></div><div><label for="rcpor">Porties</label><input type="text" inputmode="decimal" id="rcpor" autocomplete="off"></div></div></div>
+    <p class="hint" id="rcgeen" hidden>Vul bij Bewerken de calorieën in om dit recept aan je dag toe te voegen.</p>
+    <p class="hint" id="rcvm" role="status" hidden></p>
+    <div class="btns"><button type="button" class="sec" data-close="1">Sluiten</button><button class="pri" id="rcvok">Toevoegen</button></div>
+  </form>
+
+  <form id="rcb" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rcbt" tabindex="-1" novalidate hidden>
+    <h2 id="rcbt">Nieuw recept</h2>
+    <button type="button" class="vlink" id="rcplak">Hele recept plakken</button>
+    <div id="rcplakv" hidden><label for="rcplakt">Tekst van het recept</label><textarea id="rcplakt" rows="6" placeholder="Plak hier de naam, ingrediënten en bereiding"></textarea><div class="btns"><button type="button" class="sec" id="rcplakok">Velden invullen</button></div></div>
+    <label for="rcnaam">Naam</label><input type="text" id="rcnaam" placeholder="Bijv. Kip met rijst" autocomplete="off">
+    <div class="g2">
+      <div><label for="rcporties">Aantal porties</label><input type="text" inputmode="decimal" id="rcporties" autocomplete="off"></div>
+      <div><label for="rctijd">Tijd (min)</label><input type="text" inputmode="decimal" id="rctijd" autocomplete="off"></div>
+    </div>
+    <label for="rcing">Ingrediënten, één per regel</label><textarea id="rcing" rows="6" placeholder="200 g kipfilet"></textarea>
+    <label for="rcstap">Bereiding, één stap per regel</label><textarea id="rcstap" rows="6"></textarea>
+    <h3>Per portie (mag leeg)</h3>
+    <div class="g4">
+      <div><label for="rckcal">Calorieën (kcal)</label><input type="text" inputmode="decimal" id="rckcal" autocomplete="off"></div>
+      <div><label for="rcp">Eiwit (g)</label><input type="text" inputmode="decimal" id="rcp" autocomplete="off"></div>
+      <div><label for="rcc">Koolhydraten (g)</label><input type="text" inputmode="decimal" id="rcc" autocomplete="off"></div>
+      <div><label for="rcf">Vet (g)</label><input type="text" inputmode="decimal" id="rcf" autocomplete="off"></div>
+    </div>
+    <label for="rcbron">Bron (mag leeg)</label><input type="text" id="rcbron" autocomplete="off">
+    <p class="hint" id="rcbm" role="status" hidden></p>
+    <div class="btns"><button type="button" class="del" id="rcdel" hidden>Verwijderen</button><button type="button" class="sec" id="rcbx">Annuleren</button><button class="pri" id="rcbok">Opslaan</button></div>
   </form>
 
   <div id="rl" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rlt" tabindex="-1" hidden>
@@ -701,6 +749,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
 <script src="schemas.js"></script>
 <script src="horloge.js"></script>
 <script src="vegen.js"></script>
+<script src="recepten.js"></script>
 <script src="dashboard/gegevens.js"></script>
 <script src="dashboard.js"></script>
 <script>
@@ -1472,12 +1521,12 @@ document.addEventListener('touchmove',e=>{
 },{passive:false});
 document.addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!kanVerder(e.target,e.deltaY))e.preventDefault()},{passive:false});
 }
-const achter=dicht=>document.querySelectorAll('body>:is(.top,main,.tabs,.dash,.gew,#flow)').forEach(e=>{e.inert=dicht});
+const achter=dicht=>document.querySelectorAll('body>:is(.top,main,.tabs,.dash,.gew,.rec,#flow)').forEach(e=>{e.inert=dicht});
 function open(id){
   Vegen.weg(true);
   if($('ov').hidden)vanaf=document.activeElement;
   $('ov').hidden=false;
-  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl','kk','hs'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
+  for(const f of['ff','wf','sf','tf','am','mf','ef','rl','rg','pl','kk','hs','rcv','rcb'])if(!(f==='wf'&&live))$(f).hidden=f!==id;
   achter(true);$(id).focus({preventScroll:true});
 }
 function dismiss(){if(picking){pickDone();return}const b=terugBlok;close();if(b)openBlok(b.key,b.meal)}
@@ -1751,15 +1800,16 @@ $('next').onclick=()=>{if(cur<lastDay())go(addD(cur,1))};
 $('dlabel').onclick=()=>go(today());
 $('gear').onclick=openSet;
 function setTab(t){
-  t=String(t).split('/')[0];if(!['training','dashboard','gewicht'].includes(t))t='eten';
+  t=String(t).split('/')[0];if(!['training','dashboard','gewicht','recepten'].includes(t))t='eten';
   document.body.dataset.tab=t;
-  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===t))});
+  document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-selected',String(b.dataset.tab===(t==='recepten'?'eten':t)))});
   if(location.hash.split('/')[0]!=='#'+t)try{history.replaceState(null,'','#'+t)}catch(e){}
   scrollTo(0,0);window.Dashboard?.show(t==='dashboard');window.Dashboard?.gewicht(t==='gewicht');
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){setTab(b.dataset.tab);render()}});
 addEventListener('hashchange',()=>{setTab(location.hash.slice(1));render()});
 setTab(location.hash.slice(1));
+Recepten.start({momenten:MEALS,dag:()=>dayLabel(cur),open,close,tab:t=>{setTab(t);render()},log:async o=>{if(!db)throw Error('opslag');await db.collection('food').add({date:ds(cur),...o})}});
 
 $('fzelf').onclick=()=>{const q=$('vq').value.trim();Voeding.hand(true);if(!/^\d*$/.test(q))$('fname').value=q;$('fname').focus()};
 $('ff').addEventListener('submit',e=>{
@@ -1876,7 +1926,7 @@ render();
   try{db=await window.claude?.use?.('db')}catch(e){db=null}
   if(!db){note('De opslag is niet beschikbaar. Sluit de app en open hem opnieuw.');return}
   timer=setTimeout(()=>note('Je gegevens zijn nog niet bereikbaar. Even geduld…'),10000);
-  window.Voeding?.setDb(db);
+  window.Voeding?.setDb(db);Recepten.setDb(db);
   // Staat er geen doel op dit toestel terwijl de Sheet gekoppeld is, dan komt het daarvandaan. Tot die tijd een streepje, geen 2000.
   const zoekDoel=async()=>{if(!await window.Opslag.gekoppeld()||await window.Opslag.bij()||!await window.Opslag.gekoppeld()){doelOk=true;render()}};
   db.doc('settings/main').onSnapshot(s=>{
