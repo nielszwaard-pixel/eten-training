@@ -59,3 +59,4 @@
 .vsrc{font-size:14px;color:var(--mut);margin:20px 0 0}
 .vsrc a{color:inherit}
 .vsrc summary{padding:12px 0;cursor:pointer}.vsrc p{margin:0}
+.vper{margin-bottom:12px}.vper button{flex:1;background:var(--card)}

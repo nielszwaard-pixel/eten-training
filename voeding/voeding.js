@@ -2,7 +2,7 @@
 // basis.csv: gewone producten met cijfers uit NEVO-online (RIVM, CC BY 4.0). Zonder NEVO-code: een geschat gemiddelde. producten.csv: Open Food Facts (ODbL), producten verkocht in Nederland.
 // Beide lijsten hebben achteraan per 100 g: vezels, suiker, verzadigd vet en zout. Leeg betekent onbekend, niet nul.
 // Een barcode die niet in de lijst staat, wordt live opgezocht bij Open Food Facts.
-// index.html roept aan: Voeding.open(item), Voeding.bewaar(lijst), Voeding.meta(), Voeding.stop() en Voeding.setDb(db).
+// index.html roept aan: Voeding.open(item), Voeding.bewaar(lijst), Voeding.meta(), Voeding.stop(), Voeding.meld(p,vak) en Voeding.setDb(db).
 {
 const $=i=>document.getElementById(i);
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
@@ -182,6 +182,49 @@ function showMac(){
   $('vextra').replaceChildren(...l.map(k=>{const d=el('div');d.append(el('span',EXTRA.find(y=>y[0]===k)[1]),el('b',nl(sel[k]*x)+' g'));return d}));
 }
 
+// Waarschuwt bij onwaarschijnlijke waarden, maar houdt niets tegen. v: k, p, c, f en vz, met null voor niet ingevuld.
+// gram: het gewicht waar de waarden bij horen, 0 als dat niet bekend is. per100: ingevuld als waarden per 100.
+// De marges zijn getoetst op beide productlijsten: zo'n 0,35% van die producten krijgt een melding over de calorieën.
+function controle(v,gram,per100){
+  const {k,p,c,f}=v,q=gram>0?100/gram:0;
+  if(q&&((p+c+f)*q>102||k*q>905||k*q>600&&f==null))return per100?'Dit is veel voor 100 g. Gelden de waarden per portie?':'Dit is veel voor '+nl(gram)+' g. Klopt het gewicht?';
+  if(k==null)return'';
+  const e=p*4+c*4+f*9+(v.vz||0)*2,marge=Math.max(40,.25*Math.max(k,e)),vol=p!=null&&c!=null&&f!=null;
+  if(e-k>marge)return'De calorieën zijn laag voor dit eiwit, vet en deze koolhydraten.';
+  if(vol&&k-e>marge)return'De calorieën zijn hoog voor dit eiwit, vet en deze koolhydraten. Bij alcohol kan dat kloppen.';
+  return'';
+}
+const vak=i=>{const w=$(i).value.trim();return w?num(w):null};
+const toon=(p,t)=>{if(p.textContent!==t)p.textContent=t;p.hidden=!t};
+// Voor zelf invullen: vak geeft het invoerveld van amt, kcal, p, c en f.
+function meld(p,veld){
+  const w=k=>{const t=veld(k)?.value.trim();return t?num(t):null};
+  toon(p,controle({k:w('kcal'),p:w('p'),c:w('c'),f:w('f')},w('amt')||0));
+}
+const HAND={amt:'fgr',kcal:'fkcal',p:'fp',c:'fc',f:'ffat'};
+const meldHand=()=>meld($('flet'),k=>$(HAND[k]));
+
+// Zegt of de ingevulde waarden per 100 of per portie gelden. Omschakelen verandert de cijfers zelf niet, alleen waar ze bij horen.
+// Bewaard wordt altijd per 100.
+let portie=false,letT=null;
+function zetPer(v){
+  portie=v;
+  for(const b of $('vnew').querySelectorAll('[data-vper]'))b.setAttribute('aria-pressed',String((b.dataset.vper==='portie')===v));
+  $('vnsl').textContent=v?'Gewicht portie':'Eén portie';
+  if(v)$('vnhoofd').prepend($('vnsr'));else $('vnrest').append($('vnsr'));
+  omreken();meldNieuw();
+}
+const naar100=(w,s)=>Math.round(w/s*10000)/100;
+function omreken(){
+  const s=vak('vns'),k=vak('vnk');let t='';
+  if(portie&&s>0&&k!=null){const x=i=>nl(naar100(vak(i)||0,s));t='Per 100 '+$('vnsu2').textContent+': '+Math.round(naar100(k,s))+' kcal · E '+x('vnp')+' · K '+x('vnc')+' · V '+x('vnf')}
+  toon($('vnom'),t);
+}
+function meldNieuw(){
+  clearTimeout(letT);
+  toon($('vnlet'),controle({k:vak('vnk'),p:vak('vnp'),c:vak('vnc'),f:vak('vnf'),vz:vak('vnvz')},portie?vak('vns')||0:100,!portie));
+}
+
 const VAKKEN=[['vnk','k'],['vnp','p'],['vnc','c'],['vnf','f'],['vns','s'],...EXTRA.map(([k])=>['vn'+k,k])];
 // van: het product waar het pennetje bij hoort. o: het eigen product daarvan, als dat er al is.
 function ownForm(code,van,o){
@@ -189,9 +232,10 @@ function ownForm(code,van,o){
   $('vnok').textContent='Product opslaan';
   $('vndel').hidden=!o;askDel(false);
   $('vnew').hidden=false;$('vcode').value=code||'';$('vcodew').textContent=code?'Barcode '+code:'';
-  $('vnper').textContent='Waarden per 100 '+(van?van.ml?'ml':'gram':'g of ml');
+  $('vn100').textContent='100 '+(van?van.ml?'ml':'gram':'g of ml');$('vnsu2').textContent=van?.ml?'ml':'g';
   $('vnn').value=van?vol(van):code?'':$('vq').value.trim();
   for(const [i,k] of VAKKEN)$(i).value=van&&van[k]!=null&&(van[k]||k!=='s')?String(van[k]).replace('.',','):'';
+  zetPer(false);
   drawSel();if(van)$('ff').scrollTop=0;else $('vnn').focus();
 }
 // Terug van het pennetje zonder iets te veranderen.
@@ -211,10 +255,14 @@ async function saveOwn(){
   const name=$('vnn').value.trim();
   if(!name){$('vnn').focus();return}
   if(!$('vnk').value.trim()){$('vnk').focus();return}
+  const s=portie?vak('vns'):0;
+  if(portie&&!(s>0)){toon($('vnom'),'Vul het gewicht van de portie in.');$('vns').focus();return}
+  // Bewaar je voordat de waarschuwing in beeld kwam, dan staat die bij het bewaarde product.
+  const gezien=!$('vnlet').hidden;meldNieuw();const laat=gezien?'':$('vnlet').textContent;
   const was=edit,oud=was?.o,o={code:$('vcode').value,name,ml:!!was?.van.ml,...(was?.van.sl?{sl:was.van.sl}:{})};
   if(oud)for(const k in oud)if(!['t','n','own','id','brand'].includes(k)&&!(k in o))o[k]=oud[k];
-  for(const [i,k] of VAKKEN){const w=$(i).value.trim();if(w||!EXTRA.some(x=>x[0]===k))o[k]=num(w);else delete o[k]}
-  edit=null;pick(oud?{...o,id:oud.id,own:true}:o,was?.amt);
+  for(const [i,k] of VAKKEN){const w=$(i).value.trim();if(w||!EXTRA.some(x=>x[0]===k))o[k]=s&&k!=='s'?naar100(num(w),s):num(w);else delete o[k]}
+  edit=null;pick(oud?{...o,id:oud.id,own:true}:o,was?.amt);if(laat)msg(laat);
   const mine=sel;
   try{
     if(!db)throw 0;
@@ -300,6 +348,8 @@ $('vq').addEventListener('focus',load);
 $('vq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);search();if(found.length)pick(found[0])}});
 $('vamt').addEventListener('input',calc);
 $('vamt').addEventListener('focus',()=>$('vamt').select());
+$('vnew').addEventListener('input',()=>{omreken();clearTimeout(letT);letT=setTimeout(meldNieuw,700)});
+$('fhand').addEventListener('input',()=>{clearTimeout(letT);letT=setTimeout(meldHand,700)});
 $('vnew').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();saveOwn()}});
 $('vscan').addEventListener('click',scan);
 $('vcamx').addEventListener('click',()=>{stop();msg('')});
@@ -321,6 +371,7 @@ $('vselx').addEventListener('click',()=>{msg('');if(edit)herstel();else if(terug
 $('ff').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.vpick!==undefined)pick(found[+b.dataset.vpick]);
+  else if(b.dataset.vper){zetPer(b.dataset.vper==='portie');if(portie&&!$('vns').value.trim())$('vns').focus()}
   else if(b.dataset.vg){$('vamt').value=nl(+b.dataset.vg);calc()}
 });
 
@@ -340,7 +391,8 @@ window.Voeding={
       try{await db.collection('products').add({code:'',name,ml:false,k:src.k,p:src.p,c:src.c,f:src.f,s:amt})}catch(e){}
     }
   },
-  hand(v){hand=v;clearRes();msg('');$('vnew').hidden=true;stand()},
+  hand(v){hand=v;clearRes();msg('');$('vnew').hidden=true;meldHand();stand()},
+  meld,
   meta(){return sel?{src:{...sel},amt:num($('vamt').value)}:{}},
   stop
 };
