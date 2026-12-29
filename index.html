@@ -112,7 +112,7 @@ body:is([data-tab=dashboard],[data-tab=gewicht],[data-tab=recepten])>:is(.top,ma
 .rcstep{display:flex;align-items:center;gap:4px;margin-top:8px}.rcstep span{flex:1;font-weight:600}.rcstep b{min-width:32px;text-align:center;font-size:18px}.rcstep button{width:44px;height:44px;border:0;border-radius:var(--rb);background:var(--bg);color:var(--acc);font-size:24px;line-height:1;padding:0}.rcstep button:disabled{opacity:.3}
 .rcing{list-style:none;margin:4px 0 0;padding:0}.rcing li+li{border-top:1px solid var(--line)}.rcing .chk{margin:0;font-weight:400;padding:6px 0}.rcing .chk input{flex:none}.rcing span{overflow-wrap:anywhere}.rcing :checked+span{color:var(--mut);text-decoration:line-through}
 .rcst{list-style:none;counter-reset:st;margin:16px 0 0;padding:0}.rcst li{counter-increment:st;position:relative;min-height:32px;padding:3px 0 0 44px;margin-bottom:16px;overflow-wrap:anywhere}.rcst li::before{content:counter(st);position:absolute;left:0;top:0;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--tint);color:var(--acc);font-weight:700;font-size:14px}
-.rcwt{width:100%;border-collapse:collapse;margin-top:8px}.rcwt :is(th,td){padding:10px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}.rcwt tr:first-child>*{border-top:0}.rcwt td{text-align:right;font-weight:600;white-space:nowrap}.rcwt .w th{padding-left:12px;color:var(--mut)}
+.rcwt{width:100%;border-collapse:collapse;margin-top:8px}.rcwt :is(th,td){padding:10px 0;border-top:1px solid var(--line);text-align:left;font-weight:400}.rcwt tr:first-child>*{border-top:0}.rcwt td{text-align:right;font-weight:600;white-space:nowrap}
 #rcmeer{margin-top:16px}#rcmeer summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
 .rctabs button{flex:none}@media(max-width:420px){.rctabs{gap:16px}.rctabs button{font-size:14px}}@media(max-width:360px){.rctabs{gap:12px}.rctabs button{font-size:12px}.rcinfo div{padding:0 8px}}
 .gew .dbar{max-width:var(--kolom);margin:0 auto}
@@ -599,14 +599,7 @@ body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:en
     </div>
     <details id="rcmeer"><summary>Meer gegevens</summary>
       <label for="rcond">Ondertitel</label><input type="text" id="rcond" placeholder="Bijv. met yoghurt" autocomplete="off">
-      <div class="g2">
-        <div><label for="rcwacht">Wachttijd (min)</label><input type="text" inputmode="decimal" id="rcwacht" autocomplete="off"></div>
-        <div><label for="rcprijs">Prijs per portie (€)</label><input type="text" inputmode="decimal" id="rcprijs" autocomplete="off"></div>
-        <div><label for="rcvz">Verzadigd vet (g)</label><input type="text" inputmode="decimal" id="rcvz" autocomplete="off"></div>
-        <div><label for="rcsu">Suikers (g)</label><input type="text" inputmode="decimal" id="rcsu" autocomplete="off"></div>
-        <div><label for="rcve">Vezels (g)</label><input type="text" inputmode="decimal" id="rcve" autocomplete="off"></div>
-        <div><label for="rczo">Zout (g)</label><input type="text" inputmode="decimal" id="rczo" autocomplete="off"></div>
-      </div>
+      <label for="rcwacht">Wachttijd (min)</label><input type="text" inputmode="decimal" id="rcwacht" autocomplete="off">
       <label for="rcall">Allergenen, met komma's (leeg is onbekend)</label><input type="text" id="rcall" placeholder="Bijv. ei, melk, of geen" autocomplete="off" autocapitalize="off">
       <label for="rckan">Kan sporen bevatten van (leeg is onbekend)</label><input type="text" id="rckan" placeholder="Bijv. noten, of geen" autocomplete="off" autocapitalize="off">
     </details>
