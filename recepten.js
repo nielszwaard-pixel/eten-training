@@ -1,6 +1,7 @@
 // Recepten: een eigen lijst achter de receptenknop bovenin Eten.
 // Een recept is {naam, porties, tijd (min), kcal, p, c, f (per portie), ingredienten:[tekst], stappen:[tekst], bron, ts}.
-// Mag erbij: ondertitel, categorie:[naam], wachttijd (min, komt boven op tijd), prijs (euro per portie), kj, verzadigd, suikers, vezels, zout, allergenen:[tekst] en kanBevatten:[tekst] (sporen; [] is geen, null is onbekend) en bewaard.
+// Mag erbij: ondertitel, categorie:[naam], wachttijd (min, komt boven op tijd), kj, allergenen:[tekst] en kanBevatten:[tekst] (sporen; [] is geen, null is onbekend) en bewaard.
+// Andere velden, zoals prijs of zout uit een ingelezen bestand, blijven bewaard maar komen niet in beeld.
 // Wat niet bekend is, ontbreekt of is leeg. Recepten staan alleen op dit toestel en gaan mee in de back-up, niet naar de Sheet.
 {
 const $=i=>document.getElementById(i);
@@ -20,7 +21,6 @@ const BWZ=svg('<path d="M6 4h12v16l-6-4-6 4z"/>','bwz');
 const cats=x=>{const l=lijst(x.categorie).map(plat);return CATS.filter(c=>l.includes(plat(c)))};
 const duur=x=>(getal(x.tijd)||0)+(getal(x.wachttijd)||0);
 const duurTxt=x=>!duur(x)?'':[getal(x.tijd),getal(x.wachttijd)].filter(Boolean).map(nl).join('+')+' min';
-const euro=v=>'€ '+v.toFixed(2).replace('.',',');
 const allerg=(x,k='allergenen')=>Array.isArray(x[k])?lijst(x[k]).map(y=>y.toLowerCase()):null;
 const sporen=x=>allerg(x,'kanBevatten');
 // Een filter laat alleen recepten zien waarvan de waarde bekend is. Zeker bij allergenen mag onbekend niet lijken op vrij van.
@@ -28,11 +28,10 @@ const FILTER={
   p:['Eiwit',()=>[20,30,40].map(n=>[n,'Vanaf '+n+' g eiwit']),(x,v)=>getal(x.p)!==null&&getal(x.p)>=v],
   c:['Koolhydraten',()=>[20,40,60].map(n=>[n,'Tot '+n+' g koolhydraten']),(x,v)=>getal(x.c)!==null&&getal(x.c)<=v],
   a:['Allergenen',()=>[...new Set(alle.flatMap(x=>[...allerg(x)||[],...sporen(x)||[]]))].sort().map(n=>[n,'Zonder '+n]),(x,v)=>!!allerg(x)&&!allerg(x).includes(v)&&!sporen(x)?.includes(v)],
-  t:['Bereidingstijd',()=>[15,20,30,45].map(n=>[n,'Tot '+n+' min']),(x,v)=>duur(x)>0&&duur(x)<=v],
-  e:['Prijs',()=>[2,3,4].map(n=>[n,'Tot '+euro(n)]),(x,v)=>getal(x.prijs)!==null&&getal(x.prijs)<=v]};
+  t:['Bereidingstijd',()=>[15,20,30,45].map(n=>[n,'Tot '+n+' min']),(x,v)=>duur(x)>0&&duur(x)<=v]};
 const BEWAARD='Bewaard';
 let cat=null,fil={}; // cat null is het overzicht, '' is alles
-const kaart=x=>{const m=[getal(x.prijs)!==null?euro(getal(x.prijs)):'',duurTxt(x)].filter(Boolean).join(' · '),w=[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'',getal(x.p)!==null?'E '+Math.round(getal(x.p)):''].filter(Boolean).join(' · ');
+const kaart=x=>{const m=duurTxt(x),w=[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'',getal(x.p)!==null?'E '+Math.round(getal(x.p)):''].filter(Boolean).join(' · ');
   return `<div class="rck"><button type="button" data-rc="${esc(x.id)}"><i>${svg(TEK[cats(x)[0]||''])}</i><b>${esc(x.naam)}</b>${x.ondertitel?`<span>${esc(x.ondertitel)}</span>`:''}${m?`<span class="m">${m}</span>`:''}${w?`<span class="m">${w}</span>`:''}</button><button type="button" class="rcs" data-rcs="${esc(x.id)}" aria-pressed="${!!x.bewaard}" aria-label="${esc(x.naam)} bewaren">${BWZ}</button></div>`};
 const grid=l=>`<div class="rcgrid">${l.map(kaart).join('')}</div>`;
 const rij=(t,l,naar)=>l.length?`<div class="rckop"><h3>${t}</h3><button type="button" data-rcn="${naar}">Bekijk alles</button></div><div class="rcrij">${l.slice(0,10).map(kaart).join('')}</div>`:'';
@@ -96,10 +95,10 @@ function toon(x){
   nu=x;koken=getal(x.porties)||1;heb=new Set();zeg('rcvm');
   $('rcvt').textContent=x.naam;$('rconder').textContent=x.ondertitel||'';ster();
   const bron=String(x.bron||'').trim(),g=(k,e='g')=>getal(x[k])===null?'':nl(getal(x[k]))+' '+e;
-  $('rcinfo').innerHTML=[[getal(x.prijs)!==null?euro(getal(x.prijs)):'','per portie'],[duurTxt(x),getal(x.wachttijd)?'koken + wachten':'totaal'],[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'','per portie']].filter(y=>y[0]).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
+  $('rcinfo').innerHTML=[[duurTxt(x),getal(x.wachttijd)?'koken + wachten':'totaal'],[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'','per portie']].filter(y=>y[0]).map(([a,b])=>`<div><b>${a}</b><span>${b}</span></div>`).join('');
   tekenBood();tab('b');
-  const rijen=[['Energie',[g('kj','kJ'),g('kcal','kcal')].filter(Boolean).join(' / ')],['Vetten',g('f')],['waarvan verzadigd',g('verzadigd'),1],['Koolhydraten',g('c')],['waarvan suikers',g('suikers'),1],['Vezels',g('vezels')],['Eiwitten',g('p')],['Zout',g('zout')]].filter(y=>y[1]),al=allerg(x);
-  $('rcp-w').innerHTML=(rijen.length?`<p class="hint">Per portie</p><table class="rcwt">${rijen.map(([n,w,s])=>`<tr${s?' class="w"':''}><th scope="row">${n}</th><td>${w}</td></tr>`).join('')}</table>`:'<p class="empty">Nog geen voedingswaarden.</p>')
+  const rijen=[['Energie',[g('kj','kJ'),g('kcal','kcal')].filter(Boolean).join(' / ')],['Vetten',g('f')],['Koolhydraten',g('c')],['Eiwitten',g('p')]].filter(y=>y[1]),al=allerg(x);
+  $('rcp-w').innerHTML=(rijen.length?`<p class="hint">Per portie</p><table class="rcwt">${rijen.map(([n,w])=>`<tr><th scope="row">${n}</th><td>${w}</td></tr>`).join('')}</table>`:'<p class="empty">Nog geen voedingswaarden.</p>')
     +[['Bevat',al],['Kan bevatten',sporen(x)]].map(([n,l])=>`<p class="hint">${n}: ${l?esc(l.join(', '))||'geen allergenen':'onbekend'}</p>`).join('');
   $('rcbr').innerHTML=bron?`Bron: ${/^https?:\/\//i.test(bron)?`<a href="${esc(bron)}" target="_blank" rel="noopener">${esc(bron)}</a>`:esc(bron)}`:'';
   const kan=getal(x.kcal)!==null,u=new Date().getHours();
@@ -116,7 +115,7 @@ async function deel(){
   try{await navigator.clipboard.writeText(text);zeg('rcvm','Gekopieerd. Plak het in Notities.')}
   catch(e){zeg('rcvm','Delen en kopiëren is niet gelukt.')}
 }
-const VELD={naam:'rcnaam',porties:'rcporties',tijd:'rctijd',kcal:'rckcal',p:'rcp',c:'rcc',f:'rcf',bron:'rcbron',ondertitel:'rcond',wachttijd:'rcwacht',prijs:'rcprijs',verzadigd:'rcvz',suikers:'rcsu',vezels:'rcve',zout:'rczo'};
+const VELD={naam:'rcnaam',porties:'rcporties',tijd:'rctijd',kcal:'rckcal',p:'rcp',c:'rcc',f:'rcf',bron:'rcbron',ondertitel:'rcond',wachttijd:'rcwacht'};
 const TEKST=['naam','bron','ondertitel'];
 function bewerk(x){
   bew=x||null;zeg('rcbm');
@@ -171,7 +170,7 @@ async function bewaar(e){
   if(!db){zeg('rcbm','Opslaan kan niet: de opslag is niet beschikbaar.');return}
   // Velden die dit scherm niet kent, blijven bewaard.
   const {id,zoek,...oud}=bew||{},leesAl=i=>{const t=$(i).value.trim().toLowerCase();return!t?null:t==='geen'?[]:t.split(',').map(y=>y.trim()).filter(Boolean)},o={...oud,naam,ondertitel:$('rcond').value.trim(),categorie:[...$('rccat').querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.rck),allergenen:leesAl('rcall'),kanBevatten:leesAl('rckan'),ingredienten:regels($('rcing').value),stappen:regels($('rcstap').value),bron:$('rcbron').value.trim(),ts:oud.ts||Date.now()};
-  for(const [k,n] of [['porties','Aantal porties'],['tijd','Tijd'],['kcal','Calorieën'],['p','Eiwit'],['c','Koolhydraten'],['f','Vet'],['wachttijd','Wachttijd'],['prijs','Prijs'],['verzadigd','Verzadigd vet'],['suikers','Suikers'],['vezels','Vezels'],['zout','Zout']]){
+  for(const [k,n] of [['porties','Aantal porties'],['tijd','Tijd'],['kcal','Calorieën'],['p','Eiwit'],['c','Koolhydraten'],['f','Vet'],['wachttijd','Wachttijd']]){
     const v=$(VELD[k]).value.trim();o[k]=v===''?null:/^\d+([.,]\d+)?$/.test(v)?getal(v):NaN;
     if(Number.isNaN(o[k])){zeg('rcbm',n+' is geen getal.');if($(VELD[k]).closest('details'))$('rcmeer').open=true;$(VELD[k]).focus();return}
   }
