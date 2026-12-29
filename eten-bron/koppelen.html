@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Eten koppelen aan Google Sheets</title>
+<title>Eten installeren en koppelen</title>
 <link rel="icon" href="icoon-192.png">
 <style>
 @font-face{font-family:"Plus Jakarta Sans";src:url(jakarta.woff2) format("woff2");font-weight:400 800;font-display:swap}
@@ -12,39 +12,84 @@
 *{box-sizing:border-box}
 body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif}
 main{max-width:680px;margin:0 auto}
-h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:18px;margin:0 0 6px}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:22px;line-height:1.25;margin:36px 0 8px}h3{font-size:18px;margin:0 0 6px}
 p{margin:0 0 8px}ol.st{list-style:none;margin:20px 0;padding:0}
 .st>li{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
 .st ul{margin:0 0 8px;padding-left:20px}.st li li{margin:4px 0}
 a{color:var(--acc)}.mut{color:var(--mut);font-size:14px}
 button{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--acc);color:var(--opacc);font:inherit;font-weight:600;cursor:pointer}
 textarea{width:100%;height:140px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mut);font:12px/1.4 ui-monospace,monospace}
+.kort{height:auto;field-sizing:content;min-height:52px;margin:0 0 8px;color:var(--ink);font-size:14px;overflow-wrap:anywhere}.st ol{margin:0 0 8px;padding-left:22px}
 </style>
 </head>
 <body>
 <main>
-<h1>Eten koppelen aan je eigen Google Sheet</h1>
-<p>Daarna staan je eten, producten, maaltijden, gewicht en doel ook in je spreadsheet. Wat je daar aanpast, komt in de app. Recepten blijven alleen op je telefoon en in je back-up. Zet de app eerst op je beginscherm: open hem in Safari, tik op Deel en kies Zet op beginscherm. Verder heb je één keer een computer en een Google-account nodig.</p>
+<h1>Eten installeren en koppelen</h1>
+<p>Hier staat hoe je de app op je iPhone zet, hoe hij vanzelf vernieuwd wordt en hoe je hem aan je eigen Google Sheet koppelt.</p>
+<ul><li><a href="#installeren">De app installeren</a></li><li><a href="#vernieuwen">Vanzelf vernieuwen met Opdrachten</a></li><li><a href="#koppelen">Koppelen aan je Google Sheet</a></li></ul>
+
+<h2 id="installeren">De app installeren</h2>
+<p>Je installeert Eten met BariStore, een gratis appwinkel van een andere maker die in de app a-Shell draait. Je hebt iOS 17.4 of nieuwer, wifi en een gratis Apple ID nodig.</p>
+<p>Liever zonder BariStore? Open <a href="./">Eten</a> in Safari, tik op Deel en kies Zet op beginscherm. Vernieuwen hoeft dan niet. Kies één van de twee, want elke versie bewaart zijn eigen gegevens.</p>
 <ol class="st">
-<li><h2>1. Maak een spreadsheet</h2><p>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> en geef het bestand een naam, bijvoorbeeld Eten.</p></li>
-<li><h2>2. Zet het script erin</h2><p>Kies in de spreadsheet <b>Uitbreidingen</b> (soms heet het Extensies) en dan <b>Apps Script</b>. Haal alles weg wat daar staat, plak dit script en klik op het diskette-icoon om op te slaan.</p>
+<li><h3>1. Download twee apps</h3><p>Haal <a href="https://apps.apple.com/app/id1473805438" target="_blank" rel="noopener">a-Shell</a> en <a href="https://apps.apple.com/app/id6744321968" target="_blank" rel="noopener">Clash Mi</a> uit de App Store.</p></li>
+<li><h3>2. Zet de VPN aan</h3><p>Open op je iPhone de <a href="https://barismd.github.io/BariStore/#loopback" target="_blank" rel="noopener">website van BariStore</a>. Tik op <b>Add to Clash Mi</b> en daarna op <b>Add</b>. Kies het nieuwe profiel in Clash Mi en maak verbinding.</p>
+<p class="mut">De VPN is alleen nodig tijdens het installeren en vernieuwen.</p></li>
+<li><h3>3. Installeer BariStore</h3><p>Open a-Shell, plak deze regel en druk op Return.</p>
+<textarea class="kort" id="bs" readonly rows="1" aria-label="Installatieregel voor a-Shell" spellcheck="false">curl -fsSL https://barismd.github.io/BariStore/install.sh | sh</textarea>
+<button type="button" data-kopie="bs">Regel kopiëren</button> <span role="status"></span>
+<p style="margin-top:12px">Typ daarna <b>baristore</b>, met kleine letters. De winkel opent en helpt je met de rest, zoals inloggen met je Apple ID.</p>
+<p class="mut">Heb je een iOS-versie onder 27? Dan heb je één keer een computer en een kabel nodig om een koppelbestand te maken. <a href="https://github.com/barismd/BariStore/blob/main/docs/pairing.md#below-ios-27-a-file-from-a-computer" target="_blank" rel="noopener">Zo maak je dat bestand (Engels)</a>.</p></li>
+<li><h3>4. Voeg Eten toe</h3><ol><li>Ga in BariStore naar <b>Uitgelicht</b> en tik rechtsboven op het icoon <b>IPA toevoegen</b>.</li><li>Kies <b>Via een link</b> en plak de link hieronder.</li><li>Tik op <b>Download</b> en dan op <b>Installeer</b>. Houd a-Shell open tot het klaar is.</li></ol>
+<textarea class="kort" id="ipa" readonly rows="1" aria-label="Link naar het installatiebestand" spellcheck="false">https://github.com/nielszwaard-pixel/eten-training/releases/download/iphone-eten/Eten.ipa</textarea>
+<button type="button" data-kopie="ipa">Link kopiëren</button> <span role="status"></span></li>
+<li><h3>5. Vertrouw de app</h3><p>Opent Eten niet? Ga naar <b>Instellingen</b>, <b>Algemeen</b>, <b>VPN en apparaatbeheer</b>. Tik op je Apple ID en kies <b>Vertrouw</b>.</p></li>
+</ol>
+
+<h2 id="vernieuwen">Vanzelf vernieuwen met Opdrachten</h2>
+<p>Met een gratis Apple ID werkt de app 7 dagen. Vernieuw je hem op tijd, dan loopt hij door en blijven je gegevens staan. De app Opdrachten kan dat elke dag voor je doen. Je iPhone moet dan wel op wifi zitten.</p>
+<ol class="st">
+<li><h3>iOS 27 met Apple Intelligence</h3><p>Open <b>Opdrachten</b>, maak een nieuwe opdracht en plak deze tekst in het veld waarin je beschrijft wat je wilt.</p>
+<textarea class="kort" id="prompt" readonly rows="1" aria-label="Tekst voor Opdrachten" spellcheck="false">Maak een automatisering die elke dag om 20:00 uur draait, zonder eerst te vragen:
+1. Stel VPN in: verbind met Clash Mi.
+2. Gebruik de a-Shell-actie "Execute Long Command" met precies deze opdracht: baristore refresh
+3. Toon een melding met het resultaat van stap 2.
+4. Stel VPN in: verbreek de verbinding met Clash Mi.</textarea>
+<button type="button" data-kopie="prompt">Tekst kopiëren</button> <span role="status"></span>
+<p style="margin-top:12px">Controleer daarna of <b>baristore refresh</b> met kleine letters in de opdracht staat.</p></li>
+<li><h3>iOS 27, zelf maken</h3><ol><li>Maak in Opdrachten een nieuwe opdracht met de naam <b>Eten vernieuwen</b>.</li><li>Voeg <b>Stel VPN in</b> toe: verbind met Clash Mi.</li><li>Voeg van a-Shell <b>Execute Long Command</b> toe, met de opdracht <b>baristore refresh</b>.</li><li>Voeg <b>Toon melding</b> toe, met het resultaat van de vorige stap.</li><li>Ga naar <b>Automatisering</b> en maak een nieuwe: <b>Tijdstip</b>, elke dag om 20:00, <b>Voer direct uit</b>. Laat die de opdracht Eten vernieuwen starten.</li></ol></li>
+<li><h3>Oudere iOS-versie</h3><p>Maak dezelfde opdracht, met twee verschillen. Gebruik <b>Execute Command</b> en zet bij <b>Show More</b> de optie <b>Open the app</b> op <b>Yes</b>. Laat de melding weg. Je iPhone moet ontgrendeld zijn als de automatisering start.</p></li>
+<li><h3>Probeer het één keer</h3><p>Start de opdracht met de hand. Er hoort te staan hoeveel apps zijn vernieuwd en hoelang ze nog geldig zijn. Lukt het niet? Open BariStore en tik bij je apps op de knop om alles te vernieuwen.</p>
+<p class="mut">BariStore toont deze stappen ook zelf, bij de opties onder Opdrachten. <a href="https://github.com/barismd/BariStore/blob/main/docs/shortcut.md" target="_blank" rel="noopener">Uitleg van de maker (Engels)</a>.</p></li>
+</ol>
+
+<h2 id="koppelen">Koppelen aan je Google Sheet</h2>
+<p>Daarna staan je eten, producten, maaltijden, gewicht en doel ook in je spreadsheet. Wat je daar aanpast, komt in de app. Je eigen recepten blijven alleen op je telefoon en in je back-up. Je hebt één keer een computer en een Google-account nodig.</p>
+<ol class="st">
+<li><h3>1. Maak een spreadsheet</h3><p>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> en geef het bestand een naam, bijvoorbeeld Eten.</p></li>
+<li><h3>2. Zet het script erin</h3><p>Kies in de spreadsheet <b>Uitbreidingen</b> (soms heet het Extensies) en dan <b>Apps Script</b>. Haal alles weg wat daar staat, plak dit script en klik op het diskette-icoon om op te slaan.</p>
 <button type="button" id="kopie">Script kopiëren</button> <span id="ok" role="status"></span>
 <textarea id="script" readonly aria-label="Het script" spellcheck="false">__SCRIPT__</textarea></li>
-<li><h2>3. Voer het script één keer uit</h2><ul><li>Kies bovenaan de functie <b>start</b> en klik op <b>Uitvoeren</b>.</li><li>Google vraagt om toestemming. Kies je account. Bij de waarschuwing dat de app niet is geverifieerd kies je <b>Geavanceerd</b> en dan <b>Ga naar … (onveilig)</b>. Klik op <b>Toestaan</b>.</li></ul>
+<li><h3>3. Voer het script één keer uit</h3><ul><li>Kies bovenaan de functie <b>start</b> en klik op <b>Uitvoeren</b>.</li><li>Google vraagt om toestemming. Kies je account. Bij de waarschuwing dat de app niet is geverifieerd kies je <b>Geavanceerd</b> en dan <b>Ga naar … (onveilig)</b>. Klik op <b>Toestaan</b>.</li></ul>
 <p class="mut">Die waarschuwing komt omdat het je eigen script is, dat Google niet kent. Het kan alleen bij deze ene spreadsheet.</p></li>
-<li><h2>4. Maak er een web-app van</h2><ul><li>Klik rechtsboven op <b>Implementeren</b> en dan <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel en kies <b>Web-app</b>.</li><li>Uitvoeren als: <b>Ik</b>. Wie heeft toegang: <b>Iedereen</b>. Kies dus niet Alleen ikzelf of Iedereen met een Google-account.</li><li>Klik op <b>Implementeren</b> en kopieer de <b>URL</b> onder Web-app. Die eindigt op /exec.</li></ul>
+<li><h3>4. Maak er een web-app van</h3><ul><li>Klik rechtsboven op <b>Implementeren</b> en dan <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel en kies <b>Web-app</b>.</li><li>Uitvoeren als: <b>Ik</b>. Wie heeft toegang: <b>Iedereen</b>. Kies dus niet Alleen ikzelf of Iedereen met een Google-account.</li><li>Klik op <b>Implementeren</b> en kopieer de <b>URL</b> onder Web-app. Die eindigt op /exec.</li></ul>
 <p class="mut">Iedereen betekent hier: iedereen met jouw koppelcode. Zonder die code geeft het script niets terug.</p></li>
-<li><h2>5. Haal je koppelcode op</h2><p>Ga terug naar de spreadsheet, naar het tabblad <b>Koppelcode</b>. Plak de URL in het gele vak. Eronder verschijnt je koppelcode: dezelfde URL, met een # en een sleutel erachter. <b>De URL alleen is niet genoeg.</b></p></li>
-<li><h2>6. Plak de code in de app</h2><p>Kopieer de hele koppelcode op je iPhone, bijvoorbeeld in de Google Spreadsheets-app. Open dan Eten vanaf je beginscherm, tik rechtsboven op Instellingen, plak de code bij <b>Koppelcode</b> en tik op <b>Koppelen</b>.</p>
+<li><h3>5. Haal je koppelcode op</h3><p>Ga terug naar de spreadsheet, naar het tabblad <b>Koppelcode</b>. Plak de URL in het gele vak. Eronder verschijnt je koppelcode: dezelfde URL, met een # en een sleutel erachter. <b>De URL alleen is niet genoeg.</b></p></li>
+<li><h3>6. Plak de code in de app</h3><p>Kopieer de hele koppelcode op je iPhone, bijvoorbeeld in de Google Spreadsheets-app. Open dan de Eten-app die je gaat gebruiken, tik rechtsboven op Instellingen, plak de code bij <b>Koppelcode</b> en tik op <b>Koppelen</b>.</p>
 <p class="mut">De koppelcode is een wachtwoord. Deel hem met niemand.</p></li>
+<li><h3>7. Recepten van iemand anders</h3><p>Heb je van iemand een receptcode gekregen? Plak die bij Instellingen in het vak <b>Receptcode</b>. De recepten van die persoon komen dan vanzelf in je app.</p></li>
 </ol>
 </main>
 <script>
-document.getElementById('kopie').onclick=async()=>{
-  const t=document.getElementById('script'),ok=document.getElementById('ok');
+async function kopieer(t,ok){
   try{await navigator.clipboard.writeText(t.value);ok.textContent='Gekopieerd'}
-  catch(e){t.focus();t.select();ok.textContent='Het script is geselecteerd. Druk op Ctrl+C of Cmd+C.'}
-};
+  catch(e){t.focus();t.select();ok.textContent='De tekst is geselecteerd. Kies nu zelf Kopieer.'}
+}
+document.getElementById('kopie').onclick=()=>kopieer(document.getElementById('script'),document.getElementById('ok'));
+document.querySelectorAll('[data-kopie]').forEach(b=>{
+  const t=document.getElementById(b.dataset.kopie),pas=()=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+  b.onclick=()=>kopieer(t,b.nextElementSibling);pas();addEventListener('resize',pas);document.fonts.ready.then(pas);
+});
 </script>
 </body>
 </html>
