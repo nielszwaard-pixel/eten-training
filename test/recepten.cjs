@@ -5,9 +5,9 @@ const {chromium}=require('playwright');
 const root=path.join(__dirname,'..'),shots=process.argv[2];
 const soort={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.csv':'text/csv','.webmanifest':'application/json'};
 const BESTAND={app:'eten-training',versie:1,data:{recepten:{
-  a:{naam:'Pasta met linzen',porties:4,tijd:25,kcal:520,p:28.5,c:70,f:12,ingredienten:['300 g pasta','200 g linzen','1 blik tomaten'],stappen:['Kook de pasta.','Verwarm de linzen met de tomaten.'],bron:'Voorbeeldboek',extra:'blijft',ondertitel:'met tomaat',categorie:['Avondeten','Lunch'],wachttijd:8,prijs:1.14,kj:2180,zout:0.19,allergenen:['gluten'],kanBevatten:['noten']},
+  a:{naam:'Pasta met linzen',porties:4,tijd:25,kcal:520,p:28.5,c:70,f:12,ingredienten:['300 g pasta','200 g linzen','1 blik tomaten'],stappen:['Kook de pasta.','Verwarm de linzen met de tomaten.'],bron:'Voorbeeldboek',extra:'blijft',ondertitel:'met tomaat',categorie:['Avondeten','Lunch'],wachttijd:8,prijs:1.14,kj:2180,zout:0.19,verzadigd:4.9,suikers:28.8,vezels:7.7,allergenen:['gluten'],kanBevatten:['noten']},
   b:{naam:'Crème <b>soep</b>',ingredienten:['1 bloemkool']}}}};
-const LEEG={ondertitel:'',categorie:[],allergenen:null,kanBevatten:null,wachttijd:null,prijs:null,verzadigd:null,suikers:null,vezels:null,zout:null};
+const LEEG={ondertitel:'',categorie:[],allergenen:null,kanBevatten:null,wachttijd:null};
 // Ruim 200 verzonnen recepten.
 const C=['Avondeten','Ontbijt','Lunch','Snacks','Borrel','Dessert'];
 const VEEL={app:'eten-training',versie:1,data:{recepten:Object.fromEntries([...Array(230)].map((_,i)=>['v'+i,{naam:'Gerecht '+String(i).padStart(3,'0'),ondertitel:'met proefgroente',porties:2,tijd:10+i%40,wachttijd:i%3?0:5,prijs:1+i%5,kcal:300+i,p:i%50,c:i%80,f:10,categorie:[C[i%6]],allergenen:i%10?[i%2?'melk':'ei']:null,kanBevatten:i%4?[]:['noten','melk'],ingredienten:['80 g rijst','½ tl zout'],stappen:['Kook.']}]))}};
@@ -100,9 +100,11 @@ let n=0;
     for(const i of [1,2,3,4,5,6,7,8,9])await p.locator('.rcing input').nth(i).check();
     await p.click('#rcnot');assert.equal(await p.evaluate(()=>uit),'Proef (1 portie)\n\n1 stuks banaan');
   });
-  await test('voedingswaarde, prijs en tijd',{},async s=>{
-    await s.p.locator('.rcgrid .rck b',{hasText:'Pasta met linzen'}).click();assert.match((await s.p.locator('#rcinfo').innerText()).replace(/\s+/g,' '),/€ 1,14 per portie 25\+8 min/);
-    await s.p.click('#rct-w');const t=await s.p.locator('#rcp-w').innerText();assert.match(t,/2180 kJ \/ 520 kcal/);assert.match(t,/Bevat: gluten\s+Kan bevatten: noten/);await foto(s,'voeding');
+  await test('voedingswaarde en tijd, zonder prijs en extra waarden uit het bestand',{},async s=>{
+    await s.p.locator('.rcgrid .rck b',{hasText:'Pasta met linzen'}).click();assert.match((await s.p.locator('#rcinfo').innerText()).replace(/\s+/g,' '),/^25\+8 min koken \+ wachten 520 kcal per portie$/);
+    await s.p.click('#rct-w');const t=await s.p.locator('#rcp-w').innerText();assert.match(t,/2180 kJ \/ 520 kcal/);assert.match(t,/Bevat: gluten\s+Kan bevatten: noten/);assert.doesNotMatch(t,/zout|suiker|vezels|verzadigd/i);await foto(s,'voeding');
+    await s.p.click('#rcbew');await s.p.click('#rcmeer summary');assert.doesNotMatch(await s.p.locator('#rcb').innerText(),/prijs|€|zout|suiker|vezels|verzadigd/i);
+    await s.p.click('#rcbok');await s.p.locator('#rcv').waitFor();const o=(await s.docs('recepten')).find(x=>x.extra);assert.equal(o.prijs,1.14);assert.equal(o.zout,.19);
   });
   await test('230 recepten: overzicht, categorie, filters en zoeken',{bestand:VEEL},async s=>{
     const {p}=s,tel=()=>p.locator('#rcaantal').innerText();await foto(s,'overzicht');
@@ -114,7 +116,7 @@ let n=0;
     assert.equal((await tel()).split('. ')[0],n(x=>x.p>=30&&x.allergenen&&!x.allergenen.includes('melk')&&!x.kanBevatten.includes('melk')));
     await p.click('[data-rcw]');assert.equal(await tel(),'230 recepten');
     await p.selectOption('[data-rcf=t]','20');assert.equal(await tel(),n(x=>x.tijd+x.wachttijd<=20));await p.click('[data-rcw]');
-    await p.selectOption('[data-rcf=e]','2');assert.equal(await tel(),n(x=>x.prijs<=2));await p.click('[data-rcw]');
+    assert.doesNotMatch(await p.locator('.rec').innerText(),/€|prijs/i);
     await p.fill('#rcq','gerecht 017');assert.equal(await tel(),'1 recept');
     await p.click('#rcterug');assert.ok(await p.locator('.rctgs').isVisible());await p.click('[data-rcn=snel]');assert.equal(await tel(),n(x=>x.tijd+x.wachttijd<=20));
     await p.click('#rcterug');await p.click('#rcterug');assert.ok(await p.locator('#meals').isVisible());
