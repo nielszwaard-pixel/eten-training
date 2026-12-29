@@ -1,0 +1,26 @@
+{
+ "name": "Eten",
+ "short_name": "Eten",
+ "lang": "nl",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f4f7fb",
+ "theme_color": "#f4f7fb",
+ "icons": [
+  {
+   "src": "icoon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icoon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
