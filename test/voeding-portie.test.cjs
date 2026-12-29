@@ -1,5 +1,5 @@
 // Waarden per 100 g of per portie, en de waarschuwing bij onwaarschijnlijke waarden.
-// Draaien: node --test tests/*.cjs   (heeft Playwright met Chromium nodig)
+// Draaien: node --test test/voeding-portie.test.cjs   (heeft Playwright met Chromium nodig)
 const test=require('node:test'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright');
 const ROOT=path.join(__dirname,'..'),SOORT={'.html':'text/html','.js':'text/javascript','.css':'text/css','.csv':'text/plain'};
