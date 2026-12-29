@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Eten koppelen aan Google Sheets</title>
+<link rel="icon" href="icoon-192.png">
+<style>
+@font-face{font-family:"Plus Jakarta Sans";src:url(jakarta.woff2) format("woff2");font-weight:400 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fb,#0e131a);--card:light-dark(#fff,#19212b);--ink:light-dark(#2b3646,#edf2f8);--mut:light-dark(#596779,#9dabbd);--line:light-dark(#e6ebf2,#2b3643);--acc:light-dark(#1569d6,#6fb4ff);--opacc:light-dark(#fff,#0e131a)}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:680px;margin:0 auto}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:18px;margin:0 0 6px}
+p{margin:0 0 8px}ol.st{list-style:none;margin:20px 0;padding:0}
+.st>li{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+.st ul{margin:0 0 8px;padding-left:20px}.st li li{margin:4px 0}
+a{color:var(--acc)}.mut{color:var(--mut);font-size:14px}
+button{min-height:48px;padding:0 20px;border:0;border-radius:12px;background:var(--acc);color:var(--opacc);font:inherit;font-weight:600;cursor:pointer}
+textarea{width:100%;height:140px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mut);font:12px/1.4 ui-monospace,monospace}
+</style>
+</head>
+<body>
+<main>
+<h1>Eten koppelen aan je eigen Google Sheet</h1>
+<p>Daarna staan je eten, producten, maaltijden, gewicht en doel ook in je spreadsheet. Wat je daar aanpast, komt in de app. Recepten blijven alleen op je telefoon en in je back-up. Zet de app eerst op je beginscherm: open hem in Safari, tik op Deel en kies Zet op beginscherm. Verder heb je één keer een computer en een Google-account nodig.</p>
+<ol class="st">
+<li><h2>1. Maak een spreadsheet</h2><p>Open <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a> en geef het bestand een naam, bijvoorbeeld Eten.</p></li>
+<li><h2>2. Zet het script erin</h2><p>Kies in de spreadsheet <b>Extensies</b> en dan <b>Apps Script</b>. Haal alles weg wat daar staat, plak dit script en klik op het diskette-icoon om op te slaan.</p>
+<button type="button" id="kopie">Script kopiëren</button> <span id="ok" role="status"></span>
+<textarea id="script" readonly aria-label="Het script" spellcheck="false">/** @OnlyCurrentDoc */
+// Ontvangt gegevens van de webapp &quot;Eten&quot; en zet ze in deze spreadsheet. Alles kun je hier én in de app aanpassen.
+// Eten en Producten hebben een vast id. Laat dat bij een nieuwe regel leeg: het script vult het in.
+// Maaltijden werken op naam en Gewicht op datum.
+
+// Eén keer uitvoeren vanuit de editor: vraagt toestemming, maakt de tabbladen en een eigen sleutel voor de koppelcode.
+function start() {
+  Object.keys(TABS).concat(Object.keys(INVUL)).forEach(tab);
+  const props = PropertiesService.getScriptProperties();
+  const sleutel = props.getProperty(&#x27;sleutel&#x27;) || (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, &#x27;&#x27;);
+  props.setProperty(&#x27;sleutel&#x27;, sleutel);
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(&#x27;Koppelcode&#x27;) || ss.insertSheet(&#x27;Koppelcode&#x27;);
+  sh.getRange(1, 1, 4, 1).setValues([[&#x27;Plak hier de URL van de web-app&#x27;], [&#x27;Je koppelcode&#x27;], [&#x27;&#x27;], [&#x27;De koppelcode is een wachtwoord. Deel hem met niemand.&#x27;]]);
+  sh.getRange(2, 2).setFormula(&#x27;=IF(B1=&quot;&quot;,&quot;&quot;,TRIM(B1)&amp;&quot;#&#x27; + sleutel + &#x27;&quot;)&#x27;);
+  sh.getRange(1, 2).setBackground(&#x27;#fff2cc&#x27;);
+  sh.setColumnWidth(1, 340);
+  sh.setColumnWidth(2, 700);
+}
+
+// Regels met dezelfde maaltijd worden bij elkaar opgeteld.
+const INVUL = { Maaltijden: [&#x27;maaltijd&#x27;, &#x27;onderdeel&#x27;, &#x27;kcal&#x27;, &#x27;eiwit&#x27;, &#x27;koolhydraten&#x27;, &#x27;vet&#x27;] };
+
+const TABS = {
+  Eten: [&#x27;id&#x27;, &#x27;datum&#x27;, &#x27;maaltijd&#x27;, &#x27;naam&#x27;, &#x27;hoeveelheid&#x27;, &#x27;kcal&#x27;, &#x27;eiwit&#x27;, &#x27;koolhydraten&#x27;, &#x27;vet&#x27;],
+  Producten: [&#x27;id&#x27;, &#x27;naam&#x27;, &#x27;kcal&#x27;, &#x27;eiwit&#x27;, &#x27;koolhydraten&#x27;, &#x27;vet&#x27;, &#x27;portie&#x27;, &#x27;eenheid&#x27;, &#x27;barcode&#x27;],
+  Gewicht: [&#x27;datum&#x27;, &#x27;kg&#x27;],
+  Doelen: [&#x27;id&#x27;, &#x27;kcal&#x27;, &#x27;eiwit&#x27;, &#x27;koolhydraten&#x27;, &#x27;vet&#x27;],
+};
+const VAN = { food: &#x27;Eten&#x27;, settings: &#x27;Doelen&#x27;, products: &#x27;Producten&#x27;, gewicht: &#x27;Gewicht&#x27;, maaltijd: &#x27;Maaltijden&#x27; };
+
+function rijen(c, id, d) {
+  if (c === &#x27;food&#x27;) return [[id, d.date, d.meal, d.name, d.amt || &#x27;&#x27;, d.kcal, d.p, d.c, d.f]];
+  if (c === &#x27;settings&#x27;) return [[id, d.goal, d.p, d.c, d.f]];
+  if (c === &#x27;products&#x27;) return [[id, d.name, d.k, d.p, d.c, d.f, d.s || &#x27;&#x27;, d.ml ? &#x27;ml&#x27; : &#x27;g&#x27;, d.code || &#x27;&#x27;]];
+  if (c === &#x27;gewicht&#x27;) return [[id, d.kg]];
+  return d.rijen; // Maaltijden: de app stuurt de regels kant-en-klaar mee.
+}
+
+function doPost(e) {
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (x) { return uit({ ok: false, fout: &#x27;invoer&#x27; }); }
+  const sleutel = PropertiesService.getScriptProperties().getProperty(&#x27;sleutel&#x27;);
+  if (!b || !sleutel || b.sleutel !== sleutel) return uit({ ok: false, fout: &#x27;sleutel&#x27; });
+  const slot = LockService.getScriptLock();
+  try {
+    slot.waitLock(30000);
+    if (b.actie === &#x27;lees&#x27;) return uit(alles(b.stand));
+    verwerk((b.items || []).filter(x =&gt; x &amp;&amp; VAN[x.c] &amp;&amp; typeof x.id === &#x27;string&#x27;));
+    return uit({ ok: true });
+  } catch (x) {
+    const m = String(x &amp;&amp; x.message);
+    return uit({ ok: false, fout: m.startsWith(&#x27;kolom &#x27;) ? m : &#x27;script&#x27; });
+  } finally {
+    // Eerst alles echt wegschrijven, anders ziet een volgend verzoek de nieuwe regels nog niet en komen ze dubbel.
+    try { SpreadsheetApp.flush(); } finally { slot.releaseLock(); }
+  }
+}
+
+function verwerk(items) {
+  const per = {};
+  items.forEach(({ c, id, d }) =&gt; {
+    (per[VAN[c]] = per[VAN[c]] || {})[id] = (d ? rijen(c, id, d) : []).map(x =&gt; x.map(y =&gt; (y === null || y === undefined ? &#x27;&#x27; : y)));
+  });
+  Object.keys(per).forEach(t =&gt; zet(t, per[t]));
+}
+
+// Leest een tabblad op kolomnaam, dus kolommen verplaatsen of toevoegen mag.
+function blad(t) {
+  const sh = tab(t);
+  const v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), sh.getLastColumn()).getValues();
+  const kop = v[0].map(k =&gt; String(k).trim().toLowerCase());
+  const kol = (TABS[t] || INVUL[t]).map(k =&gt; {
+    const i = kop.indexOf(k);
+    if (i &lt; 0) throw new Error(&#x27;kolom &#x27; + k + &#x27; in tabblad &#x27; + t);
+    return i + 1;
+  });
+  const rijen = v.slice(1).map((r, i) =&gt; ({ rij: i + 2, v: kol.map(k =&gt; r[k - 1]) })).filter(r =&gt; r.v.some(x =&gt; x !== &#x27;&#x27;));
+  return { sh, kol, rijen };
+}
+
+// Schrijft rijen vanaf een regel, alleen in de bekende kolommen.
+function schrijf({ sh, kol }, rij, lijst) {
+  const w = lijst.map(r =&gt; r.map(cel));
+  // Tekst blijft tekst: ids en datums (jjjj-mm-dd) worden niet omgezet.
+  const f = w.map(r =&gt; r.map(x =&gt; (typeof x === &#x27;number&#x27; ? &#x27;General&#x27; : &#x27;@&#x27;)));
+  const naast = kol.every((k, i) =&gt; k === kol[0] + i);
+  const stukken = naast ? [[kol[0], 0, kol.length]] : kol.map((k, i) =&gt; [k, i, 1]);
+  stukken.forEach(([k, i, n]) =&gt; {
+    const doel = sh.getRange(rij, k, w.length, n);
+    doel.setNumberFormats(f.map(r =&gt; r.slice(i, i + n)));
+    doel.setValues(w.map(r =&gt; r.slice(i, i + n)));
+  });
+}
+
+function onderaan(b, lijst) {
+  if (!lijst.length) return;
+  const rij = b.sh.getLastRow() + 1, tekort = rij + lijst.length - 1 - b.sh.getMaxRows();
+  if (tekort &gt; 0) b.sh.insertRowsAfter(b.sh.getMaxRows(), tekort);
+  schrijf(b, rij, lijst);
+}
+
+// Werkt rijen bij op hun eigen plek, zet nieuwe onderaan en haalt overbodige weg.
+function zet(t, perId) {
+  const b = blad(t), oud = {}, nieuw = [], weg = [];
+  const sleutel = v =&gt; (t === &#x27;Gewicht&#x27; ? datum(v) : INVUL[t] ? String(v).trim().toLowerCase() : String(v).trim());
+  b.rijen.forEach(r =&gt; { const id = sleutel(r.v[0]); if (perId[id]) (oud[id] = oud[id] || []).push(r); });
+  Object.keys(perId).forEach(id =&gt; {
+    const o = oud[id] || [], n = perId[id];
+    n.forEach((r, i) =&gt; {
+      if (!o[i]) nieuw.push(r);
+      else if (JSON.stringify(o[i].v) !== JSON.stringify(r)) schrijf(b, o[i].rij, [r]);
+    });
+    o.slice(n.length).forEach(r =&gt; weg.push(r.rij));
+  });
+  onderaan(b, nieuw);
+  // Google weigert het om de laatste gewone rij te verwijderen.
+  if (weg.length &amp;&amp; b.sh.getMaxRows() - 1 &lt;= weg.length) b.sh.insertRowsAfter(b.sh.getMaxRows(), 1);
+  weg.sort((x, y) =&gt; y - x).forEach(r =&gt; b.sh.deleteRow(r));
+}
+
+function datum(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), &#x27;yyyy-MM-dd&#x27;);
+  const s = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  if (!m &amp;&amp; (m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s))) m = [0, m[3], m[2], m[1]];
+  if (!m) return &#x27;&#x27;;
+  const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+  return d.getUTCMonth() === m[2] - 1 ? d.toISOString().slice(0, 10) : &#x27;&#x27;;
+}
+const nieuwId = () =&gt; &#x27;s&#x27; + Utilities.getUuid().replace(/-/g, &#x27;&#x27;).slice(0, 14);
+const gevuld = v =&gt; String(v).trim() !== &#x27;&#x27;;
+
+// Eigen producten, met de waarden per 100 g of ml. Een nieuwe regel krijgt een id zodra naam en kcal zijn ingevuld.
+function producten() {
+  const b = blad(&#x27;Producten&#x27;), gezien = {};
+  let open = 0;
+  b.rijen.forEach(r =&gt; {
+    let id = String(r.v[0]).trim();
+    if (!gevuld(r.v[1]) || !gevuld(r.v[2])) { if (!id) open++; } else if (!id || gezien[id]) id = nieuwId();
+    if (id) gezien[id] = true;
+    if (id !== r.v[0] &amp;&amp; id) b.sh.getRange(r.rij, b.kol[0]).setNumberFormat(&#x27;@&#x27;).setValue(id);
+    r.v[0] = id;
+  });
+  return { lijst: net(b), open };
+}
+
+// Geeft regels die je zelf hebt getypt of gekopieerd een eigen id en een nette datum.
+function eten() {
+  const b = blad(&#x27;Eten&#x27;), gezien = {};
+  let open = 0;
+  b.rijen.forEach(r =&gt; {
+    let id = String(r.v[0]).trim();
+    const d = datum(r.v[1]), half = !d || !gevuld(r.v[3]);
+    if (half) { if (!id) open++; } else if (!id || gezien[id]) id = nieuwId();
+    if (id) gezien[id] = true;
+    if (!half) [id, d].forEach((x, i) =&gt; { if (r.v[i] !== x) b.sh.getRange(r.rij, b.kol[i]).setNumberFormat(&#x27;@&#x27;).setValue(x); });
+    r.v[0] = id; r.v[1] = half ? &#x27;&#x27; : d;
+  });
+  return { lijst: net(b), open };
+}
+
+// Eén gewicht per dag. Staat een datum er twee keer in, dan telt de onderste regel.
+function gewicht() {
+  const b = blad(&#x27;Gewicht&#x27;), per = {};
+  let open = 0;
+  b.rijen.forEach(r =&gt; {
+    const d = datum(r.v[0]);
+    if (!d) { open++; return; }
+    if (r.v[0] !== d) b.sh.getRange(r.rij, b.kol[0]).setNumberFormat(&#x27;@&#x27;).setValue(d);
+    per[d] = [d, r.v[1] instanceof Date ? &#x27;&#x27; : tekst(r.v[1])];
+  });
+  return { lijst: Object.keys(per).sort().map(d =&gt; per[d]), open };
+}
+const net = b =&gt; b.rijen.filter(r =&gt; gevuld(r.v[0])).map(r =&gt; r.v.map(x =&gt; (x instanceof Date ? &#x27;&#x27; : tekst(x))));
+
+// De app stuurt mee welke stand hij al heeft. Is er niets veranderd, dan is het antwoord kort.
+function alles(stand) {
+  const e = eten(), p = producten(), g = gewicht();
+  // De app deelt zijn code met een versie die ook workouts en schema&#x27;s kent. Hier zijn die altijd leeg.
+  const o = { eten: e.lijst, producten: p.lijst, gewicht: g.lijst, maaltijden: lees(&#x27;Maaltijden&#x27;), doelen: lees(&#x27;Doelen&#x27;), workouts: [], sets: [], schema: [], open: e.open + p.open + g.open };
+  const nu = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(o), Utilities.Charset.UTF_8));
+  return nu === stand ? { ok: true, gelijk: true, open: o.open } : Object.assign({ ok: true, stand: nu }, o);
+}
+
+function lees(t) {
+  const sh = tab(t), n = sh.getLastRow() - 1;
+  if (n &lt; 1) return [];
+  const w = sh.getLastColumn();
+  const kop = sh.getRange(1, 1, 1, w).getValues()[0].map(k =&gt; String(k).trim().toLowerCase());
+  return sh.getRange(2, 1, n, w).getValues().map(r =&gt; {
+    const o = {};
+    kop.forEach((k, i) =&gt; { if ((INVUL[t] || TABS[t]).includes(k)) o[k] = r[i] instanceof Date ? &#x27;&#x27; : tekst(r[i]); });
+    return o;
+  });
+}
+
+// Haalt het teken weg dat cel() ervoor zette, als Google dat zichtbaar heeft gelaten.
+const tekst = v =&gt; (typeof v === &#x27;string&#x27; &amp;&amp; v[0] === &quot;&#x27;&quot; ? v.slice(1) : v);
+
+// Een naam die met = of + begint mag geen formule worden.
+function cel(v) {
+  if (v === null || v === undefined) return &#x27;&#x27;;
+  if (typeof v === &#x27;boolean&#x27;) return v ? &#x27;ja&#x27; : &#x27;nee&#x27;;
+  return typeof v === &#x27;string&#x27; &amp;&amp; /^[=+\-@&#x27;]/.test(v) ? &quot;&#x27;&quot; + v : v;
+}
+
+function tab(naam) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(naam);
+  if (!sh) {
+    sh = ss.insertSheet(naam);
+    const kop = TABS[naam] || INVUL[naam];
+    sh.getRange(1, 1, 1, kop.length).setValues([kop]).setFontWeight(&#x27;bold&#x27;);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function uit(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+</textarea></li>
+<li><h2>3. Voer het script één keer uit</h2><ul><li>Kies bovenaan de functie <b>start</b> en klik op <b>Uitvoeren</b>.</li><li>Google vraagt om toestemming. Kies je account. Bij de waarschuwing dat de app niet is geverifieerd kies je <b>Geavanceerd</b> en dan <b>Ga naar … (onveilig)</b>. Klik op <b>Toestaan</b>.</li></ul>
+<p class="mut">Die waarschuwing komt omdat het je eigen script is, dat Google niet kent. Het kan alleen bij deze ene spreadsheet.</p></li>
+<li><h2>4. Maak er een web-app van</h2><ul><li>Klik rechtsboven op <b>Implementeren</b> en dan <b>Nieuwe implementatie</b>.</li><li>Klik op het tandwiel en kies <b>Web-app</b>.</li><li>Uitvoeren als: <b>Ik</b>. Wie heeft toegang: <b>Iedereen</b>.</li><li>Klik op <b>Implementeren</b> en kopieer de <b>URL</b> onder Web-app. Die eindigt op /exec.</li></ul>
+<p class="mut">Iedereen betekent hier: iedereen met jouw koppelcode. Zonder die code geeft het script niets terug.</p></li>
+<li><h2>5. Haal je koppelcode op</h2><p>Ga terug naar de spreadsheet, naar het tabblad <b>Koppelcode</b>. Plak de URL in het gele vak. Eronder verschijnt je koppelcode.</p></li>
+<li><h2>6. Plak de code in de app</h2><p>Kopieer de hele koppelcode op je iPhone, bijvoorbeeld in de Google Spreadsheets-app. Open dan Eten vanaf je beginscherm, tik rechtsboven op Instellingen, plak de code bij <b>Koppelcode</b> en tik op <b>Koppelen</b>.</p>
+<p class="mut">De koppelcode is een wachtwoord. Deel hem met niemand.</p></li>
+</ol>
+</main>
+<script>
+document.getElementById('kopie').onclick=async()=>{
+  const t=document.getElementById('script'),ok=document.getElementById('ok');
+  try{await navigator.clipboard.writeText(t.value);ok.textContent='Gekopieerd'}
+  catch(e){t.focus();t.select();ok.textContent='Het script is geselecteerd. Druk op Ctrl+C of Cmd+C.'}
+};
+</script>
+</body>
+</html>

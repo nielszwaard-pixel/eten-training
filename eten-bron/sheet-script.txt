@@ -1,0 +1,221 @@
+/** @OnlyCurrentDoc */
+// Ontvangt gegevens van de webapp "Eten" en zet ze in deze spreadsheet. Alles kun je hier én in de app aanpassen.
+// Eten en Producten hebben een vast id. Laat dat bij een nieuwe regel leeg: het script vult het in.
+// Maaltijden werken op naam en Gewicht op datum.
+
+// Eén keer uitvoeren vanuit de editor: vraagt toestemming, maakt de tabbladen en een eigen sleutel voor de koppelcode.
+function start() {
+  Object.keys(TABS).concat(Object.keys(INVUL)).forEach(tab);
+  const props = PropertiesService.getScriptProperties();
+  const sleutel = props.getProperty('sleutel') || (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  props.setProperty('sleutel', sleutel);
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Koppelcode') || ss.insertSheet('Koppelcode');
+  sh.getRange(1, 1, 4, 1).setValues([['Plak hier de URL van de web-app'], ['Je koppelcode'], [''], ['De koppelcode is een wachtwoord. Deel hem met niemand.']]);
+  sh.getRange(2, 2).setFormula('=IF(B1="","",TRIM(B1)&"#' + sleutel + '")');
+  sh.getRange(1, 2).setBackground('#fff2cc');
+  sh.setColumnWidth(1, 340);
+  sh.setColumnWidth(2, 700);
+}
+
+// Regels met dezelfde maaltijd worden bij elkaar opgeteld.
+const INVUL = { Maaltijden: ['maaltijd', 'onderdeel', 'kcal', 'eiwit', 'koolhydraten', 'vet'] };
+
+const TABS = {
+  Eten: ['id', 'datum', 'maaltijd', 'naam', 'hoeveelheid', 'kcal', 'eiwit', 'koolhydraten', 'vet'],
+  Producten: ['id', 'naam', 'kcal', 'eiwit', 'koolhydraten', 'vet', 'portie', 'eenheid', 'barcode'],
+  Gewicht: ['datum', 'kg'],
+  Doelen: ['id', 'kcal', 'eiwit', 'koolhydraten', 'vet'],
+};
+const VAN = { food: 'Eten', settings: 'Doelen', products: 'Producten', gewicht: 'Gewicht', maaltijd: 'Maaltijden' };
+
+function rijen(c, id, d) {
+  if (c === 'food') return [[id, d.date, d.meal, d.name, d.amt || '', d.kcal, d.p, d.c, d.f]];
+  if (c === 'settings') return [[id, d.goal, d.p, d.c, d.f]];
+  if (c === 'products') return [[id, d.name, d.k, d.p, d.c, d.f, d.s || '', d.ml ? 'ml' : 'g', d.code || '']];
+  if (c === 'gewicht') return [[id, d.kg]];
+  return d.rijen; // Maaltijden: de app stuurt de regels kant-en-klaar mee.
+}
+
+function doPost(e) {
+  let b;
+  try { b = JSON.parse(e.postData.contents); } catch (x) { return uit({ ok: false, fout: 'invoer' }); }
+  const sleutel = PropertiesService.getScriptProperties().getProperty('sleutel');
+  if (!b || !sleutel || b.sleutel !== sleutel) return uit({ ok: false, fout: 'sleutel' });
+  const slot = LockService.getScriptLock();
+  try {
+    slot.waitLock(30000);
+    if (b.actie === 'lees') return uit(alles(b.stand));
+    verwerk((b.items || []).filter(x => x && VAN[x.c] && typeof x.id === 'string'));
+    return uit({ ok: true });
+  } catch (x) {
+    const m = String(x && x.message);
+    return uit({ ok: false, fout: m.startsWith('kolom ') ? m : 'script' });
+  } finally {
+    // Eerst alles echt wegschrijven, anders ziet een volgend verzoek de nieuwe regels nog niet en komen ze dubbel.
+    try { SpreadsheetApp.flush(); } finally { slot.releaseLock(); }
+  }
+}
+
+function verwerk(items) {
+  const per = {};
+  items.forEach(({ c, id, d }) => {
+    (per[VAN[c]] = per[VAN[c]] || {})[id] = (d ? rijen(c, id, d) : []).map(x => x.map(y => (y === null || y === undefined ? '' : y)));
+  });
+  Object.keys(per).forEach(t => zet(t, per[t]));
+}
+
+// Leest een tabblad op kolomnaam, dus kolommen verplaatsen of toevoegen mag.
+function blad(t) {
+  const sh = tab(t);
+  const v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), sh.getLastColumn()).getValues();
+  const kop = v[0].map(k => String(k).trim().toLowerCase());
+  const kol = (TABS[t] || INVUL[t]).map(k => {
+    const i = kop.indexOf(k);
+    if (i < 0) throw new Error('kolom ' + k + ' in tabblad ' + t);
+    return i + 1;
+  });
+  const rijen = v.slice(1).map((r, i) => ({ rij: i + 2, v: kol.map(k => r[k - 1]) })).filter(r => r.v.some(x => x !== ''));
+  return { sh, kol, rijen };
+}
+
+// Schrijft rijen vanaf een regel, alleen in de bekende kolommen.
+function schrijf({ sh, kol }, rij, lijst) {
+  const w = lijst.map(r => r.map(cel));
+  // Tekst blijft tekst: ids en datums (jjjj-mm-dd) worden niet omgezet.
+  const f = w.map(r => r.map(x => (typeof x === 'number' ? 'General' : '@')));
+  const naast = kol.every((k, i) => k === kol[0] + i);
+  const stukken = naast ? [[kol[0], 0, kol.length]] : kol.map((k, i) => [k, i, 1]);
+  stukken.forEach(([k, i, n]) => {
+    const doel = sh.getRange(rij, k, w.length, n);
+    doel.setNumberFormats(f.map(r => r.slice(i, i + n)));
+    doel.setValues(w.map(r => r.slice(i, i + n)));
+  });
+}
+
+function onderaan(b, lijst) {
+  if (!lijst.length) return;
+  const rij = b.sh.getLastRow() + 1, tekort = rij + lijst.length - 1 - b.sh.getMaxRows();
+  if (tekort > 0) b.sh.insertRowsAfter(b.sh.getMaxRows(), tekort);
+  schrijf(b, rij, lijst);
+}
+
+// Werkt rijen bij op hun eigen plek, zet nieuwe onderaan en haalt overbodige weg.
+function zet(t, perId) {
+  const b = blad(t), oud = {}, nieuw = [], weg = [];
+  const sleutel = v => (t === 'Gewicht' ? datum(v) : INVUL[t] ? String(v).trim().toLowerCase() : String(v).trim());
+  b.rijen.forEach(r => { const id = sleutel(r.v[0]); if (perId[id]) (oud[id] = oud[id] || []).push(r); });
+  Object.keys(perId).forEach(id => {
+    const o = oud[id] || [], n = perId[id];
+    n.forEach((r, i) => {
+      if (!o[i]) nieuw.push(r);
+      else if (JSON.stringify(o[i].v) !== JSON.stringify(r)) schrijf(b, o[i].rij, [r]);
+    });
+    o.slice(n.length).forEach(r => weg.push(r.rij));
+  });
+  onderaan(b, nieuw);
+  // Google weigert het om de laatste gewone rij te verwijderen.
+  if (weg.length && b.sh.getMaxRows() - 1 <= weg.length) b.sh.insertRowsAfter(b.sh.getMaxRows(), 1);
+  weg.sort((x, y) => y - x).forEach(r => b.sh.deleteRow(r));
+}
+
+function datum(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(), 'yyyy-MM-dd');
+  const s = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+  if (!m && (m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s))) m = [0, m[3], m[2], m[1]];
+  if (!m) return '';
+  const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3]));
+  return d.getUTCMonth() === m[2] - 1 ? d.toISOString().slice(0, 10) : '';
+}
+const nieuwId = () => 's' + Utilities.getUuid().replace(/-/g, '').slice(0, 14);
+const gevuld = v => String(v).trim() !== '';
+
+// Eigen producten, met de waarden per 100 g of ml. Een nieuwe regel krijgt een id zodra naam en kcal zijn ingevuld.
+function producten() {
+  const b = blad('Producten'), gezien = {};
+  let open = 0;
+  b.rijen.forEach(r => {
+    let id = String(r.v[0]).trim();
+    if (!gevuld(r.v[1]) || !gevuld(r.v[2])) { if (!id) open++; } else if (!id || gezien[id]) id = nieuwId();
+    if (id) gezien[id] = true;
+    if (id !== r.v[0] && id) b.sh.getRange(r.rij, b.kol[0]).setNumberFormat('@').setValue(id);
+    r.v[0] = id;
+  });
+  return { lijst: net(b), open };
+}
+
+// Geeft regels die je zelf hebt getypt of gekopieerd een eigen id en een nette datum.
+function eten() {
+  const b = blad('Eten'), gezien = {};
+  let open = 0;
+  b.rijen.forEach(r => {
+    let id = String(r.v[0]).trim();
+    const d = datum(r.v[1]), half = !d || !gevuld(r.v[3]);
+    if (half) { if (!id) open++; } else if (!id || gezien[id]) id = nieuwId();
+    if (id) gezien[id] = true;
+    if (!half) [id, d].forEach((x, i) => { if (r.v[i] !== x) b.sh.getRange(r.rij, b.kol[i]).setNumberFormat('@').setValue(x); });
+    r.v[0] = id; r.v[1] = half ? '' : d;
+  });
+  return { lijst: net(b), open };
+}
+
+// Eén gewicht per dag. Staat een datum er twee keer in, dan telt de onderste regel.
+function gewicht() {
+  const b = blad('Gewicht'), per = {};
+  let open = 0;
+  b.rijen.forEach(r => {
+    const d = datum(r.v[0]);
+    if (!d) { open++; return; }
+    if (r.v[0] !== d) b.sh.getRange(r.rij, b.kol[0]).setNumberFormat('@').setValue(d);
+    per[d] = [d, r.v[1] instanceof Date ? '' : tekst(r.v[1])];
+  });
+  return { lijst: Object.keys(per).sort().map(d => per[d]), open };
+}
+const net = b => b.rijen.filter(r => gevuld(r.v[0])).map(r => r.v.map(x => (x instanceof Date ? '' : tekst(x))));
+
+// De app stuurt mee welke stand hij al heeft. Is er niets veranderd, dan is het antwoord kort.
+function alles(stand) {
+  const e = eten(), p = producten(), g = gewicht();
+  // De app deelt zijn code met een versie die ook workouts en schema's kent. Hier zijn die altijd leeg.
+  const o = { eten: e.lijst, producten: p.lijst, gewicht: g.lijst, maaltijden: lees('Maaltijden'), doelen: lees('Doelen'), workouts: [], sets: [], schema: [], open: e.open + p.open + g.open };
+  const nu = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(o), Utilities.Charset.UTF_8));
+  return nu === stand ? { ok: true, gelijk: true, open: o.open } : Object.assign({ ok: true, stand: nu }, o);
+}
+
+function lees(t) {
+  const sh = tab(t), n = sh.getLastRow() - 1;
+  if (n < 1) return [];
+  const w = sh.getLastColumn();
+  const kop = sh.getRange(1, 1, 1, w).getValues()[0].map(k => String(k).trim().toLowerCase());
+  return sh.getRange(2, 1, n, w).getValues().map(r => {
+    const o = {};
+    kop.forEach((k, i) => { if ((INVUL[t] || TABS[t]).includes(k)) o[k] = r[i] instanceof Date ? '' : tekst(r[i]); });
+    return o;
+  });
+}
+
+// Haalt het teken weg dat cel() ervoor zette, als Google dat zichtbaar heeft gelaten.
+const tekst = v => (typeof v === 'string' && v[0] === "'" ? v.slice(1) : v);
+
+// Een naam die met = of + begint mag geen formule worden.
+function cel(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'boolean') return v ? 'ja' : 'nee';
+  return typeof v === 'string' && /^[=+\-@']/.test(v) ? "'" + v : v;
+}
+
+function tab(naam) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(naam);
+  if (!sh) {
+    sh = ss.insertSheet(naam);
+    const kop = TABS[naam] || INVUL[naam];
+    sh.getRange(1, 1, 1, kop.length).setValues([kop]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function uit(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
