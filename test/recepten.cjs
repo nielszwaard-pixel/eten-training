@@ -26,20 +26,21 @@ let n=0;
     await p.route(u=>u.hostname!=='127.0.0.1',r=>r.abort());
     await p.goto(url);
     if(vol)await p.locator('#bfile').setInputFiles({name:'r.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bestand))});
-    await p.locator('#recepten').click();
+    await p.locator('#tab-recepten').click();
     if(vol)await p.locator('#rclijst .rck').nth(1).waitFor();
     return{p,c,namen:()=>p.locator('#rclijst .rcgrid .rck b').allInnerTexts(),docs:k=>p.evaluate(async k=>(await(await claude.use('db')).collection(k).get()).docs.map(d=>d.data()),k)};
   }
   const test=async(naam,o,fn)=>{const s=await open(o);await fn(s);assert.deepEqual(s.p.fouten,[]);await s.c.close();n++;console.log('ok',naam)};
   const foto=(s,naam)=>shots&&s.p.screenshot({path:path.join(shots,naam+'.png')});
 
-  await test('knop staat naast de instellingen, alleen bij Eten',{},async({p})=>{
-    assert.equal(await p.locator('#tab-eten').getAttribute('aria-selected'),'true');
-    await p.locator('#rcterug').click();
-    const a=await p.locator('#recepten').boundingBox(),b=await p.locator('#gear').boundingBox();
-    assert.ok(a.y===b.y&&b.x-a.x-a.width<8);if(shots)await p.screenshot({path:path.join(shots,'eten.png')});
-    await p.locator('#tab-training').click();assert.equal(await p.locator('#recepten').isVisible(),false);assert.equal(await p.locator('.rec').isVisible(),false);
-    await p.locator('#tab-eten').click();assert.ok(await p.locator('#meals').isVisible());
+  await test('knop staat tussen Eten en Training',{},async({p})=>{
+    assert.deepEqual(await p.locator('.tabs button').allInnerTexts(),['Eten','Recepten','Training','Dashboard','Gewicht']);
+    const aan=()=>p.locator('.tabs [aria-selected=true]').allInnerTexts();assert.deepEqual(await aan(),['Recepten']);
+    assert.equal(await p.locator('#rcterug').isVisible(),false);await p.fill('#rcq','pasta');assert.ok(await p.locator('#rcterug').isVisible());
+    await p.click('#tab-recepten');assert.equal(await p.locator('#rcterug').isVisible(),false);assert.equal(await p.inputValue('#rcq'),'');
+    await p.click('#tab-eten');assert.deepEqual(await aan(),['Eten']);assert.ok(await p.locator('#meals').isVisible());assert.equal(await p.locator('.top [aria-label=Recepten]').count(),0);
+    await p.click('#tab-training');assert.equal(await p.locator('.rec').isVisible(),false);
+    await p.goto(url+'#recepten');await p.reload();await p.locator('.rcgrid .rck').nth(1).waitFor();assert.deepEqual(await aan(),['Recepten']);
   });
   await test('lijst, zoeken en HTML in een naam',{},async s=>{
     assert.deepEqual(await s.namen(),['Crème <b>soep</b>','Pasta met linzen']);await foto(s,'lijst');
@@ -54,7 +55,7 @@ let n=0;
     const [{ts,...x}]=await s.docs('food');
     assert.deepEqual(x,{date:'2026-12-29',meal:'diner',name:'Pasta met linzen (1,5 porties)',kcal:780,p:42.8,c:105,f:18});
     await s.p.fill('#rcpor','0');await s.p.click('#rcvok');assert.equal((await s.docs('food')).length,1);
-    await s.p.click('#rcv [data-close]');await s.p.click('#rcterug');assert.match(await s.p.locator('#meals').innerText(),/Pasta met linzen/);
+    await s.p.click('#rcv [data-close]');await s.p.click('#tab-eten');assert.match(await s.p.locator('#meals').innerText(),/Pasta met linzen/);
   });
   await test('ingrediënten naar Notities: delen, annuleren en kopiëren',{},async s=>{
     const {p}=s,t='Pasta met linzen (4 porties)\n\n300 g pasta\n200 g linzen\n1 blik tomaten';
@@ -119,7 +120,7 @@ let n=0;
     assert.doesNotMatch(await p.locator('.rec').innerText(),/€|prijs/i);
     await p.fill('#rcq','gerecht 017');assert.equal(await tel(),'1 recept');
     await p.click('#rcterug');assert.ok(await p.locator('.rctgs').isVisible());await p.click('[data-rcn=snel]');assert.equal(await tel(),n(x=>x.tijd+x.wachttijd<=20));
-    await p.click('#rcterug');await p.click('#rcterug');assert.ok(await p.locator('#meals').isVisible());
+    await p.click('#rcterug');await p.click('#tab-eten');assert.ok(await p.locator('#meals').isVisible());
   });
   await test('bewaren blijft staan na opnieuw inlezen',{},async s=>{
     const {p}=s;await p.locator('.rcgrid [data-rcs=a]').click();await p.locator('.rcrij').first().waitFor();
@@ -132,11 +133,11 @@ let n=0;
     await s.p.locator('.rcgrid .rck b',{hasText:'Pasta met linzen'}).click();await s.p.click('#rcbew');await s.p.click('#rcbok');await s.p.locator('#rcv').waitFor();
     const x=(await s.docs('recepten')).find(y=>y.extra);assert.equal(x.extra,'blijft');assert.equal(x.p,28.5);
   });
-  for(const breed of [320,390,1000])await test('past op '+breed+' px',{breed,donker:breed===390},async s=>{
+  for(const breed of [320,360,390,1000])await test('past op '+breed+' px',{breed,donker:breed===390},async s=>{
     const past=()=>s.p.evaluate(()=>[document.documentElement,...document.querySelectorAll('.sheet:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth));
     assert.ok(await past());await s.p.locator('.rcgrid .rck b',{hasText:'Pasta met linzen'}).click();assert.ok(await past());assert.ok(await s.p.locator('.rctabs').evaluate(e=>e.lastElementChild.getBoundingClientRect().right<=e.getBoundingClientRect().right+1&&[...e.children].every(b=>b.scrollWidth<=b.clientWidth)));await foto(s,'recept'+breed);
     await s.p.click('#rcbew');assert.ok(await past());await foto(s,'bewerk'+breed);
-    await s.p.click('#rcbx');await s.p.click('#rcv [data-close]');await s.p.click('#rcterug');assert.ok(await past());await foto(s,'eten'+breed);
+    await s.p.click('#rcbx');await s.p.click('#rcv [data-close]');assert.ok(await s.p.locator('.tabs button').evaluateAll(l=>l.every(b=>b.scrollWidth<=b.clientWidth)));await foto(s,'balk'+breed);await s.p.click('#tab-eten');assert.ok(await past());await foto(s,'eten'+breed);
   });
   await browser.close();srv.close();console.log(n+' tests geslaagd');
 })().catch(e=>{console.error(e);process.exit(1)});

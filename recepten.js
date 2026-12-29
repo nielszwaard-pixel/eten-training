@@ -1,4 +1,4 @@
-// Recepten: een eigen lijst achter de receptenknop bovenin Eten.
+// Recepten: een eigen lijst met een eigen knop in de navigatiebalk.
 // Een recept is {naam, porties, tijd (min), kcal, p, c, f (per portie), ingredienten:[tekst], stappen:[tekst], bron, ts}.
 // Mag erbij: ondertitel, categorie:[naam], wachttijd (min, komt boven op tijd), kj, allergenen:[tekst] en kanBevatten:[tekst] (sporen; [] is geen, null is onbekend) en bewaard.
 // Andere velden, zoals prijs of zout uit een ingelezen bestand, blijven bewaard maar komen niet in beeld.
@@ -38,7 +38,7 @@ const rij=(t,l,naar)=>l.length?`<div class="rckop"><h3>${t}</h3><button type="bu
 function teken(){
   const q=plat($('rcq').value.trim()),thuis=cat===null&&!q;
   $('rczoek').hidden=!alle.length;$('rcfil').hidden=thuis||!alle.length;
-  $('rcterug').setAttribute('aria-label',thuis?'Terug naar Eten':'Terug naar het overzicht');
+  $('rcterug').hidden=thuis;
   if(!alle.length){$('rclijst').innerHTML='<div class="card empty">Je hebt nog geen recepten. Tik op + om er een toe te voegen.</div>';return}
   if(thuis){
     const n=c=>alle.filter(x=>cats(x).includes(c)).length,snel=alle.filter(x=>FILTER.t[2](x,20));
@@ -200,11 +200,11 @@ async function log(e){
   }catch(x){zeg('rcvm','Toevoegen is mislukt. Probeer het opnieuw.')}
   finally{$('rcvok').disabled=false}
 }
-// a: wat dit scherm van de app nodig heeft: momenten, dag(), open(id), close(), log(item) en tab(naam).
+// a: wat dit scherm van de app nodig heeft: momenten, dag(), open(id), close(), en log(item).
 function start(a){
   app=a;
   $('rcmom').innerHTML=a.momenten.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
-  $('recepten').onclick=()=>a.tab('recepten');$('rcterug').onclick=()=>{if(cat!==null||$('rcq').value.trim())naar(null);else a.tab('eten')};
+  $('rcterug').onclick=thuis;
   $('rcnieuw').onclick=()=>bewerk();$('rcq').oninput=teken;
   $('rcplak').onclick=()=>{$('rcplak').hidden=true;$('rcplakv').hidden=false;$('rcplakt').focus()};$('rcplakok').onclick=plak;
   document.querySelector('.recin').onclick=e=>{
@@ -227,5 +227,7 @@ function start(a){
   teken();
 }
 function setDb(d){db=d;db.collection('recepten').onSnapshot(s=>{alle=s.docs.map(x=>{const d=x.data();return{...d,id:x.id,zoek:plat([d.naam,d.ondertitel,...lijst(d.ingredienten)].join(' '))}}).sort((a,b)=>String(a.naam).localeCompare(String(b.naam),'nl'));teken()})}
-window.Recepten={start,setDb};
+// Tikken op de knop in de navigatiebalk brengt je altijd naar het overzicht.
+const thuis=()=>naar(null);
+window.Recepten={start,setDb,thuis};
 }
