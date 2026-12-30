@@ -206,7 +206,7 @@ function barChart(el,o){
   mount(el,()=>{
     const W=el.clientWidth,H=el.clientHeight||150,P={l:o.noAxis?4:34,r:4,t:8,b:20};
     const n=o.labels.length;const tot=o.labels.map((_,i)=>o.stacks.reduce((a,st)=>a+(st.vals[i]||0),0));
-    const hi=Math.max(o.max||0,...tot)*1.1||1;const bw=(W-P.l-P.r)/n;const gap=Math.min(6,bw*.25);
+    const hi=o.vast||Math.max(o.max||0,...tot)*1.1||1;const bw=(W-P.l-P.r)/n;const gap=Math.min(6,bw*.25);
     const y=v=>P.t+(H-P.t-P.b)*(1-v/hi);
     let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
     if(!o.noAxis)for(let k=0;k<=2;k++){const v=hi*k/2;s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${nf(v,o.dec||0)}</text>`}
@@ -398,7 +398,7 @@ R.health.after=()=>{
   lineChart($('#c-sl'),{labels:d90,series:[{name:'Slaap',vals:last(D.sleep_h,90),color:css('--acc2'),fmt:v=>nf(v,1)+' u'}],refs:[{v:8,label:'doel 8 u',c:css('--acc')}],dec:0});
   if(DATA.sleep_g&&$('#c-stg')){const nd=Object.keys(DATA.sleep_g).slice(-14);barChart($('#c-stg'),{labels:nd,stacks:STG.map(s=>({name:s[1],color:s[2],vals:nd.map(d=>sg(d)[s[0]]/3600)})),fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>hm(v*60),maxLabels:7});}
   const d7=last(D.days,7);
-  barChart($('#c-ss'),{labels:d7,stacks:[{vals:last(D.sleep_score,7),color:css('--acc2')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?'score '+v:'geen data',max:100,zeroMark:true});
+  barChart($('#c-ss'),{labels:d7,stacks:[{vals:last(D.sleep_score,7),color:css('--acc2')}],fmtX:d=>DOW[pd(d).getDay()],fmtTip:d=>fdl(d),fmt:v=>v?'score '+v:'geen data',vast:100,zeroMark:true});
   lineChart($('#c-hrv'),{labels:d90,series:[{name:'HRV',vals:last(D.hrv,90),color:css('--acc2'),fmt:v=>v+' ms'}],refs:hrv60?[{v:hrv60,label:'normaal '+hrv60}]:[]});
   lineChart($('#c-rhr'),{labels:d90,series:[{name:'Rusthartslag',vals:last(D.rhr,90),color:css('--acc'),fmt:v=>v+' bpm'}],refs:rhr60?[{v:rhr60,label:'normaal '+rhr60}]:[]});
   const st=last(DATA.steps,30);
