@@ -170,7 +170,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .btns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
 .btns button{min-height:48px;border-radius:var(--rb);border:0;padding:0 16px;font-weight:600}
 /* De knoppen van een scherm blijven onderin staan, ook als de inhoud langer is. */
-.sheet>.btns:last-child,#wf>.btns{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));z-index:3;background:var(--card);margin:16px -16px calc(-28px - env(safe-area-inset-bottom));padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet>.btns:last-child,#wf>.btns{position:sticky;bottom:calc(-28px - var(--onder));z-index:3;background:var(--card);margin:16px -16px calc(-28px - var(--onder));padding:12px 16px calc(16px + var(--onder))}
 .btns:not(:has(>:not([hidden]))){display:none}
 .pri{background:var(--acc);color:var(--opacc);flex:1 0 auto}
 .sec{background:var(--bg)}
@@ -417,7 +417,11 @@ body[data-tab=training] main>:is(#week7,#spg){grid-column:2}#week7{grid-row:2/sp
 }
 .top{padding-top:calc(12px + env(safe-area-inset-top))}
 .flh{padding-top:calc(8px + env(safe-area-inset-top))}
-.sheet{padding-bottom:calc(28px + env(safe-area-inset-bottom));max-height:calc(96dvh - env(safe-area-inset-top))}
+:root{--onder:env(safe-area-inset-bottom)}
+.sheet{padding-bottom:calc(28px + var(--onder));max-height:calc(96dvh - env(safe-area-inset-top))}
+/* Staat het toetsenbord open, dan passen vensters in het deel dat nog te zien is. De bovenkant blijft op dezelfde plek. */
+.ov.toets{--onder:0px;padding-top:var(--vb);padding-bottom:var(--vo)}
+.ov.toets .sheet{max-height:calc(100% - 4dvh - env(safe-area-inset-top))}
 body::before{content:"";position:fixed;z-index:40;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--stand);pointer-events:none}
 </style>
 </head>
@@ -1563,6 +1567,21 @@ document.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&e.cancelable&&Math.abs(dy)>Math.abs(dx)&&!kanVerder(e.target,dy))e.preventDefault();
 },{passive:false});
 document.addEventListener('wheel',e=>{if(!e.ctrlKey&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!kanVerder(e.target,e.deltaY))e.preventDefault()},{passive:false});
+}
+// iOS maakt de pagina niet kleiner voor het toetsenbord, maar schuift hem omhoog. Een venster dat onderaan hangt, groeit dan boven het scherm uit.
+{
+const vv=window.visualViewport,ov=$('ov');
+const meet=()=>{
+  const h=ov.offsetHeight,weg=h-vv.height,aan=h>0&&weg>120&&Math.abs(vv.scale-1)<.05&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+  const b=aan?Math.min(Math.max(vv.offsetTop,0),weg):0,was=ov.classList.contains('toets');
+  ov.classList.toggle('toets',aan);ov.style.setProperty('--vb',b+'px');ov.style.setProperty('--vo',(aan?weg-b:0)+'px');
+  if(!aan||was)return;
+  // Het veld waarin je typt, blijft boven de knoppen onderaan zichtbaar.
+  const e=document.activeElement,s=e.closest('.sheet');if(!s)return;
+  const r=e.getBoundingClientRect(),k=s.getBoundingClientRect(),onder=k.bottom-90-r.bottom,boven=r.top-k.top-60;
+  if(onder<0)s.scrollTop-=onder;else if(boven<0)s.scrollTop+=boven;
+};
+if(vv){vv.addEventListener('resize',meet);vv.addEventListener('scroll',meet);new MutationObserver(meet).observe(ov,{attributes:true,attributeFilter:['hidden']})}
 }
 const achter=dicht=>document.querySelectorAll('body>:is(.top,main,.tabs,.dash,.gew,.rec,#flow)').forEach(e=>{e.inert=dicht});
 function open(id){
