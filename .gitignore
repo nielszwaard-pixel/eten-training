@@ -5,3 +5,4 @@ ios/Payload
 ios/App/Info.plist
 .ideavo/project
 *.log
+__pycache__/
