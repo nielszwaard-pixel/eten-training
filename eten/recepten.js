@@ -31,6 +31,10 @@ const FILTER={
   a:['Allergenen',()=>[...new Set(alle.flatMap(x=>[...allerg(x)||[],...sporen(x)||[]]))].sort().map(n=>[n,'Zonder '+n]),(x,v)=>!!allerg(x)&&!allerg(x).includes(v)&&!sporen(x)?.includes(v)],
   t:['Bereidingstijd',()=>[15,20,30,45].map(n=>[n,'Tot '+n+' min']),(x,v)=>duur(x)>0&&duur(x)<=v]};
 const BEWAARD='Bewaard';
+// Recepten met een eigen kopje, herkend aan het veld bron (een naam of een webadres).
+const BRONNEN={'Twisted Chef':/twisted[\s-]*chef/,Upfront:/upfront/};
+const vanBron=(x,b)=>BRONNEN[b].test(plat(x.bron));
+const hoort=(x,c)=>c===BEWAARD?!!x.bewaard:BRONNEN[c]?vanBron(x,c):cats(x).includes(c);
 let cat=null,fil={}; // cat null is het overzicht, '' is alles
 const kaart=x=>{const m=duurTxt(x),w=[getal(x.kcal)!==null?Math.round(getal(x.kcal))+' kcal':'',getal(x.p)!==null?'E '+Math.round(getal(x.p)):''].filter(Boolean).join(' · ');
   return `<div class="rck"><button type="button" data-rc="${esc(x.id)}"><i>${svg(TEK[cats(x)[0]||''])}</i><b>${esc(x.naam)}</b>${x.ondertitel?`<span>${esc(x.ondertitel)}</span>`:''}${m?`<span class="m">${m}</span>`:''}${w?`<span class="m">${w}</span>`:''}</button><button type="button" class="rcs" data-rcs="${esc(x.id)}" aria-pressed="${!!x.bewaard}" aria-label="${esc(x.naam)} bewaren">${BWZ}</button></div>`};
@@ -45,13 +49,14 @@ function teken(){
     const n=c=>alle.filter(x=>cats(x).includes(c)).length,snel=alle.filter(x=>FILTER.t[2](x,20));
     $('rclijst').innerHTML=rij('Bewaard',alle.filter(x=>x.bewaard),BEWAARD)
       +(CATS.some(n)?`<div class="rckop"><h3>Alle categorieën</h3></div><div class="rctgs">${CATS.filter(n).map(c=>`<button type="button" class="rctg" data-rcc="${c}">${svg(TEK[c])}<b>${c}</b><span>${n(c)}</span></button>`).join('')}</div>`:'')
+      +Object.keys(BRONNEN).map(b=>rij(b,alle.filter(x=>vanBron(x,b)),b)).join('')
       +rij('Binnen 20 minuten klaar',snel,'snel')
       +`<div class="rckop"><h3>Alle recepten</h3><button type="button" data-rcc="">Filteren</button></div>`+grid(alle);
     return;
   }
   const c=cat||'';
-  const l=alle.filter(x=>(!q||x.zoek.includes(q))&&(!c||(c===BEWAARD?x.bewaard:cats(x).includes(c)))&&Object.entries(fil).every(([k,v])=>FILTER[k][2](x,v)));
-  $('rccats').innerHTML=['',BEWAARD,...CATS].map(k=>`<button type="button" data-rcc="${k}" aria-pressed="${k===c}">${k||'Alles'}</button>`).join('');
+  const l=alle.filter(x=>(!q||x.zoek.includes(q))&&(!c||hoort(x,c))&&Object.entries(fil).every(([k,v])=>FILTER[k][2](x,v)));
+  $('rccats').innerHTML=['',BEWAARD,...Object.keys(BRONNEN).filter(b=>alle.some(x=>vanBron(x,b))),...CATS].map(k=>`<button type="button" data-rcc="${k}" aria-pressed="${k===c}">${k||'Alles'}</button>`).join('');
   $('rcsel').innerHTML=Object.entries(FILTER).map(([k,[naam,opties]])=>`<select data-rcf="${k}" aria-label="${naam}"${fil[k]!==undefined?' class="aan"':''}><option value="">${naam}</option>${opties().map(([v,t])=>`<option value="${esc(v)}"${String(fil[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`).join('')+(Object.keys(fil).length?'<button type="button" data-rcw="1">Wis filters</button>':'');
   $('rcaantal').textContent=l.length+(l.length===1?' recept':' recepten')+(fil.a?'. Recepten met sporen daarvan of zonder bekende allergenen zijn weggelaten. Controleer altijd het etiket.':'');
   $('rclijst').innerHTML=l.length?grid(l):'<div class="card empty">Geen recept gevonden.</div>';
