@@ -439,6 +439,7 @@ function status(){
   document.getElementById('soff').hidden=!sheet;
   document.getElementById('snew').hidden=!!sheet;
   const rd=document.getElementById('rcdeel');if(rd)rd.hidden=!sheet;
+  const kc=document.getElementById('kcopie');if(kc)kc.hidden=!sheet;
   el.textContent=!sheet?'Niet gekoppeld. Je gegevens staan alleen op dit toestel. Koppel je Sheet, of maak af en toe een back-up.'
     :problem?problem+' Nog te versturen: '+n+'.'
     :busy?'Bezig met versturen…'
@@ -543,8 +544,15 @@ document.addEventListener('DOMContentLoaded',()=>{
     meld('');$('scode').value='';connect(l);
   };
   $('soff').onclick=()=>connect(null);
+  const zeg=t=>{$('rcdeelm').textContent=t;$('rcdeelm').hidden=!t};
+  if($('rcdeelm'))for(const i of ['gear','soff'])$(i).addEventListener('click',()=>zeg(''));
+  // De eigen koppelcode, om een ander toestel of Claude aan dezelfde Sheet te koppelen.
+  if($('kcopie'))$('kcopie').onclick=async()=>{
+    if(!sheet)return;const code=sheet.url+'#'+sheet.key;
+    try{await navigator.clipboard.writeText(code);zeg('Koppelcode gekopieerd. Dit is een wachtwoord: wie hem heeft, kan alles in je Sheet lezen en wijzigen. Stuur hem niet in een bericht of chat.')}
+    catch(e){zeg('Kopiëren lukt niet. Houd de code ingedrukt om hem te kopiëren, en deel hem met niemand: '+code)}
+  };
   if($('rcdeel'))$('rcdeel').onclick=async()=>{
-    const zeg=t=>{$('rcdeelm').textContent=t;$('rcdeelm').hidden=false};
     if(!sheet?.rec){zeg('Je Google Sheet kent nog geen recepten. Zet daar eerst het nieuwe script in.');return}
     const code=await receptcode();
     try{await navigator.clipboard.writeText(code);zeg('Receptcode gekopieerd. Wie deze code heeft, kan alleen je recepten lezen. Plak hem in de app Eten bij Instellingen, Receptcode.')}
