@@ -48,6 +48,7 @@ h = ruil(h, [
     ('id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p></div>', 'id="son">Koppelen</button></div><p id="slet" class="hint let" role="status" hidden></p><p class="hint"><a href="koppelen.html" target="_blank" rel="noopener" style="color:var(--acc)">Zo maak je een eigen Google Sheet</a></p></div>'),
     ("localStorage.getItem('dashboard-garmin')", "localStorage.getItem('eten-garmin')"),
     ('<button type="button" class="sec" id="rcdeel" hidden>Recepten delen</button>', ''),
+    ('    <div class="btns"><button type="button" class="sec" id="kcopie" hidden>Koppelcode kopiëren</button></div>\n', ''),
     ('<p id="rcdeelm" class="hint" role="status" style="overflow-wrap:anywhere" hidden></p>', '''<h3>Recepten van iemand anders</h3>
     <p id="rbmsg" class="hint" role="status"></p>
     <div id="rbnew"><label for="rbcode">Receptcode</label><div class="vrow"><input type="text" id="rbcode" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="vscan" id="rbon">Koppelen</button></div></div>

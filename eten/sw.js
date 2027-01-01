@@ -1,6 +1,6 @@
 // Bewaart de hele app op het toestel, zodat hij zonder internet opent.
-const CACHE='eten-app-f44b3215c0';
-const FILES={"gewicht.js": "8be027ee052f", "icoon-180.png": "efba06f9bb07", "icoon-192.png": "1b88371c5aa0", "icoon-512.png": "9b0789a58ecd", "index.html": "f09805245e1c", "jakarta.woff2": "cd8db90cd950", "koppelen.html": "4781393b3274", "kracht.js": "0deb49bb5779", "manifest.webmanifest": "a456813eb235", "opslag.js": "d36bd83e0b90", "receptbron.js": "28f4e825c2b2", "recepten.js": "0a39f7867c0b", "training.js": "cdb92f14f2e9", "vast.js": "f5b1e2a14d05", "vegen.js": "759f771b3969", "voeding/basis.csv": "43edf5eb5f0e", "voeding/producten.csv": "29147b7bf19d", "voeding/voeding.css": "843801a18102", "voeding/voeding.js": "3dbb246c2987", "voeding/zxing.min.js": "3ede94153fb0", "./": "f09805245e1c"};
+const CACHE='eten-app-79ad895f38';
+const FILES={"gewicht.js": "8be027ee052f", "icoon-180.png": "efba06f9bb07", "icoon-192.png": "1b88371c5aa0", "icoon-512.png": "9b0789a58ecd", "index.html": "f09805245e1c", "jakarta.woff2": "cd8db90cd950", "koppelen.html": "4781393b3274", "kracht.js": "0deb49bb5779", "manifest.webmanifest": "a456813eb235", "opslag.js": "ce381fd5ff5f", "receptbron.js": "28f4e825c2b2", "recepten.js": "0a39f7867c0b", "training.js": "cdb92f14f2e9", "vast.js": "f5b1e2a14d05", "vegen.js": "759f771b3969", "voeding/basis.csv": "43edf5eb5f0e", "voeding/producten.csv": "29147b7bf19d", "voeding/voeding.css": "843801a18102", "voeding/voeding.js": "3dbb246c2987", "voeding/zxing.min.js": "3ede94153fb0", "./": "f09805245e1c"};
 // Bij een update worden alleen gewijzigde bestanden opgehaald. De rest (samen zo'n 4 MB) komt uit de vorige versie.
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const nieuw=await caches.open(CACHE),oud=[];
