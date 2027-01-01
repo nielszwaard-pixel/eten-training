@@ -122,6 +122,18 @@ let n=0;
     await p.click('#rcterug');assert.ok(await p.locator('.rctgs').isVisible());await p.click('[data-rcn=snel]');assert.equal(await tel(),n(x=>x.tijd+x.wachttijd<=20));
     await p.click('#rcterug');await p.click('#tab-eten');assert.ok(await p.locator('#meals').isVisible());
   });
+  await test('eigen kopjes voor Twisted Chef en Upfront',{bestand:{...VEEL,data:{recepten:Object.fromEntries(Object.entries(VEEL.data.recepten).map(([k,x],i)=>[k,{...x,bron:i<12?'https://twisted-chef.com/blogs/recipes/proef-'+i:i<40?'Upfront Stadsmarkt':i<50?'Eigen recept':undefined}]))}}},async s=>{
+    const {p}=s,tel=()=>p.locator('#rcaantal').innerText();await foto(s,'kopjes');
+    const k=await p.locator('.rckop h3').allInnerTexts();assert.ok(k.includes('Twisted Chef')&&k.includes('Upfront'));
+    await p.click('[data-rcn="Twisted Chef"]');assert.equal(await tel(),'12 recepten');await foto(s,'twisted-chef');
+    await p.click('[data-rcc="Upfront"]');assert.equal(await tel(),'28 recepten');
+    // Ze blijven ook gewoon onder hun eigen categorie staan.
+    await p.click('[data-rcc="Lunch"]');assert.equal(await tel(),Object.values(VEEL.data.recepten).filter(x=>x.categorie[0]==='Lunch').length+' recepten');assert.ok(await p.locator('.rcgrid .rck b',{hasText:'Gerecht 002'}).isVisible());
+    await p.click('[data-rcc=""]');assert.equal(await tel(),'230 recepten');
+  });
+  await test('geen kopje zonder recepten van die bron',{},async({p})=>{
+    assert.doesNotMatch(await p.locator('.rec').innerText(),/Twisted Chef|Upfront/);
+  });
   await test('bewaren blijft staan na opnieuw inlezen',{},async s=>{
     const {p}=s;await p.locator('.rcgrid [data-rcs=a]').click();await p.locator('.rcrij').first().waitFor();
     await p.locator('#bfile').setInputFiles({name:'r.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...BESTAND,data:{recepten:{a:{...BESTAND.data.recepten.a,naam:'Nieuwe naam'}}}}))});
